@@ -64,14 +64,14 @@ export const clapTwice = async (danceMaster: DanceMasterInstance): Promise<unkno
   clapTimeline.add({
     begin: () => {
       clapSound.currentTime = 0
-        clapSound.play()
+        clapSound.play().catch(() => {})
     },
   })
 
   clapTimeline.add({
     begin: () => {
       clapSound.currentTime = 0
-        clapSound.play()
+        clapSound.play().catch(() => {})
     },
   })
 
@@ -262,7 +262,7 @@ export const stampAnimation = async (
     stompTimeline.add({
       begin: () => {
         stompSound.currentTime = 0
-        stompSound.play()
+        stompSound.play().catch(() => {})
       },
     })
   }
@@ -311,7 +311,7 @@ export const clapThrice = async (danceMaster: DanceMasterInstance, numBeats = 3)
     clapTimeline.add({
       begin: () => {
         clapSound.currentTime = 0
-        clapSound.play()
+        clapSound.play().catch(() => {})
       },
     })
   }
@@ -365,7 +365,7 @@ export const ringTheBell = async (
   bellTimeline.add({
     begin: () => {
       bellSound.currentTime = 0
-      bellSound.play()
+      bellSound.play().catch(() => {})
     },
   })
   timelines.push(bellTimeline)
@@ -515,7 +515,7 @@ const singleClap = async (danceMaster: DanceMasterInstance, numBeats: number): P
   clapTimeline.add({
     begin: () => {
       clapSound.currentTime = 0
-      clapSound.play()
+      clapSound.play().catch(() => {})
     },
   })
   timelines.push(clapTimeline)
@@ -579,11 +579,11 @@ const advanceWithStomps = async (
   // Stomps on counts 1 and 3
   const stompTimeline = anime.timeline({ duration: BEATS, autoplay: false })
   stompTimeline.add({
-    begin: () => { stompSound.currentTime = 0; stompSound.play() },
+    begin: () => { stompSound.currentTime = 0; stompSound.play().catch(() => {}) },
   })
   stompTimeline.add({}) // count 2 (silent)
   stompTimeline.add({
-    begin: () => { stompSound.currentTime = 0; stompSound.play() },
+    begin: () => { stompSound.currentTime = 0; stompSound.play().catch(() => {}) },
   })
   timelines.push(stompTimeline)
 
@@ -635,7 +635,7 @@ const tripleClap = async (danceMaster: DanceMasterInstance, numBeats: number): P
     clapTimeline.add({
       begin: () => {
         clapSound.currentTime = 0
-        clapSound.play()
+        clapSound.play().catch(() => {})
       },
     })
   }
