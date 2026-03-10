@@ -8,7 +8,7 @@ import {
   headerManager,
   makeTickerTimeline,
 } from './utils'
-import type { Dancer, DanceMasterInstance, Direction, Position } from '../types'
+import type { Dancer, DancerLayout, DanceMasterInstance, Direction, Position } from '../types'
 
 export const facePartner = async (
   danceMaster: DanceMasterInstance,
@@ -157,9 +157,9 @@ export const turnAround = async (
   const timelines: anime.AnimeTimelineInstance[] = []
 
   for (const dancer of Object.values(state.dancers)) {
-    if (activeRoles === 'LEADS' && DancerLayouts[state.formation as keyof typeof DancerLayouts].indexOf(dancer.currentNamedPosition as never) % 2 === 1) {
+    if (activeRoles === 'LEADS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 1) {
       continue
-    } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation as keyof typeof DancerLayouts].indexOf(dancer.currentNamedPosition as never) % 2 === 0) {
+    } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 0) {
       continue
     }
 

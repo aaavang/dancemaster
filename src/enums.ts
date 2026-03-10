@@ -20,6 +20,13 @@ export const Relationships = {
   CONTRARY: 'CONTRARY',
 } as const
 
+export const EndFacing = {
+  PARTNER: 'PARTNER',
+  CENTER: 'CENTER',
+  CORNER: 'CORNER',
+  NO_CHANGE: 'NO_CHANGE',
+} as const
+
 export const Positions = {
   FIRST_TOP_LEAD: 'first-top-lead',
   FIRST_TOP_FOLLOW: 'first-top-follow',

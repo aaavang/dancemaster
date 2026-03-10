@@ -10,7 +10,7 @@ import {
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { DanceMasterInstance, Direction } from '../types'
+import type { DancerLayout, DanceMasterInstance, Direction } from '../types'
 
 export const quarterCircle = async (
   danceMaster: DanceMasterInstance,
@@ -111,7 +111,7 @@ export const innerQuarterCircle = async (
   switch (state.formation) {
     case Formations.EIGHT_HAND_SQUARE:
       for (const dancer of Object.values(state.dancers)) {
-        const positionIndex = (DancerLayouts[state.formation as keyof typeof DancerLayouts] as readonly string[]).indexOf(dancer.currentNamedPosition)
+        const positionIndex = (DancerLayouts[state.formation as DancerLayout] as readonly string[]).indexOf(dancer.currentNamedPosition)
 
         if (leadsActive && positionIndex % 2 === 1) {
           continue

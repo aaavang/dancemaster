@@ -286,4 +286,4 @@ export const getInnerCirclePosition = (formation: string, position: Position): P
 
 // Re-export for use by move submodules
 export { headerManager } from '../header'
-export { BEATS, DancerLayouts, Directions, FormationGroups, Formations, Positions, Relationships } from '../enums'
+export { BEATS, DancerLayouts, Directions, EndFacing, FormationGroups, Formations, Positions, Relationships } from '../enums'

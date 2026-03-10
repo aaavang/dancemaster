@@ -2,7 +2,7 @@ import { goHome, mingle, positionManager } from './moves'
 import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
 import { Dancer } from './dancer'
 import type { HeaderManager } from './header'
-import type { DanceMasterInstance, DanceMasterState, Direction, Formation, MoveFunction, Position, Relationship } from './types'
+import type { DancerLayout, DanceMasterInstance, DanceMasterState, Direction, Formation, MoveFunction, Position, Relationship } from './types'
 
 export class DanceMaster implements DanceMasterInstance {
   state: DanceMasterState
@@ -165,7 +165,7 @@ export class DanceMaster implements DanceMasterInstance {
   }
 
   getPositionNameFromRelationship(currentPosition: Position, targetRelationship: Relationship): Position {
-    const layout = DancerLayouts[this.state.formation as keyof typeof DancerLayouts] as readonly string[]
+    const layout = DancerLayouts[this.state.formation as DancerLayout] as readonly string[]
     const positionIndex = layout.indexOf(currentPosition)
     const numberOfPositions = layout.length
     const isLead = positionIndex % 2 === 0

@@ -7,12 +7,15 @@ import {
   randomizeDancerOffsets,
   quarterHouseRight,
   quarterHouseLeft,
+  aroundTheHouse,
   swingPartner,
   leadsTurnAround,
   followsTurnAround,
   allTurnAround,
   turnPartnerHalfwayByTheRight,
   turnPartnerHalfwayByTheLeft,
+  turnCornerHalfwayByTheRight,
+  turnCornerHalfwayByTheLeft,
   sidestepRight,
   sidestepLeft,
   faceCenter,
@@ -25,6 +28,8 @@ import {
   fastSevensWithPartner,
   switchWithPartner,
   fastSwitchWithPartner,
+  pullByPartner,
+  pullByCorner,
   quarterCircle,
   quarterCircleLeft,
   quarterCircleRight,
@@ -41,6 +46,10 @@ import {
   followsInnerQuarterCircleRightEndHome,
   followsInnerQuarterCircleLeftEndHome,
   fullChain,
+  fullChainInBeats,
+  halfChain,
+  reverseHalfChain,
+  reverseFullChain,
   clapTwice,
   followsTwoThreesToTheLeftWhileTurningAround,
   leadsTwoThreesToTheLeftWhileTurningAround,
@@ -48,6 +57,20 @@ import {
   followsTwoThreesToTheRightWhileTurningAround,
   turnPartnerHalfwayByTheRightEndFacingCenter,
   turnPartnerHalfwayByTheLeftEndFacingCenter,
+  leadAround,
+  seeSaw,
+  stampAndClap,
+  rolyPoly,
+  archesTopsLeft,
+  archesTopsRight,
+  threadTheNeedleThroughTops,
+  threadTheNeedleThroughSides,
+  rollIn,
+  rollOut,
+  fullTurnInPlace,
+  leadsAdvanceWithStomps,
+  followsAdvanceWithStomps,
+  ringTheBell,
 } from './moves'
 import { dances } from './dances'
 import { DanceMaster } from './danceMaster'
@@ -143,8 +166,12 @@ window.onload = async () => {
       { name: 'turnPartnerHalfwayByTheRightEndFacingCenter', func: turnPartnerHalfwayByTheRightEndFacingCenter },
       { name: 'turnPartnerHalfwayByTheLeft', func: turnPartnerHalfwayByTheLeft },
       { name: 'turnPartnerHalfwayByTheLeftEndFacingCenter', func: turnPartnerHalfwayByTheLeftEndFacingCenter },
+      { name: 'turnCornerHalfwayByTheRight', func: turnCornerHalfwayByTheRight },
+      { name: 'turnCornerHalfwayByTheLeft', func: turnCornerHalfwayByTheLeft },
       { name: 'switchWithPartner', func: switchWithPartner },
       { name: 'fastSwitchWithPartner', func: fastSwitchWithPartner },
+      { name: 'pullByPartner', func: pullByPartner },
+      { name: 'pullByCorner', func: pullByCorner },
       { name: 'fastSevensWithPartner', func: fastSevensWithPartner },
       { name: 'advanceAndRetire', func: advanceAndRetire },
     ],
@@ -167,6 +194,10 @@ window.onload = async () => {
     ],
     'moves-chain': [
       { name: 'fullChain', func: fullChain },
+      { name: 'fullChainInBeats(30)', func: ((dm: DanceMasterInstance) => fullChainInBeats(dm, 30)) as MoveFunction },
+      { name: 'halfChain', func: halfChain },
+      { name: 'reverseHalfChain', func: reverseHalfChain },
+      { name: 'reverseFullChain', func: reverseFullChain },
     ],
     'moves-facing': [
       { name: 'faceCenter', func: faceCenter },
@@ -190,6 +221,23 @@ window.onload = async () => {
     'moves-house': [
       { name: 'quarterHouseRight', func: quarterHouseRight },
       { name: 'quarterHouseLeft', func: quarterHouseLeft },
+      { name: 'aroundTheHouse', func: aroundTheHouse },
+      { name: 'leadAround', func: leadAround },
+      { name: 'seeSaw', func: seeSaw },
+    ],
+    'moves-theatrical': [
+      { name: 'stampAndClap', func: stampAndClap },
+      { name: 'rolyPoly', func: rolyPoly },
+      { name: 'rollIn', func: rollIn },
+      { name: 'rollOut', func: rollOut },
+      { name: 'fullTurnInPlace', func: fullTurnInPlace },
+      { name: 'archesTopsLeft', func: archesTopsLeft },
+      { name: 'archesTopsRight', func: archesTopsRight },
+      { name: 'threadTheNeedleThroughTops', func: threadTheNeedleThroughTops },
+      { name: 'threadTheNeedleThroughSides', func: threadTheNeedleThroughSides },
+      { name: 'leadsAdvanceWithStomps', func: leadsAdvanceWithStomps },
+      { name: 'followsAdvanceWithStomps', func: followsAdvanceWithStomps },
+      { name: 'ringTheBell', func: ((dm: DanceMasterInstance) => ringTheBell(dm, 4)) as MoveFunction },
     ],
   }
 
@@ -210,6 +258,7 @@ window.onload = async () => {
 }
 
 const resetDanceMaster = (formation: Formation): void => {
+  danceMaster!.mingling = false
   const danceFloor = danceMaster!.danceFloor
   danceMaster!.clear()
   danceMaster = new DanceMaster({
