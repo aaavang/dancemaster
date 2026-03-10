@@ -253,8 +253,15 @@ window.onload = async () => {
     }
   }
 
-  await danceMaster.runMove(randomizeDancerOffsets)
-  await danceMaster.runMove(mingle)
+  // Check for ?dance= URL parameter to auto-play a dance
+  const params = new URLSearchParams(window.location.search)
+  const danceName = params.get('dance')
+  if (danceName && dances[danceName]) {
+    await performDance(dances[danceName])
+  } else {
+    await danceMaster.runMove(randomizeDancerOffsets)
+    await danceMaster.runMove(mingle)
+  }
 }
 
 const resetDanceMaster = (formation: Formation): void => {
