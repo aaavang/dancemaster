@@ -18,6 +18,21 @@
             <label>Dances</label>
             <div id="dances"></div>
         </div>
+        <div class="control-section" id="move-builder">
+            <label>Move Builder</label>
+            <div class="move-search-wrapper">
+                <input type="text" id="move-search" placeholder="Search moves..." autocomplete="off" />
+                <ul id="move-search-results"></ul>
+            </div>
+            <ul id="move-queue"></ul>
+            <div id="move-builder-actions">
+                <button id="play-queue" disabled>Play</button>
+                <button id="clear-queue" disabled>Clear</button>
+                <button id="save-queue" disabled>Save</button>
+                <button id="load-queue">Load</button>
+                <button id="share-queue" disabled>Share</button>
+            </div>
+        </div>
         <div class="accordion-section">
             <button class="accordion-header">Special</button>
             <div class="accordion-body" id="moves-special"></div>

@@ -95,6 +95,194 @@ body {
     cursor: pointer;
 }
 
+/* Move Builder */
+#move-builder {
+    margin-bottom: 12px;
+}
+
+.move-search-wrapper {
+    position: relative;
+}
+
+#move-search {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-family: sans-serif;
+}
+
+#move-search:focus {
+    outline: none;
+    border-color: #888;
+}
+
+#move-search-results {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #ccc;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+#move-search-results.visible {
+    display: block;
+}
+
+#move-search-results li {
+    padding: 6px 8px;
+    font-size: 12px;
+    font-family: sans-serif;
+    cursor: pointer;
+}
+
+#move-search-results li.highlighted {
+    background: #e0e7ff;
+}
+
+#move-search-results li:hover {
+    background: #e8e8e8;
+}
+
+#move-search-results li .category {
+    color: #888;
+    font-size: 10px;
+    margin-left: 6px;
+}
+
+#move-queue {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    min-height: 0;
+}
+
+#move-queue:empty {
+    display: none;
+}
+
+#move-queue li {
+    display: flex;
+    align-items: center;
+    padding: 4px 6px;
+    margin-bottom: 2px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 12px;
+    font-family: sans-serif;
+    cursor: grab;
+}
+
+#move-queue li:active {
+    cursor: grabbing;
+}
+
+#move-queue li .move-name {
+    flex: 1;
+}
+
+#move-queue li .move-number {
+    color: #888;
+    font-size: 10px;
+    margin-right: 6px;
+    min-width: 16px;
+}
+
+#move-queue li .remove-move {
+    background: none;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 2px;
+    line-height: 1;
+}
+
+#move-queue li .remove-move:hover {
+    color: #c00;
+}
+
+#move-queue li.drag-over {
+    border-top: 2px solid #4a7cf7;
+}
+
+#move-builder-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+#move-builder-actions button {
+    flex: 1;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: sans-serif;
+}
+
+#move-builder-actions button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+#play-queue {
+    background: #4a7cf7;
+    color: white;
+    border-color: #3a6ce7;
+}
+
+#play-queue:not(:disabled):hover {
+    background: #3a6ce7;
+}
+
+#clear-queue {
+    background: #f0f0f0;
+}
+
+#clear-queue:not(:disabled):hover {
+    background: #e0e0e0;
+}
+
+#save-queue {
+    background: #f0f0f0;
+}
+
+#save-queue:not(:disabled):hover {
+    background: #e0e0e0;
+}
+
+#load-queue {
+    background: #f0f0f0;
+}
+
+#load-queue:not(:disabled):hover {
+    background: #e0e0e0;
+}
+
+#share-queue {
+    background: #f0f0f0;
+}
+
+#share-queue:not(:disabled):hover {
+    background: #e0e0e0;
+}
+
 /* Accordion */
 .accordion-section {
     border: 1px solid #ccc;
