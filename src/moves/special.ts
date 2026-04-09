@@ -12,7 +12,7 @@ import {
 import { faceCenter, facePosition } from './facing'
 import { shortestRotation } from './house'
 import { switchWithPartner } from './partner'
-import type { Dancer, DancerLayout, DanceMasterInstance, Position } from '../types'
+import type { Dancer, DanceMasterInstance, Position } from '../types'
 
 const BASE_MINGLE_MAX_DISTANCE = 200
 
@@ -145,7 +145,7 @@ export const clapTwice = async (danceMaster: DanceMasterInstance): Promise<unkno
 const goToPosition = (
   danceMaster: DanceMasterInstance,
   dancer: Dancer,
-  targetPositionName: string,
+  targetPositionName: Position,
 ): Promise<unknown> => {
   const homePosition = positionManager.get(danceMaster.state.formation, dancer.role)
   const targetPosition = positionManager.get(danceMaster.state.formation, targetPositionName)
@@ -164,7 +164,7 @@ const goToPosition = (
     translateX: diffX,
     translateY: diffY,
     complete: () => {
-      dancer.currentNamedPosition = targetPositionName as Position
+      dancer.currentNamedPosition = targetPositionName
     },
   })
 
@@ -176,14 +176,14 @@ const goToPosition = (
 export const followsGoHome = async (danceMaster: DanceMasterInstance): Promise<void> => {
   let timelines: (Promise<unknown> | undefined)[] = []
   for (const dancer of Object.values(danceMaster.state.dancers)) {
-    if ((DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]).indexOf(dancer.currentNamedPosition) % 2 === 0) {
+    if (DancerLayouts[danceMaster.state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
       continue
     }
     dancer.turnedAround = false
   }
 
   for (const dancer of Object.values(danceMaster.state.dancers)) {
-    if ((DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]).indexOf(dancer.currentNamedPosition) % 2 === 0) {
+    if (DancerLayouts[danceMaster.state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
       continue
     }
     timelines.push(facePosition(danceMaster, dancer, dancer.role, 1))
@@ -192,7 +192,7 @@ export const followsGoHome = async (danceMaster: DanceMasterInstance): Promise<v
   timelines = []
 
   for (const dancer of Object.values(danceMaster.state.dancers)) {
-    if ((DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]).indexOf(dancer.currentNamedPosition) % 2 === 0) {
+    if (DancerLayouts[danceMaster.state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
       continue
     }
     timelines.push(goToPosition(danceMaster, dancer, dancer.role))
@@ -544,7 +544,7 @@ const advanceWithStomps = async (
   headerManager.update(label)
   const state = danceMaster.state
   const advanceDistance = 120 * positionManager.scaleFactor
-  const layout = DancerLayouts[state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[state.formation]
 
   const advanceBeats = 4
   const retireBeats = 2
@@ -630,7 +630,7 @@ export const crossOver = async (
   const label = activeRoles === 'FOLLOWS' ? 'Follows Cross Over' : 'Leads Cross Over'
   headerManager.update(label)
   const state = danceMaster.state
-  const layout = DancerLayouts[state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[state.formation]
   const arcAmount = 15 * positionManager.scaleFactor
   // Follows rotate CW (+45), leads rotate CCW (-45)
   const turnAmount = activeRoles === 'FOLLOWS' ? 45 : -45
@@ -848,16 +848,16 @@ const archesCore = async (
     groups[group].push(dancer)
   }
 
-  const layout = DancerLayouts[state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[state.formation]
 
   // Pre-compute plan for each dancer
   type Plan = {
     dancer: Dancer
     isTop: boolean
-    startPosName: string
-    oppOtherPosName: string  // opposite-role in other couple
-    sameOtherPosName: string // same-role in other couple
-    oppHomePosName: string   // opposite-role in own couple
+    startPosName: Position
+    oppOtherPosName: Position  // opposite-role in other couple
+    sameOtherPosName: Position // same-role in other couple
+    oppHomePosName: Position   // opposite-role in own couple
   }
 
   const plans: Plan[] = []
@@ -896,7 +896,7 @@ const archesCore = async (
       dancer: Dancer
       targetX: number
       targetY: number
-      posName?: string
+      posName?: Position
       rotate?: boolean
       faceX?: number
       faceY?: number
@@ -917,7 +917,7 @@ const archesCore = async (
         translateX: move.targetX - homePos.x,
         translateY: move.targetY - homePos.y,
         complete: capturedPosName
-          ? () => { move.dancer.currentNamedPosition = capturedPosName as Position }
+          ? () => { move.dancer.currentNamedPosition = capturedPosName }
           : undefined,
       })
       timelines.push(tl)
@@ -1108,13 +1108,13 @@ export const threadTheNeedleThroughSides = async (danceMaster: DanceMasterInstan
   ])
 }
 
-type WaypointDef = { posName: string } | { point: { x: number; y: number } }
+type WaypointDef = { posName: Position } | { point: { x: number; y: number } }
 
 const threadTheNeedleCore = async (
   danceMaster: DanceMasterInstance,
   label: string,
   waypointDefs: WaypointDef[],
-  movingPosNames: string[],
+  movingPosNames: Position[],
 ): Promise<void> => {
   headerManager.update(label)
   headerManager.freeze()
@@ -1158,7 +1158,7 @@ const threadTheNeedleCore = async (
         translateX: wp.x - homePos.x,
         translateY: wp.y - homePos.y,
         complete: isLast
-          ? () => { dancer.currentNamedPosition = posName as Position }
+          ? () => { dancer.currentNamedPosition = posName }
           : undefined,
       })
     }

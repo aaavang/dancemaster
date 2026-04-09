@@ -30,7 +30,6 @@ import {
   fastSwitchWithPartner,
   pullByPartner,
   pullByCorner,
-  quarterCircle,
   quarterCircleLeft,
   quarterCircleRight,
   circleLeftHalfway,
@@ -136,8 +135,8 @@ window.onload = async () => {
   for (const formation of Object.values(Formations)) {
     const button = document.createElement('button')
     button.innerHTML = formation
-    button.onclick = () => {
-      resetDanceMaster(formation)
+    button.onclick = async () => {
+      await danceMaster!.transitionToFormation(formation)
     }
     formationButtons.appendChild(button)
   }
@@ -166,8 +165,8 @@ window.onload = async () => {
       { name: 'mingle', func: mingle },
       { name: 'randomizeDancerOffsets', func: randomizeDancerOffsets },
       { name: 'clapTwice', func: clapTwice },
-      { name: 'followsCrossOver', func: followsCrossOver as MoveFunction },
-      { name: 'leadsCrossOver', func: leadsCrossOver as MoveFunction },
+      { name: 'followsCrossOver', func: followsCrossOver },
+      { name: 'leadsCrossOver', func: leadsCrossOver },
     ],
     'moves-partner': [
       { name: 'swingPartner', func: swingPartner },
@@ -185,7 +184,6 @@ window.onload = async () => {
       { name: 'advanceAndRetire', func: advanceAndRetire },
     ],
     'moves-circle': [
-      { name: 'quarterCircle', func: quarterCircle as MoveFunction },
       { name: 'quarterCircleLeft', func: quarterCircleLeft },
       { name: 'quarterCircleRight', func: quarterCircleRight },
       { name: 'circleLeftHalfway', func: circleLeftHalfway },
@@ -203,7 +201,7 @@ window.onload = async () => {
     ],
     'moves-chain': [
       { name: 'fullChain', func: fullChain },
-      { name: 'fullChainInBeats(30)', func: ((dm: DanceMasterInstance) => fullChainInBeats(dm, 30)) as MoveFunction },
+      { name: 'fullChainInBeats(30)', func: (dm: DanceMasterInstance) => fullChainInBeats(dm, 30) },
       { name: 'halfChain', func: halfChain },
       { name: 'reverseHalfChain', func: reverseHalfChain },
       { name: 'reverseFullChain', func: reverseFullChain },
@@ -253,7 +251,7 @@ window.onload = async () => {
       { name: 'threadTheNeedleThroughSides', func: threadTheNeedleThroughSides },
       { name: 'leadsAdvanceWithStomps', func: leadsAdvanceWithStomps },
       { name: 'followsAdvanceWithStomps', func: followsAdvanceWithStomps },
-      { name: 'ringTheBell', func: ((dm: DanceMasterInstance) => ringTheBell(dm, 4)) as MoveFunction },
+      { name: 'ringTheBell', func: (dm: DanceMasterInstance) => ringTheBell(dm, 4) },
     ],
   }
 
@@ -540,20 +538,7 @@ window.onload = async () => {
   }
 }
 
-const resetDanceMaster = (formation: Formation): void => {
-  danceMaster!.mingling = false
-  const danceFloor = danceMaster!.danceFloor
-  danceMaster!.clear()
-  danceMaster = new DanceMaster({
-    formation,
-    danceFloor,
-    headerManager,
-  })
-}
-
 const performDance = async (dance: { formation: Formation; executor: { do: (dm: DanceMasterInstance) => Promise<void> } }): Promise<void> => {
-  danceMaster!.mingling = false
-  resetDanceMaster(dance.formation)
-  await goHome(danceMaster!)
+  await danceMaster!.transitionToFormation(dance.formation)
   await dance.executor.do(danceMaster!)
 }

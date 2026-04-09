@@ -1,5 +1,5 @@
-import { FormationGroups, Relationships } from './enums'
-import type { Direction, Formation, GroupName, Point, Pose, Position, Relationship } from './types'
+import { FormationGroups, Positions } from './enums'
+import type { Direction, Formation, GroupName, Point, Pose, Position } from './types'
 import { Directions } from './enums'
 import type { PositionManager } from './moves/utils'
 
@@ -15,7 +15,13 @@ export const DANCER_NAMES = [
   'Gabriel', 'Penelope', 'Carter', 'Layla', 'Owen', 'Mila', 'Wyatt', 'Ellie', 'Jack',
 ]
 
+export const POOL_COLORS = [
+  'red', 'blue', 'green', 'yellow', 'purple', 'orange',
+  'pink', 'brown',
+]
+
 export class Dancer {
+  stableId: string
   name: string
   color: string
   elem: HTMLDivElement
@@ -31,71 +37,104 @@ export class Dancer {
   turnedAround: boolean
 
   private positionManager: PositionManager
+  private labelElem: HTMLDivElement
 
   constructor(
+    stableId: string,
     color: string,
-    formation: Formation,
-    role: Position,
     danceFloor: HTMLDivElement,
     positionManager: PositionManager,
-    isLead: (role: Position) => boolean,
-    getRelationship: (currentPosition: Position, targetRelationship: Relationship) => Position,
   ) {
+    this.stableId = stableId
     this.positionManager = positionManager
 
     this.name = DANCER_NAMES[Math.floor(Math.random() * DANCER_NAMES.length)]
     this.color = color
-    this.role = role
-    this.targetId = `#${role}`
-    this.arrowId = `#arrow-${role}`
-    this.currentNamedPosition = role
-    this.group = FormationGroups[formation][role]
+    this.role = Positions.OUT_OF_POSITION
+    this.targetId = `#${stableId}`
+    this.arrowId = `#arrow-${stableId}`
+    this.currentNamedPosition = Positions.OUT_OF_POSITION
+    this.group = '' as GroupName
     this.facingPartner = false
     this.turnedAround = false
-
-    const pos = positionManager.get(formation, role)
-    this.position = pos
-    this.currentPose = {
-      x: 0,
-      y: 0,
-      rotation: pos.rotation,
-    }
+    this.position = { x: -200, y: -200, rotation: 0 }
+    this.currentPose = { x: 0, y: 0, rotation: 0 }
 
     const dancerElem = document.createElement('div')
-    dancerElem.id = role
+    dancerElem.id = stableId
     dancerElem.classList.add('dancer')
-    dancerElem.style.left = `${pos.x}px`
-    dancerElem.style.top = `${pos.y}px`
+    dancerElem.style.left = '-200px'
+    dancerElem.style.top = '-200px'
 
     const label = document.createElement('div')
     label.classList.add('label')
-    label.innerHTML = `${this.name} <br/> ${role}`
+    label.innerHTML = this.name
     dancerElem.appendChild(label)
+    this.labelElem = label
 
     const arrow = document.createElement('div')
     arrow.classList.add('arrow')
-    arrow.id = `arrow-${role}`
+    arrow.id = `arrow-${stableId}`
     arrow.innerHTML = '\u2193'
     arrow.style.backgroundColor = color
-    arrow.style.transform = `rotate(${pos.rotation}deg)`
+    arrow.style.transform = 'rotate(0deg)'
     dancerElem.appendChild(arrow)
-
-    dancerElem.onclick = () => {
-      const partner = getRelationship(role, Relationships.PARTNER)
-      const corner = getRelationship(role, Relationships.CORNER)
-      const contrary = getRelationship(role, Relationships.CONTRARY)
-      const arrowRotation = arrow.style.transform
-      const facingPartner = this.facingPartner
-
-      console.log(
-        `My Role: ${role}\nPartner: ${partner}\nCorner: ${corner}\nContrary: ${contrary}\nArrow Rotation: ${arrowRotation}\nFacing Partner: ${facingPartner}`,
-      )
-    }
 
     this.elem = dancerElem
     this.arrowElem = arrow
 
     danceFloor.appendChild(dancerElem)
+  }
+
+  assignRole(formation: Formation, role: Position): void {
+    this.role = role
+    this.currentNamedPosition = role
+    this.group = (FormationGroups[formation]?.[role] || '') as GroupName
+    this.facingPartner = false
+    this.turnedAround = false
+
+    // Update DOM ids to match role (move system targets by role id)
+    this.elem.id = role
+    this.arrowElem.id = `arrow-${role}`
+    this.targetId = `#${role}`
+    this.arrowId = `#arrow-${role}`
+
+    // Update position data (positionManager.get handles both formation and chair positions)
+    const pos = this.positionManager.get(formation, role)
+    this.position = pos
+    this.currentPose = { x: 0, y: 0, rotation: pos.rotation }
+
+    this.labelElem.innerHTML = this.isSeated ? this.name : `${this.name} <br/> ${role}`
+  }
+
+  get isSeated(): boolean {
+    return this.role.startsWith('table-')
+  }
+
+  unassign(): void {
+    this.role = Positions.OUT_OF_POSITION
+    this.currentNamedPosition = Positions.OUT_OF_POSITION
+    this.group = '' as GroupName
+    this.facingPartner = false
+    this.turnedAround = false
+
+    this.elem.id = this.stableId
+    this.arrowElem.id = `arrow-${this.stableId}`
+    this.targetId = `#${this.stableId}`
+    this.arrowId = `#arrow-${this.stableId}`
+
+    this.labelElem.innerHTML = this.name
+  }
+
+  /** Bake current CSS transform into left/top so we can animate from the visual position */
+  snapToVisualPosition(): void {
+    const translation = this.getTranslation()
+    const currentLeft = parseFloat(this.elem.style.left) || 0
+    const currentTop = parseFloat(this.elem.style.top) || 0
+    this.elem.style.left = `${currentLeft + translation.x}px`
+    this.elem.style.top = `${currentTop + translation.y}px`
+    this.elem.style.transform = ''
+    this.currentPose = { x: 0, y: 0, rotation: this.currentPose.rotation }
   }
 
   normalizeRotation(): void {

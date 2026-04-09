@@ -10,12 +10,12 @@ import {
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { DanceMasterInstance, Direction, EndFacingType } from '../types'
+import type { DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
 
 const computeEndFacingAngle = (
   danceMaster: DanceMasterInstance,
   endFacing: EndFacingType,
-  positionName: string,
+  positionName: Position,
   defaultAngle: number,
 ): number => {
   const state = danceMaster.state
@@ -24,14 +24,14 @@ const computeEndFacingAngle = (
     case EndFacing.CENTER:
       return pos.rotation
     case EndFacing.PARTNER: {
-      const partnerPosName = danceMaster.getPositionNameFromRelationship(positionName as any, 'PARTNER')
+      const partnerPosName = danceMaster.getPositionNameFromRelationship(positionName, 'PARTNER')
       const partnerPos = positionManager.get(state.formation, partnerPosName)
       const dx = partnerPos.x - pos.x
       const dy = partnerPos.y - pos.y
       return ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
     }
     case EndFacing.CORNER: {
-      const cornerPosName = danceMaster.getPositionNameFromRelationship(positionName as any, 'CORNER')
+      const cornerPosName = danceMaster.getPositionNameFromRelationship(positionName, 'CORNER')
       const cornerPos = positionManager.get(state.formation, cornerPosName)
       const dx = cornerPos.x - pos.x
       const dy = cornerPos.y - pos.y

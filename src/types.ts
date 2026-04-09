@@ -1,4 +1,4 @@
-import type { Formations, Positions, Directions, Relationships, Role, DancerLayouts, EndFacing } from './enums'
+import type { Formations, Positions, Directions, Relationships, Role, EndFacing } from './enums'
 import type { Dancer } from './dancer'
 
 export type Formation = (typeof Formations)[keyof typeof Formations]
@@ -6,7 +6,6 @@ export type Position = (typeof Positions)[keyof typeof Positions]
 export type Direction = (typeof Directions)[keyof typeof Directions]
 export type Relationship = (typeof Relationships)[keyof typeof Relationships]
 export type RoleName = (typeof Role)[keyof typeof Role]
-export type DancerLayout = keyof typeof DancerLayouts
 export type EndFacingType = (typeof EndFacing)[keyof typeof EndFacing]
 export type GroupName = string
 

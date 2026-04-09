@@ -16,7 +16,6 @@ import {
   leadsTwoThreesToTheRight,
   followsTwoThreesToTheLeft,
 } from '../moves'
-import type { MoveFunction } from '../types'
 
 export const wallsOfLimerick = new CeiliDance('Walls of Limerick').withMoves(
   new Moves([
@@ -35,5 +34,5 @@ export const wallsOfLimerick = new CeiliDance('Walls of Limerick').withMoves(
     simultaneously(4, leadsTwoThreesToTheRight, followsTwoThreesToTheLeft),
     // Step 4: Dance around (progress to next couple)
     aroundTheHouseToProgress,
-  ] as MoveFunction[]),
+  ]),
 )

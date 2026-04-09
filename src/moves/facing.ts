@@ -8,7 +8,7 @@ import {
   headerManager,
   makeTickerTimeline,
 } from './utils'
-import type { Dancer, DancerLayout, DanceMasterInstance, Direction, Position } from '../types'
+import type { Dancer, DanceMasterInstance, Direction, Position } from '../types'
 
 export const facePartner = async (
   danceMaster: DanceMasterInstance,
@@ -74,9 +74,9 @@ export const faceCenter = async (
     case Formations.TWO_FACING_TWO:
     case Formations.EIGHT_HAND_SQUARE:
       for (const dancer of Object.values(state.dancers)) {
-        if (activeRoles === 'LEADS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 1) {
+        if (activeRoles === 'LEADS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 1) {
           continue
-        } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 0) {
+        } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
           continue
         }
 
@@ -128,7 +128,7 @@ export const followsFaceCenter = (danceMaster: DanceMasterInstance): Promise<unk
 export const facePosition = (
   danceMaster: DanceMasterInstance,
   dancer: Dancer,
-  targetPositionName: string,
+  targetPositionName: Position,
   numBeats = 2,
 ): Promise<unknown> | undefined => {
   if (dancer.currentNamedPosition === targetPositionName) {
@@ -137,7 +137,7 @@ export const facePosition = (
 
   const rotation = calculateShortestTurnRotation(
     dancer,
-    targetPositionName as Position,
+    targetPositionName,
     danceMaster.state,
   )
 
@@ -169,9 +169,9 @@ export const turnAround = async (
   const timelines: anime.AnimeTimelineInstance[] = []
 
   for (const dancer of Object.values(state.dancers)) {
-    if (activeRoles === 'LEADS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 1) {
+    if (activeRoles === 'LEADS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 1) {
       continue
-    } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 0) {
+    } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
       continue
     }
 

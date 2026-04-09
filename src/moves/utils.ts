@@ -12,9 +12,15 @@ import type { Dancer, DanceMasterState, Direction, Point, Position, Pose } from 
 export const HEADER_OFFSET = 100
 export const INNER_CIRCLE_OFFSET = 100
 
+export const TABLE_SIZE = 300
+export const TABLE_MARGIN = 20
+// Chair center as fraction of image size from each edge
+const CHAIR_FRACTION = 0.12
+
 export class PositionManager {
   private _center: Point = { x: 0, y: 0 }
   private _formations: Record<string, Record<string, Pose>> = {}
+  private _chairPositions: Record<string, Pose> = {}
   private _scaleFactor: number = 1
 
   get center(): Point {
@@ -26,7 +32,15 @@ export class PositionManager {
   }
 
   get(formation: string, position: string): Pose {
-    return this._formations[formation][position]
+    return this._chairPositions[position] || this._formations[formation][position]
+  }
+
+  getChair(seat: string): Pose {
+    return this._chairPositions[seat]
+  }
+
+  get chairPositions(): Record<string, Pose> {
+    return this._chairPositions
   }
 
   recalculate(width: number, height: number): void {
@@ -125,6 +139,37 @@ export class PositionManager {
           y: center.y + 25 * sf,
           rotation: 270,
         },
+      },
+    }
+
+    // Chair positions around the table in the upper-right corner
+    const tableScaled = TABLE_SIZE * sf
+    const tableX = width - TABLE_MARGIN - tableScaled // left edge of table container
+    const tableY = TABLE_MARGIN                       // top edge of table container
+    const tableCenterX = tableX + tableScaled / 2
+    const tableCenterY = tableY + tableScaled / 2
+    const dancerOffset = 50 * sf // half the dancer element size, to center on chair
+
+    this._chairPositions = {
+      [Positions.TABLE_TOP_CHAIR]: {
+        x: tableCenterX - dancerOffset,
+        y: tableY + tableScaled * CHAIR_FRACTION - dancerOffset,
+        rotation: 0,
+      },
+      [Positions.TABLE_BOTTOM_CHAIR]: {
+        x: tableCenterX - dancerOffset,
+        y: tableY + tableScaled * (1 - CHAIR_FRACTION) - dancerOffset,
+        rotation: 180,
+      },
+      [Positions.TABLE_LEFT_CHAIR]: {
+        x: tableX + tableScaled * CHAIR_FRACTION - dancerOffset,
+        y: tableCenterY - dancerOffset,
+        rotation: 270,
+      },
+      [Positions.TABLE_RIGHT_CHAIR]: {
+        x: tableX + tableScaled * (1 - CHAIR_FRACTION) - dancerOffset,
+        y: tableCenterY - dancerOffset,
+        rotation: 90,
       },
     }
   }

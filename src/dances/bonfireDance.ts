@@ -22,7 +22,6 @@ import {
   leadsTwoThreesToTheLeft,
   followsFaceCenter,
 } from '../moves'
-import type {MoveFunction} from '../types'
 
 export const bonfireDance = new CeiliDance('Bonfire Dance').withMoves(
   new Moves([
@@ -60,5 +59,5 @@ export const bonfireDance = new CeiliDance('Bonfire Dance').withMoves(
     turnPartnerHalfwayByTheRight,
     turnPartnerHalfwayByTheRight,
     turnPartnerHalfwayByTheRight,
-  ] as MoveFunction[]),
+  ]),
 )

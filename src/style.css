@@ -345,6 +345,20 @@ body {
     cursor: pointer;
 }
 
+.table-container {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: calc(300px * var(--dance-scale));
+    height: calc(300px * var(--dance-scale));
+}
+
+#bar-table {
+    width: 100% !important;
+    height: auto !important;
+    z-index: -1;
+}
+
 /* Dancers */
 .dancer {
     position: absolute;
@@ -356,6 +370,7 @@ body {
     justify-content: center;
     white-space: nowrap;
     filter: drop-shadow(0 0 1mm rgba(0, 0, 0, 0.75));
+    z-index: 1;
 }
 
 .arrow {

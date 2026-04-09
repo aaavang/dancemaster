@@ -10,7 +10,7 @@ import {
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { Dancer, DancerLayout, DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
+import type { Dancer, DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
 
 export const quarterHouse = async (
   danceMaster: DanceMasterInstance,
@@ -33,11 +33,11 @@ export const quarterHouse = async (
   for (const group of Object.values(groups)) {
     const lead = group.find(
       (dancer) =>
-        (DancerLayouts[state.formation as DancerLayout] as readonly string[]).indexOf(dancer.currentNamedPosition) % 2 === 0,
+        DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0,
     )!
     const follow = group.find(
       (dancer) =>
-        (DancerLayouts[state.formation as DancerLayout] as readonly string[]).indexOf(dancer.currentNamedPosition) % 2 === 1,
+        DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 1,
     )!
 
     const timeline = anime.timeline({
@@ -84,8 +84,8 @@ export const quarterHouse = async (
         },
       })
 
-      let intermediateStartPosition: string
-      let intermediateTargetPosition: string
+      let intermediateStartPosition: Position
+      let intermediateTargetPosition: Position
       if (direction === Directions.RIGHT) {
         if (leadsMoving) {
           intermediateStartPosition = nextPositionName
@@ -107,8 +107,8 @@ export const quarterHouse = async (
       const intermediateAngleAndRotation = calculateAngleAndRotation(
         state,
         movingDancer.currentPose.rotation,
-        intermediateStartPosition as Position,
-        intermediateTargetPosition as Position,
+        intermediateStartPosition,
+        intermediateTargetPosition,
         direction,
         movingDancer,
       )
@@ -155,8 +155,8 @@ export const quarterHouse = async (
         const finalAngleAndRotation = calculateAngleAndRotation(
           state,
           intermediateAngleAndRotation.rotation,
-          nextPositionName as Position,
-          partnerNextPositionName as Position,
+          nextPositionName,
+          partnerNextPositionName,
           direction,
           movingDancer,
         )
@@ -241,7 +241,7 @@ function computeCoupleCircleParams(
   danceMaster: DanceMasterInstance,
 ): CoupleCircleResult {
   const state = danceMaster.state
-  const layout = DancerLayouts[state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[state.formation]
 
   const groups: Record<string, { groupName: string; dancers: typeof state.dancers[string][] }> = {}
   for (const dancer of Object.values(state.dancers)) {

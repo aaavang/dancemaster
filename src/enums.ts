@@ -44,9 +44,13 @@ export const Positions = {
   BOTTOM_LEFT: 'bottom-left',
   BOTTOM_RIGHT: 'bottom-right',
   OUT_OF_POSITION: 'out-of-position',
+  TABLE_TOP_CHAIR: 'table-top-chair',
+  TABLE_BOTTOM_CHAIR: 'table-bottom-chair',
+  TABLE_LEFT_CHAIR: 'table-left-chair',
+  TABLE_RIGHT_CHAIR: 'table-right-chair',
 } as const
 
-export const DancerLayouts = {
+export const DancerLayouts: Record<(typeof Formations)[keyof typeof Formations], readonly (typeof Positions)[keyof typeof Positions][]> = {
   [Formations.EIGHT_HAND_SQUARE]: [
     Positions.FIRST_TOP_LEAD,
     Positions.FIRST_TOP_FOLLOW,
@@ -75,7 +79,7 @@ export const DancerLayouts = {
     Positions.BOTTOM_CENTER,
     Positions.BOTTOM_RIGHT,
   ],
-} as const
+}
 
 export const Group = {
   TOP: 'TOP',

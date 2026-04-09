@@ -8,7 +8,7 @@ import {
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { DancerLayout, DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
+import type { DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
 
 function computeArcIntermediatePoint(
   currentPos: { x: number; y: number },
@@ -86,7 +86,7 @@ const chain = async (
       easing: 'linear',
       autoplay: false,
       complete: () => {
-        dancer.currentNamedPosition = finalPosName as Position
+        dancer.currentNamedPosition = finalPosName
       },
     })
 
@@ -194,7 +194,7 @@ const chain = async (
 export const fullChain = async (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
   headerManager.update('Full Chain')
   headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[danceMaster.state.formation]
   await chain(danceMaster, layout.length, 2, false, endFacing)
   headerManager.unfreeze()
 }
@@ -202,7 +202,7 @@ export const fullChain = async (danceMaster: DanceMasterInstance, endFacing: End
 export const halfChain = async (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
   headerManager.update('Half Chain')
   headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[danceMaster.state.formation]
   await chain(danceMaster, layout.length / 2, 2, false, endFacing)
   headerManager.unfreeze()
 }
@@ -210,7 +210,7 @@ export const halfChain = async (danceMaster: DanceMasterInstance, endFacing: End
 export const reverseHalfChain = async (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
   headerManager.update('Reverse Half Chain')
   headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[danceMaster.state.formation]
   await chain(danceMaster, layout.length / 2, 2, true, endFacing)
   headerManager.unfreeze()
 }
@@ -218,7 +218,7 @@ export const reverseHalfChain = async (danceMaster: DanceMasterInstance, endFaci
 export const reverseFullChain = async (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
   headerManager.update('Reverse Full Chain')
   headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[danceMaster.state.formation]
   await chain(danceMaster, layout.length, 2, true, endFacing)
   headerManager.unfreeze()
 }
@@ -226,7 +226,7 @@ export const reverseFullChain = async (danceMaster: DanceMasterInstance, endFaci
 export const fullChainInBeats = async (danceMaster: DanceMasterInstance, totalBeats: number, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
   headerManager.update('Full Chain')
   headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation as DancerLayout] as readonly string[]
+  const layout = DancerLayouts[danceMaster.state.formation]
   await chain(danceMaster, layout.length, totalBeats / layout.length, false, endFacing)
   headerManager.unfreeze()
 }
