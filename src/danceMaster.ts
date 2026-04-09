@@ -90,6 +90,10 @@ export class DanceMaster implements DanceMasterInstance {
     for (const dancer of Object.values(this.state.dancers)) {
       dancer.remove()
     }
+    const centerElem = document.getElementById('center-point')
+    if (centerElem) {
+      centerElem.remove()
+    }
   }
 
   adjustPositions(): void {
@@ -122,6 +126,7 @@ export class DanceMaster implements DanceMasterInstance {
 
   getNextPositionNameOfSameRole(direction: Direction, role: Position): Position {
     switch (this.state.formation) {
+      case Formations.TWO_FACING_TWO:
       case Formations.EIGHT_HAND_SQUARE: {
         const layout = DancerLayouts[this.state.formation] as readonly string[]
         const positionIndex = layout.indexOf(role)
@@ -138,6 +143,7 @@ export class DanceMaster implements DanceMasterInstance {
 
   getNextPosition(direction: Direction, role: Position): Position {
     switch (this.state.formation) {
+      case Formations.TWO_FACING_TWO:
       case Formations.EIGHT_HAND_SQUARE: {
         const layout = DancerLayouts[this.state.formation] as readonly string[]
         const positionIndex = layout.indexOf(role)
@@ -171,6 +177,7 @@ export class DanceMaster implements DanceMasterInstance {
     const isLead = positionIndex % 2 === 0
     let nextIndex: number
     switch (this.state.formation) {
+      case Formations.TWO_FACING_TWO:
       case Formations.EIGHT_HAND_SQUARE:
         switch (targetRelationship) {
           case Relationships.PARTNER:
@@ -185,20 +192,6 @@ export class DanceMaster implements DanceMasterInstance {
             break
           default:
             throw new Error('invalid relationship')
-        }
-        break
-      case Formations.TWO_FACING_TWO:
-        switch (targetRelationship) {
-          case Relationships.PARTNER:
-            nextIndex = isLead ? positionIndex + 1 : positionIndex - 1
-            break
-          case Relationships.OPPOSITE:
-          case Relationships.CORNER:
-            nextIndex = isLead ? positionIndex - 1 : positionIndex + 1
-            break
-          default:
-            nextIndex = positionIndex
-            break
         }
         break
       default:

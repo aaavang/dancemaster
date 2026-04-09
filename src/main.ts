@@ -71,6 +71,15 @@ import {
   leadsAdvanceWithStomps,
   followsAdvanceWithStomps,
   ringTheBell,
+  leadsFaceCenter,
+  followsFaceCenter,
+  followsCrossOver,
+  leadsCrossOver,
+  leadsSidestepOneWayLeft,
+  leadsSidestepOneWayRight,
+  followsSidestepOneWayLeft,
+  followsSidestepOneWayRight,
+  aroundTheHouseToProgress,
 } from './moves'
 import { dances } from './dances'
 import { DanceMaster } from './danceMaster'
@@ -159,6 +168,8 @@ window.onload = async () => {
       { name: 'mingle', func: mingle },
       { name: 'randomizeDancerOffsets', func: randomizeDancerOffsets },
       { name: 'clapTwice', func: clapTwice },
+      { name: 'followsCrossOver', func: followsCrossOver as MoveFunction },
+      { name: 'leadsCrossOver', func: leadsCrossOver as MoveFunction },
     ],
     'moves-partner': [
       { name: 'swingPartner', func: swingPartner },
@@ -205,6 +216,8 @@ window.onload = async () => {
       { name: 'leadsTurnAround', func: leadsTurnAround },
       { name: 'followsTurnAround', func: followsTurnAround },
       { name: 'allTurnAround', func: allTurnAround },
+      { name: 'leadsFaceCenter', func: leadsFaceCenter },
+      { name: 'followsFaceCenter', func: followsFaceCenter },
     ],
     'moves-steps': [
       { name: 'sidestepRight', func: sidestepRight },
@@ -217,6 +230,10 @@ window.onload = async () => {
       { name: 'leadsTwoThreesToTheLeftWhileTurningAround', func: leadsTwoThreesToTheLeftWhileTurningAround },
       { name: 'followsTwoThreesToTheRightWhileTurningAround', func: followsTwoThreesToTheRightWhileTurningAround },
       { name: 'leadsTwoThreesToTheRightWhileTurningAround', func: leadsTwoThreesToTheRightWhileTurningAround },
+      { name: 'leadsSidestepOneWayLeft', func: leadsSidestepOneWayLeft },
+      { name: 'leadsSidestepOneWayRight', func: leadsSidestepOneWayRight },
+      { name: 'followsSidestepOneWayLeft', func: followsSidestepOneWayLeft },
+      { name: 'followsSidestepOneWayRight', func: followsSidestepOneWayRight },
     ],
     'moves-house': [
       { name: 'quarterHouseRight', func: quarterHouseRight },
@@ -224,6 +241,7 @@ window.onload = async () => {
       { name: 'aroundTheHouse', func: aroundTheHouse },
       { name: 'leadAround', func: leadAround },
       { name: 'seeSaw', func: seeSaw },
+      { name: 'aroundTheHouseToProgress', func: aroundTheHouseToProgress },
     ],
     'moves-theatrical': [
       { name: 'stampAndClap', func: stampAndClap },

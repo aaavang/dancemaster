@@ -25,6 +25,7 @@ export const EndFacing = {
   CENTER: 'CENTER',
   CORNER: 'CORNER',
   NO_CHANGE: 'NO_CHANGE',
+  AWAY_FROM_CENTER: 'AWAY_FROM_CENTER'
 } as const
 
 export const Positions = {
@@ -59,8 +60,12 @@ export const DancerLayouts = {
   [Formations.TWO_FACING_TWO]: [
     Positions.FIRST_TOP_LEAD,
     Positions.FIRST_TOP_FOLLOW,
+    Positions.SECOND_SIDE_LEAD,
+    Positions.SECOND_SIDE_FOLLOW,
     Positions.SECOND_TOP_LEAD,
     Positions.SECOND_TOP_FOLLOW,
+    Positions.FIRST_SIDE_LEAD,
+    Positions.FIRST_SIDE_FOLLOW,
   ],
   [Formations.THREE_FACING_THREE]: [
     Positions.TOP_LEFT,
@@ -97,6 +102,10 @@ export const FormationGroups: Record<string, Record<string, string>> = {
     [Positions.FIRST_TOP_FOLLOW]: 'TOP',
     [Positions.SECOND_TOP_LEAD]: 'BOTTOM',
     [Positions.SECOND_TOP_FOLLOW]: 'BOTTOM',
+    [Positions.FIRST_SIDE_LEAD]: '1st SIDE',
+    [Positions.FIRST_SIDE_FOLLOW]: '1st SIDE',
+    [Positions.SECOND_SIDE_LEAD]: '2nd SIDE',
+    [Positions.SECOND_SIDE_FOLLOW]: '2nd SIDE',
   },
   [Formations.THREE_FACING_THREE]: {
     [Positions.TOP_LEFT]: 'TOP',

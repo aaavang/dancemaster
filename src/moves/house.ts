@@ -299,12 +299,20 @@ function computeCoupleCircleParams(
   }
 }
 
-function shortestRotation(dancer: { currentPose: { rotation: number } }, targetDegrees: number): number {
-  let currentRot = ((dancer.currentPose.rotation % 360) + 360) % 360
+export function shortestRotation(fromRotation: number, targetDegrees: number, direction?: Direction): number {
+  let currentRot = ((fromRotation % 360) + 360) % 360
   let diff = targetDegrees - currentRot
-  if (diff > 180) diff -= 360
-  if (diff < -180) diff += 360
-  return dancer.currentPose.rotation + diff
+  if (direction === Directions.RIGHT) {
+    if (diff <= 0) diff += 360
+    if (diff > 270) diff -= 360 // fall back to shortest
+  } else if (direction === Directions.LEFT) {
+    if (diff >= 0) diff -= 360
+    if (diff < -270) diff += 360 // fall back to shortest
+  } else {
+    if (diff > 180) diff -= 360
+    if (diff < -180) diff += 360
+  }
+  return fromRotation + diff
 }
 
 // direction: -1 = CCW (screen: angle decreases), 1 = CW (screen: angle increases)
@@ -364,7 +372,7 @@ async function leadAroundCircularStep(
       })
       timelines.push(moveTimeline)
 
-      const newRotation = shortestRotation(dancer, facingDeg)
+      const newRotation = shortestRotation(dancer.currentPose.rotation,facingDeg)
       const arrowTimeline = anime.timeline({
         duration: beatsPerStep * BEATS,
         easing: 'linear',
@@ -458,7 +466,7 @@ export const leadAround = async (danceMaster: DanceMasterInstance): Promise<void
       homeTimelines.push(moveTimeline)
 
       const facingDeg = homePos.rotation
-      const newRotation = shortestRotation(dancer, facingDeg)
+      const newRotation = shortestRotation(dancer.currentPose.rotation,facingDeg)
       const arrowTimeline = anime.timeline({
         duration: homeBeats * BEATS,
         easing: 'linear',
@@ -478,6 +486,71 @@ export const leadAround = async (danceMaster: DanceMasterInstance): Promise<void
   homeTimelines.push(homeTickerTimeline)
   homeTimelines.forEach((t) => t.play())
   await Promise.all(homeTimelines.map((t) => t.finished))
+
+  headerManager.unfreeze()
+}
+
+export const aroundTheHouseToProgress = async (danceMaster: DanceMasterInstance): Promise<void> => {
+  headerManager.update('Dance Around')
+  headerManager.freeze()
+
+  // Phase 1: 3/4 of a regular around the house
+  for (let i = 0; i < 3; i++) {
+    await quarterHouse(danceMaster, Directions.RIGHT)
+    danceMaster.normalizeDancerRotations()
+  }
+
+  // Phase 2: Each dancer moves to their partner's position, facing away from center
+  const state = danceMaster.state
+  const timelines: anime.AnimeTimelineInstance[] = []
+  const numBeats = 4
+
+  for (const dancer of Object.values(state.dancers)) {
+    const targetPositionName = danceMaster.getPositionNameFromRelationship(
+      dancer.role,
+      'OPPOSITE',
+    )
+    const targetPos = positionManager.get(state.formation, targetPositionName)
+    const homePos = positionManager.get(state.formation, dancer.role)
+
+    const moveTimeline = anime.timeline({
+      targets: dancer.targetId,
+      duration: numBeats * BEATS,
+      easing: 'linear',
+      autoplay: false,
+    })
+    moveTimeline.add({
+      translateX: targetPos.x - homePos.x,
+      translateY: targetPos.y - homePos.y,
+      complete: () => {
+        dancer.currentNamedPosition = targetPositionName
+      },
+    })
+    timelines.push(moveTimeline)
+
+    // Face away from center
+    const awayRotation = (targetPos.rotation + 180) % 360
+    const newRotation = shortestRotation(dancer.currentPose.rotation, awayRotation, Directions.RIGHT)
+
+    const arrowTimeline = anime.timeline({
+      duration: numBeats * BEATS,
+      easing: 'linear',
+      autoplay: false,
+    })
+    arrowTimeline.add({
+      targets: dancer.arrowId,
+      rotate: newRotation,
+      complete: () => {
+        dancer.currentPose.rotation = newRotation
+      },
+    })
+    timelines.push(arrowTimeline)
+  }
+
+  const tickerTimeline = makeTickerTimeline(numBeats)
+  timelines.push(tickerTimeline)
+  timelines.forEach((t) => t.play())
+  await Promise.all(timelines.map((t) => t.finished))
 
   headerManager.unfreeze()
 }

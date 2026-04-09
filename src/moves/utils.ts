@@ -105,6 +105,26 @@ export class PositionManager {
           y: center.y + 50 * sf,
           rotation: 180,
         },
+        [Positions.FIRST_SIDE_LEAD]: {
+          x: center.x + 50 * sf,
+          y: center.y + 25 * sf,
+          rotation: 90,
+        },
+        [Positions.FIRST_SIDE_FOLLOW]: {
+          x: center.x + 50 * sf,
+          y: center.y - 125 * sf,
+          rotation: 90,
+        },
+        [Positions.SECOND_SIDE_LEAD]: {
+          x: center.x - 150 * sf,
+          y: center.y - 125 * sf,
+          rotation: 270,
+        },
+        [Positions.SECOND_SIDE_FOLLOW]: {
+          x: center.x - 150 * sf,
+          y: center.y + 25 * sf,
+          rotation: 270,
+        },
       },
     }
   }
@@ -112,6 +132,12 @@ export class PositionManager {
 
 export const positionManager = new PositionManager()
 positionManager.recalculate(window.innerWidth, window.innerHeight)
+
+let tickerSuppressed = false
+
+export function suppressTicker(suppressed: boolean): void {
+  tickerSuppressed = suppressed
+}
 
 export function makeTickerTimeline(numOfBeats: number): anime.AnimeTimelineInstance {
   const tickerTimeline = anime.timeline({
@@ -121,11 +147,15 @@ export function makeTickerTimeline(numOfBeats: number): anime.AnimeTimelineInsta
   })
 
   for (let i = 0; i < numOfBeats; i++) {
-    tickerTimeline.add({
-      complete: () => {
-        headerManager.tick()
-      },
-    })
+    if (tickerSuppressed) {
+      tickerTimeline.add({})
+    } else {
+      tickerTimeline.add({
+        complete: () => {
+          headerManager.tick()
+        },
+      })
+    }
   }
   return tickerTimeline
 }

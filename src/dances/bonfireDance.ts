@@ -1,6 +1,7 @@
-import { CeiliDance } from './dance'
+import {CeiliDance} from './dance'
 import {
   Moves,
+  simultaneously,
   advanceAndRetire,
   quarterCircleRight,
   twoThreesToTheRight,
@@ -19,8 +20,9 @@ import {
   leadsInnerQuarterCircleLeft,
   leadsTwoThreesToTheLeftWhileTurningAround,
   leadsTwoThreesToTheLeft,
+  followsFaceCenter,
 } from '../moves'
-import type { DanceMasterInstance, MoveFunction } from '../types'
+import type {MoveFunction} from '../types'
 
 export const bonfireDance = new CeiliDance('Bonfire Dance').withMoves(
   new Moves([
@@ -44,17 +46,19 @@ export const bonfireDance = new CeiliDance('Bonfire Dance').withMoves(
     turnPartnerHalfwayByTheLeft,
     turnPartnerHalfwayByTheRight,
     faceCenter,
-
     followsInnerQuarterCircleRight,
     followsTwoThreesToTheRightWhileTurningAround,
     followsInnerQuarterCircleRight,
     followsTwoThreesToTheRight,
     turnPartnerHalfwayByTheRight,
     turnPartnerHalfwayByTheRight,
-    (dancemaster: DanceMasterInstance) =>
-      Promise.all([followsTurnAround(dancemaster), leadsInnerQuarterCircleLeft(dancemaster)]),
+    simultaneously(4, followsFaceCenter, leadsInnerQuarterCircleLeft),
     leadsTwoThreesToTheLeftWhileTurningAround,
     leadsInnerQuarterCircleLeft,
     leadsTwoThreesToTheLeft,
+    turnPartnerHalfwayByTheRight,
+    turnPartnerHalfwayByTheRight,
+    turnPartnerHalfwayByTheRight,
+    turnPartnerHalfwayByTheRight,
   ] as MoveFunction[]),
 )

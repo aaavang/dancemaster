@@ -65,14 +65,21 @@ export const faceCenter = async (
   danceMaster: DanceMasterInstance,
   doTick = false,
   overrideTurnDirection?: Direction,
+  activeRoles: 'ALL' | 'LEADS' | 'FOLLOWS' = 'ALL',
 ): Promise<unknown[]> => {
-  headerManager.update('Face Center')
+  headerManager.update(activeRoles === 'ALL' ? 'Face Center' : activeRoles === 'LEADS' ? 'Leads Face Center' : 'Follows Face Center')
   const state = danceMaster.state
   const timelines: anime.AnimeTimelineInstance[] = []
   switch (state.formation) {
     case Formations.TWO_FACING_TWO:
     case Formations.EIGHT_HAND_SQUARE:
       for (const dancer of Object.values(state.dancers)) {
+        if (activeRoles === 'LEADS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 1) {
+          continue
+        } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation as DancerLayout].indexOf(dancer.currentNamedPosition as never) % 2 === 0) {
+          continue
+        }
+
         const opposite = danceMaster.getPositionNameFromRelationship(
           dancer.currentNamedPosition,
           Relationships.OPPOSITE,
@@ -112,6 +119,11 @@ export const faceCenter = async (
   timelines.forEach((timeline) => timeline.play())
   return Promise.all(timelines.map((timeline) => timeline.finished))
 }
+
+export const leadsFaceCenter = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
+  faceCenter(danceMaster, false, undefined, 'LEADS')
+export const followsFaceCenter = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
+  faceCenter(danceMaster, false, undefined, 'FOLLOWS')
 
 export const facePosition = (
   danceMaster: DanceMasterInstance,
