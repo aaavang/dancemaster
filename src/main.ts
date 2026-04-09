@@ -527,6 +527,9 @@ window.onload = async () => {
   } else if (sharedMoves) {
     const names = await decompressMoveNames(sharedMoves)
     loadQueueFromNames(names)
+    const cleanUrl = new URL(window.location.href)
+    cleanUrl.searchParams.delete('moves')
+    window.history.replaceState(null, '', cleanUrl.toString())
     if (window.innerWidth <= 768) {
       controls.classList.add('panel-open')
       panelToggle.innerHTML = '&#10005;'
