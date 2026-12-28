@@ -27,6 +27,9 @@ npm run lint
 # Test (runs every dance and move, and fails on choreography warnings)
 npm test
 
+# Run the browser tests (the first time, install the browser with: npx playwright install chromium)
+npm run test:e2e
+
 # Build for production
 npm run build
 

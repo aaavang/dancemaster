@@ -1,98 +1,185 @@
 import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
-test.describe('DanceMaster', () => {
-  test('app loads with dancers in EIGHT_HAND_SQUARE formation', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.locator('#dance-floor')).toBeAttached()
-    await expect(page.locator('.dancer')).toHaveCount(8)
-    await expect(page.locator('#header')).toBeAttached()
-    await expect(page.locator('#formations button')).toHaveCount(3)
-    await expect(page.locator('#dances button')).toHaveCount(2)
-    expect(await page.locator('#moves button').count()).toBeGreaterThan(0)
+const FRAME_MS = 50
+
+/** Open the app on a clock we control, so whole dances can be fast-forwarded */
+async function openApp(page: Page): Promise<string[]> {
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (message) => {
+    // Browsers ask for a favicon, which the app doesn't have
+    if (message.location().url.endsWith('/favicon.ico')) return
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text())
   })
+  await page.clock.install()
+  // Fewer animation frames make fast-forwarding several times quicker
+  await page.addInitScript((frameMs) => {
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(performance.now()), frameMs)
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id)
+  }, FRAME_MS)
+  await page.goto('/')
+  await expect(page.locator('.dancer')).toHaveCount(8)
+  return problems
+}
 
-  test('switching to TWO_FACING_TWO formation shows 4 dancers', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.locator('.dancer')).toHaveCount(8)
+/** Fast-forward until the dancers have stood still for a while */
+async function untilStill(page: Page): Promise<void> {
+  const look = () => page.locator('#dance-floor').innerHTML()
+  let before = await look()
+  for (let seconds = 0; seconds < 300; seconds += 3) {
+    await page.clock.runFor(3000)
+    const after = await look()
+    if (after === before) return
+    before = after
+  }
+  throw new Error('the dancers never stopped')
+}
 
-    await page.locator('#formations button', { hasText: 'TWO_FACING_TWO' }).click()
-    await expect(page.locator('.dancer')).toHaveCount(4)
-    await expect(page.locator('#first-top-lead')).toBeAttached()
-    await expect(page.locator('#first-top-follow')).toBeAttached()
-    await expect(page.locator('#second-top-lead')).toBeAttached()
-    await expect(page.locator('#second-top-follow')).toBeAttached()
+async function clickMove(page: Page, category: string, move: string): Promise<void> {
+  const section = page.locator('.accordion-section').filter({
+    has: page.locator('.accordion-header', { hasText: new RegExp(`^${category}$`) }),
   })
+  if ((await section.getAttribute('data-expanded')) !== 'true') await section.locator('.accordion-header').click()
+  await section.locator('.accordion-body').getByRole('button', { name: move, exact: true }).click()
+}
 
-  test('switchWithPartner moves dancers to new positions', async ({ page }) => {
-    await page.goto('/')
+async function addToMoveList(page: Page, move: string): Promise<void> {
+  await page.locator('#move-search').fill(move)
+  await page.locator('#move-search-results li').first().click()
+}
 
-    // Switch to a smaller formation for simpler testing
-    await page.locator('#formations button', { hasText: 'TWO_FACING_TWO' }).click()
-    await expect(page.locator('.dancer')).toHaveCount(4)
+async function placeOf(page: Page, dancer: string): Promise<{ x: number; y: number }> {
+  const { x, y } = (await page.locator(`#${dancer}`).boundingBox())!
+  return { x: Math.round(x), y: Math.round(y) }
+}
 
-    // Send dancers home to deterministic positions
-    await page.locator('#moves button', { hasText: /^goHome$/ }).click()
-    await page.waitForTimeout(3000)
+test('loads with eight dancers and all the controls', async ({ page }) => {
+  await openApp(page)
+  for (const place of ['first-top', 'second-top', 'first-side', 'second-side']) {
+    await expect(page.locator(`#${place}-lead`)).toBeVisible()
+    await expect(page.locator(`#${place}-follow`)).toBeVisible()
+  }
+  await expect(page.locator('#formations button')).toHaveText([
+    'EIGHT_HAND_SQUARE', 'TWO_FACING_TWO', 'THREE_FACING_THREE',
+  ])
+  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick'])
+  const categories = page.locator('.accordion-body')
+  await expect(categories).toHaveCount(8)
+  for (const category of await categories.all()) expect(await category.locator('button').count()).toBeGreaterThan(0)
+  await expect(page.locator('#dance-warnings')).toBeHidden()
+})
 
-    // Record initial positions using getBoundingClientRect for accurate values
-    const initialPositions = await page.locator('.dancer').evaluateAll((els) =>
-      els.map((el) => {
-        const rect = el.getBoundingClientRect()
-        return { x: rect.x, y: rect.y }
-      }),
-    )
+test('centers the dancers on the middle of the floor', async ({ page }) => {
+  await openApp(page)
+  await clickMove(page, 'Special', 'goHome')
+  await untilStill(page)
+  const middleOf = async (selector: string) => {
+    const boxes = await page.locator(selector).evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON()))
+    return {
+      x: (Math.min(...boxes.map((b) => b.left)) + Math.max(...boxes.map((b) => b.right))) / 2,
+      y: (Math.min(...boxes.map((b) => b.top)) + Math.max(...boxes.map((b) => b.bottom))) / 2,
+    }
+  }
+  const center = await middleOf('#center-point')
+  const dancers = await middleOf('.arrow')
+  expect(dancers.x).toBeCloseTo(center.x, 0)
+  expect(dancers.y).toBeCloseTo(center.y, 0)
+})
 
-    // Click switchWithPartner
-    await page.locator('#moves button', { hasText: /^switchWithPartner$/ }).click()
-    await page.waitForTimeout(3000)
+test('seats the spare dancers when switching to a smaller formation', async ({ page }) => {
+  await openApp(page)
+  await page.getByRole('button', { name: 'TWO_FACING_TWO' }).click()
+  await untilStill(page)
 
-    // Check that at least some dancers have moved
-    const finalPositions = await page.locator('.dancer').evaluateAll((els) =>
-      els.map((el) => {
-        const rect = el.getBoundingClientRect()
-        return { x: rect.x, y: rect.y }
-      }),
-    )
+  await expect(page.locator('.dancer')).toHaveCount(8)
+  await expect(page.locator('.dancer[id^="table-"]')).toHaveCount(4)
+  for (const role of ['first-top-lead', 'first-top-follow', 'second-top-lead', 'second-top-follow']) {
+    await expect(page.locator(`#${role}`)).toBeVisible()
+  }
+})
 
-    const somePositionChanged = initialPositions.some(
-      (pos, i) => Math.abs(pos.x - finalPositions[i].x) > 1 || Math.abs(pos.y - finalPositions[i].y) > 1,
-    )
-    expect(somePositionChanged).toBe(true)
-  })
+test('swaps partners when a move button is clicked', async ({ page }) => {
+  await openApp(page)
+  await page.getByRole('button', { name: 'TWO_FACING_TWO' }).click()
+  await untilStill(page)
+  const lead = await placeOf(page, 'first-top-lead')
+  const follow = await placeOf(page, 'first-top-follow')
+  expect(lead).not.toEqual(follow)
 
-  test('The Three Tunes dance runs to completion', async ({ page }) => {
-    const consoleErrors: string[] = []
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        consoleErrors.push(msg.text())
-      }
-    })
+  await clickMove(page, 'Partner', 'switchWithPartner')
+  await untilStill(page)
 
-    await page.goto('/')
+  await expect(page.locator('#header')).toContainText('Switch With Partner')
+  expect(await placeOf(page, 'first-top-lead')).toEqual(follow)
+  expect(await placeOf(page, 'first-top-follow')).toEqual(lead)
+})
+
+for (const [dance, lastMove] of [
+  ['The Three Tunes', 'Roly Poly'],
+  ['Bonfire Dance', 'Turn Partner Halfway RIGHT'],
+  ['Walls of Limerick', 'Dance Around'],
+]) {
+  test(`dances ${dance} to the end without warnings`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const problems = await openApp(page)
+    await page.getByRole('button', { name: dance }).click()
+    await untilStill(page)
+
+    await expect(page.locator('#header')).toContainText(lastMove)
     await expect(page.locator('.dancer')).toHaveCount(8)
-
-    // Click The Three Tunes dance button
-    await page.locator('#dances button', { hasText: 'The Three Tunes' }).click()
-
-    // Wait for the dance to complete by watching the header stop updating
-    await page.waitForFunction(
-      () => {
-        const header = document.getElementById('header')
-        if (!header) return false
-        const text = header.innerHTML
-        return new Promise<boolean>((resolve) => {
-          setTimeout(() => {
-            resolve(header.innerHTML === text || header.innerHTML === '')
-          }, 3000)
-        })
-      },
-      { timeout: 120000 },
-    )
-
-    // All dancers should still be present
-    await expect(page.locator('.dancer')).toHaveCount(8)
-
-    // No console errors during the dance
-    expect(consoleErrors).toEqual([])
+    await expect(page.locator('#dance-warnings')).toBeHidden()
+    expect(problems).toEqual([])
   })
+}
+
+test('shows choreography warnings until they are cleared', async ({ page }) => {
+  await openApp(page)
+  await clickMove(page, 'Special', 'goHome')
+  await untilStill(page)
+
+  // Two moves turning the same dancers at once
+  await clickMove(page, 'Partner', 'swingPartner')
+  await clickMove(page, 'Facing', 'facePartner')
+  const warnings = page.locator('#dance-warnings')
+  await expect(warnings).toBeVisible()
+  await expect(warnings).toContainText('first-top-lead started a turn before finishing the last one')
+
+  await untilStill(page)
+  await warnings.getByRole('button', { name: 'Clear warnings' }).click()
+  await expect(warnings).toBeHidden()
+})
+
+test('saves, reloads and plays a list of moves', async ({ page }) => {
+  const problems = await openApp(page)
+  await addToMoveList(page, 'quarterCircleLeft')
+  await addToMoveList(page, 'leadAroundAndReturn')
+  const names = page.locator('#move-queue .move-name')
+  await expect(names).toHaveText(['quarterCircleLeft', 'leadAroundAndReturn'])
+  await page.locator('#save-queue').click()
+
+  await page.reload()
+  await expect(names).toHaveCount(0)
+  await page.locator('#load-queue').click()
+  await expect(names).toHaveText(['quarterCircleLeft', 'leadAroundAndReturn'])
+
+  await page.locator('#play-queue').click()
+  await untilStill(page)
+  await expect(page.locator('#header')).toContainText('Lead Around and Return')
+  await expect(page.locator('#play-queue')).toBeEnabled()
+  expect(problems).toEqual([])
+})
+
+test('shares a list of moves as a link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openApp(page)
+  await addToMoveList(page, 'seeSaw')
+  await addToMoveList(page, 'swingPartner')
+  await page.locator('#share-queue').click()
+  await expect(page.locator('#share-queue')).toHaveText('Copied!')
+
+  await page.goto(await page.evaluate(() => navigator.clipboard.readText()))
+  await expect(page.locator('#move-queue .move-name')).toHaveText(['seeSaw', 'swingPartner'])
+  expect(new URL(page.url()).searchParams.has('moves')).toBe(false)
 })
