@@ -12,6 +12,7 @@ export const swingPartner = (endFacing: EndFacingType = EndFacing.NO_CHANGE): Pr
     (dancer) => [
       orbit(Pivots.PARTNER, Turns.RIGHT, 720, {
         beats: 8,
+        faceToFace: true,
         endAt: positionManager.get(getDanceMaster().state.formation, spotOf(dancer)),
         endFacing: endFacing === EndFacing.NO_CHANGE ? EndFacing.PARTNER : endFacing,
       }),

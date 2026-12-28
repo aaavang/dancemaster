@@ -16,6 +16,7 @@ export const turnHalfway = (
     (dancer) => [
       orbit(other, hand, 180, {
         beats,
+        faceToFace: true,
         endAt: positionManager.get(getDanceMaster().state.formation, relatedSpot(dancer, other)),
         endFacing: endFacing === EndFacing.NO_CHANGE ? other : endFacing,
       }),

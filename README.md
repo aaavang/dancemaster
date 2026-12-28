@@ -55,7 +55,8 @@ export const advanceAndRetire = () =>
 - `turn(direction, degrees, …)` turns on the spot
 - `face(target, …)` turns the shortest way to face the partner, corner or center
 - `orbit(pivot, direction, degrees, …)` circles the partner, corner or set center, turning along the way. It can also
-  finish on an exact point (`endAt`) or facing someone (`endFacing`), or have its pivot `carried` around something else
+  finish on an exact point (`endAt`) or facing someone (`endFacing`), or have its pivot `carried` around something else.
+  Use `faceToFace` for turns and swings, so dancers look at each other until it's time to turn out
 - `walkTo(point, …)` walks to a point without turning, and can `veer` left or right to pass someone
 - `together([…], […])` does two things at once, such as stepping while turning
 

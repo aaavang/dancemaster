@@ -12,6 +12,7 @@ export const swingToPartnersPlace = (): Promise<void> =>
     (dancer) => [
       orbit(Pivots.PARTNER, Turns.RIGHT, 540, {
         beats: 8,
+        faceToFace: true,
         endAt: positionManager.get(getDanceMaster().state.formation, relatedSpot(dancer, Relationships.PARTNER)),
         endFacing: EndFacing.PARTNER,
       }),

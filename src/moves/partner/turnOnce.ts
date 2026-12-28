@@ -17,6 +17,7 @@ export const turnOnce = (
     (dancer) => [
       orbit(other, hand, 360, {
         beats,
+        faceToFace: true,
         endAt: positionManager.get(getDanceMaster().state.formation, spotOf(dancer)),
         endFacing,
       }),

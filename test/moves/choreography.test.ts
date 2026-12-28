@@ -75,13 +75,13 @@ describe('choreography', () => {
   it.each<[string, MoveFunction, Position, number, number]>([
     ['turnPartnerHalfwayByTheRight', M.turnPartnerHalfwayByTheRight, FOLLOW, 270, 270],
     ['turnPartnerHalfwayByTheLeft', M.turnPartnerHalfwayByTheLeft, FOLLOW, 270, -90],
-    ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 0],
+    ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 360],
     ['turnCornerHalfwayByTheRight', M.turnCornerHalfwayByTheRight, Positions.FIRST_SIDE_FOLLOW, 135, 135],
-    ['swingPartner', M.swingPartner, LEAD, 90, 810],
-    ['swingToPartnersPlace', M.swingToPartnersPlace, FOLLOW, 270, 630],
+    ['swingPartner', M.swingPartner, LEAD, 90, 450],
+    ['swingToPartnersPlace', M.swingToPartnersPlace, FOLLOW, 270, 270],
     ['linkRightArmsHalfway', M.linkRightArmsHalfway, FOLLOW, 270, 270],
     ['turnPartnerOnceByTheRight', M.turnPartnerOnceByTheRight, LEAD, 0, 360],
-    ['turnCornerOnceByTheRight', M.turnCornerOnceByTheRight, LEAD, 90, 450],
+    ['turnCornerOnceByTheRight', M.turnCornerOnceByTheRight, LEAD, 90, 90],
     ['topCouplesCrossOver', M.topCouplesCrossOver, Positions.SECOND_TOP_LEAD, 180, -180],
     ['quarterCircleLeft', M.quarterCircleLeft, Positions.FIRST_SIDE_LEAD, 90, 90],
     ['quarterCircleRight', M.quarterCircleRight, Positions.SECOND_SIDE_LEAD, 270, -90],
@@ -180,6 +180,47 @@ describe('choreography', () => {
     const heading = M.headingBetween(frames[0].a, frames.at(-1)!.a)
     const { a, b } = frames[Math.floor(frames.length / 2)]
     expect(toTheRight(a, b, heading) * side).toBeGreaterThan(10)
+  })
+
+  // Which part of the move is for looking at each other, after turning in and before turning out
+  it.each<[string, MoveFunction, Position, number, number]>([
+    ['turning your partner halfway', M.turnPartnerHalfwayByTheRight, FOLLOW, 0.52, 1],
+    ['turning your partner once', M.turnPartnerOnceByTheRight, FOLLOW, 0.2, 0.5],
+    ['turning your corner once', M.turnCornerOnceByTheRight, Positions.FIRST_SIDE_FOLLOW, 0.2, 0.5],
+    ['linking arms', M.linkLeftArmsHalfway, FOLLOW, 0.52, 1],
+    ['swinging', M.swingPartner, FOLLOW, 0.2, 1],
+    ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.2, 0.75],
+    ['swinging to each other\'s places', M.swingToPartnersPlace, FOLLOW, 0.2, 1],
+    ['going around the house', M.aroundTheHouse, FOLLOW, 0.13, 1],
+    ['going around the house the other way', M.seeSaw, FOLLOW, 0.13, 0.93],
+  ])('keeps dancers face to face while %s', async (_, move, other, from, until) => {
+    for (const roles of [[LEAD, other], [other, LEAD]] as [Position, Position][]) {
+      const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), move, roles)
+      const facing = frames.slice(Math.ceil(frames.length * from), Math.floor(frames.length * (until - 0.01)))
+      expect(facing.length).toBeGreaterThan(15)
+      for (const { a, b, angle } of facing) {
+        expect(M.shortestTurn(angle, M.headingBetween(a, b)).degrees).toBeLessThan(10)
+      }
+    }
+  })
+
+  it.each<[string, MoveFunction]>([
+    ['turning your partner once', M.turnPartnerOnceByTheRight],
+    ['turning your corner once', M.turnCornerOnceByTheRight],
+    ['swinging to face the center', M.swingPartnerEndFacingCenter],
+  ])('never whips anyone around during %s', async (_, move) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const dancers = Object.values(dm.state.dancers)
+    const frames: number[][] = []
+    await play(dm.performMove(move), () => frames.push(dancers.map((dancer) => dancer.arrowAngle)))
+    // Degrees turned over 4 frames, which is a fifth of a beat
+    let fastest = 0
+    for (let i = 4; i < frames.length; i++) {
+      dancers.forEach((_, d) => {
+        fastest = Math.max(fastest, M.shortestTurn(frames[i - 4][d], frames[i][d]).degrees)
+      })
+    }
+    expect(fastest * 5).toBeLessThan(120)
   })
 
   it('sidesteps behind your partner going right, and in front of them going left', async () => {

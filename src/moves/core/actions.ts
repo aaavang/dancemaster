@@ -1,5 +1,5 @@
-import { ActionKinds, Easings, EndFacing, StepDirections, Turns } from '../../enums'
-import { forwardOffset, headingBetween, oppositeTurn, planTurn, shortestTurn } from './turn'
+import { ActionKinds, Easings, EndFacing, Pivots, StepDirections, Turns } from '../../enums'
+import { forwardOffset, headingBetween, normalizeHeading, oppositeTurn, planTurn, shortestTurn } from './turn'
 import type { TurnBy, TurnSpec } from './turn'
 import type { Easing, EndFacingType, LeftOrRight, Pivot, Point, Pose, StepDirection } from '../../types'
 
@@ -43,7 +43,12 @@ interface OrbitAction {
 
 interface OrbitOptions {
   beats: number
-  /** Turn a little more or less than the orbit itself, to finish looking at this */
+  /**
+   * Look at whoever you are circling, as in a turn by the hand or a swing. Dancers who were looking elsewhere turn in
+   * quickly at the start. Those with another `endFacing` turn out to it smoothly during the last half circle.
+   */
+  faceToFace?: boolean
+  /** Finish looking at this. Without `faceToFace`, dancers turn towards it bit by bit along the way. */
   endFacing?: FaceTarget
   /** Drift in or out along the way, to finish exactly here */
   endAt?: Point
@@ -64,7 +69,13 @@ interface TogetherAction {
   tracks: Action[][]
 }
 
-export type Action = StepAction | TurnAction | FaceAction | OrbitAction | WalkToAction | TogetherAction
+export type Action =
+  | StepAction
+  | TurnAction
+  | FaceAction
+  | OrbitAction
+  | WalkToAction
+  | TogetherAction
 
 /** Move in a straight line without turning. Distances are in full-size pixels and shrink on small screens. */
 export const step = (
@@ -203,6 +214,40 @@ function planOrbitTurn(
   }
 }
 
+/** The longest dancers take to turn in to someone at the start of a turn or swing */
+const TURN_IN_BEATS = 1.5
+const turnInBeats = (totalBeats: number): number => Math.min(TURN_IN_BEATS, totalBeats / 2)
+
+/** How much of a turn or swing dancers have left when they start to turn out to face someone else */
+const TURN_OUT_DEGREES = 180
+const SEGMENTS_PER_TURN_OUT = 10
+
+/**
+ * How far someone has turned after part (0 to 1) of turning out, if they have `degrees` to go. They start at the speed
+ * they were already turning, given as the degrees they'd turn if they kept that up, and slow down to a stop.
+ */
+const easeTurnOut = (degrees: number, speed: number, progress: number): number =>
+  speed * progress * (1 - progress) ** 2 + degrees * progress ** 2 * (3 - 2 * progress)
+
+/** Where someone is after part (0 to 1) of a walk that may curve to one side */
+export function pointAlongWalk(
+  from: Point,
+  to: Point,
+  { veer, bulge = 0 }: { veer?: LeftOrRight; bulge?: number },
+  progress: number,
+): Point {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y)
+  const side = forwardOffset(
+    headingBetween(from, to) + STEP_ANGLES[veer ?? StepDirections.RIGHT],
+    veer ? distance * bulge : 0,
+  )
+  const sideways = progress < 1 ? Math.sin(Math.PI * progress) : 0
+  return {
+    x: from.x + (to.x - from.x) * progress + side.x * sideways,
+    y: from.y + (to.y - from.y) * progress + side.y * sideways,
+  }
+}
+
 /** Work out where one dancer goes, without moving anything */
 export function planActions(start: Pose, actions: Action[], around: Surroundings, startBeat = 0): ActionPlan {
   const path: PathSegment[] = []
@@ -210,9 +255,9 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
   let pose = start
   let beat = startBeat
 
-  const addTurn = (spec: TurnSpec) => {
+  const addTurn = (spec: TurnSpec, startBeat = beat) => {
     const { direction, degrees, to, fullTurn } = planTurn(pose.rotation, spec)
-    if (degrees > 0) turns.push({ turn: direction, degrees, beats: spec.beats, fullTurn, startBeat: beat })
+    if (degrees > 0) turns.push({ turn: direction, degrees, beats: spec.beats, fullTurn, startBeat })
     pose = { ...pose, rotation: to }
   }
 
@@ -226,6 +271,44 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
       path.push({ ...pointAt(i / segments), startBeat: beat + (i - 1) * beats, beats, easing: Easings.LINEAR })
     }
     pose = { ...pose, ...pointAt(1) }
+  }
+
+  /**
+   * Turn in to whoever is being circled, keep looking at them while they go around by `sweep` degrees, and turn out
+   * during the last half circle if need be
+   */
+  const addFaceToFaceTurns = (
+    facingBefore: number,
+    direction: LeftOrRight,
+    { sweep, beats, endFacing }: { sweep: number; beats: number; endFacing?: FaceTarget },
+  ) => {
+    const facingAt = (progress: number) =>
+      direction === Turns.RIGHT ? facingBefore + sweep * progress : facingBefore - sweep * progress
+    const endHeading = endFacing === undefined ? facingAt(1) : headingOf(endFacing, pose)
+    const isFacing = (heading: number, other: number) => shortestTurn(heading, other).degrees < 1
+    const inBeats = isFacing(pose.rotation, facingBefore) ? 0 : turnInBeats(beats)
+    const outBeats = isFacing(endHeading, facingAt(1)) ? 0 : beats * Math.min(0.5, TURN_OUT_DEGREES / sweep)
+    const beatsTogether = beats - inBeats - outBeats
+
+    if (inBeats > 0) {
+      addTurn({ to: facingAt(inBeats / beats), turn: Turns.SHORTEST, aboutTurn: direction, beats: inBeats })
+    }
+    const degrees = (sweep * beatsTogether) / beats
+    addTurn({ turn: direction, degrees, beats: beatsTogether, fullTurn: degrees > 359.9 }, beat + inBeats)
+    if (outBeats > 0) {
+      const out = shortestTurn(pose.rotation, endHeading, direction)
+      const signed = (turn: LeftOrRight, amount: number) => (turn === Turns.RIGHT ? amount : -amount)
+      const turnedAt = (progress: number) =>
+        easeTurnOut(signed(out.turn, out.degrees), signed(direction, (sweep * outBeats) / beats), progress)
+      const segmentBeats = outBeats / SEGMENTS_PER_TURN_OUT
+      for (let i = 0; i < SEGMENTS_PER_TURN_OUT; i++) {
+        const change = turnedAt((i + 1) / SEGMENTS_PER_TURN_OUT) - turnedAt(i / SEGMENTS_PER_TURN_OUT)
+        addTurn(
+          { turn: change < 0 ? Turns.LEFT : Turns.RIGHT, degrees: Math.abs(change), beats: segmentBeats },
+          beat + beats - outBeats + i * segmentBeats,
+        )
+      }
+    }
   }
 
   for (const action of actions) {
@@ -254,33 +337,32 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         beat += action.beats
         break
       case ActionKinds.ORBIT: {
-        const { beats, endFacing, carried } = action.options
+        const { beats, endFacing, carried, faceToFace } = action.options
         const from = pose
         const pivotPoint = (pivot: Pivot) => around.pivotPoint(pivot, from)
         const pivot = typeof action.pivot === 'string' ? pivotPoint(action.pivot) : action.pivot
         const totalDegrees = action.degrees + (carried?.degrees ?? 0)
         const segments = Math.max(1, Math.ceil(totalDegrees / DEGREES_PER_ORBIT_SEGMENT))
         addCurve(planOrbit(from, action, pivot, pivotPoint), segments, beats)
-        addTurn(planOrbitTurn(from.rotation, action, endFacing === undefined ? undefined : headingOf(endFacing, pose)))
+        if (faceToFace) {
+          const isSomeone = typeof action.pivot === 'string' && action.pivot !== Pivots.SET_CENTER
+          const after = isSomeone ? headingOf(action.pivot as FaceTarget, pose) : headingBetween(pose, pivot)
+          const before = headingBetween(from, pivot)
+          // The other dancer goes around by about as much as the orbit. Any difference comes from drifting.
+          const plain = action.turn === Turns.RIGHT ? before + action.degrees : before - action.degrees
+          const drift = shortestTurn(plain, after)
+          const sweep = action.degrees + (drift.turn === action.turn ? drift.degrees : -drift.degrees)
+          addFaceToFaceTurns(before, action.turn, { sweep, beats, endFacing })
+        } else {
+          addTurn(planOrbitTurn(from.rotation, action, endFacing === undefined ? undefined : headingOf(endFacing, pose)))
+        }
         beat += beats
         break
       }
       case ActionKinds.WALK_TO: {
         const { point, veer, bulge, beats } = action
         const from = pose
-        const distance = Math.hypot(point.x - from.x, point.y - from.y)
-        const side = forwardOffset(
-          headingBetween(from, point) + STEP_ANGLES[veer ?? StepDirections.RIGHT],
-          veer ? distance * bulge : 0,
-        )
-        const pointAt = (progress: number): Point => {
-          const sideways = progress < 1 ? Math.sin(Math.PI * progress) : 0
-          return {
-            x: from.x + (point.x - from.x) * progress + side.x * sideways,
-            y: from.y + (point.y - from.y) * progress + side.y * sideways,
-          }
-        }
-        addCurve(pointAt, veer ? SEGMENTS_PER_CURVED_WALK : 1, beats)
+        addCurve((progress) => pointAlongWalk(from, point, { veer, bulge }, progress), veer ? SEGMENTS_PER_CURVED_WALK : 1, beats)
         beat += beats
         break
       }
