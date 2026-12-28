@@ -1,7 +1,7 @@
 import './style.css'
 import { Formations } from './enums'
 import { positionManager, registerDanceMaster, mingle, randomizeDancerOffsets } from './moves'
-import { moveCategories } from './moveCatalog'
+import { categoryLabels, moveCategories } from './moveCatalog'
 import { danceMonitor } from './danceMonitor'
 import { setupWarningsPanel } from './warningsPanel'
 import { dances } from './dances'
@@ -100,16 +100,6 @@ window.onload = async () => {
 
   // Move Builder
   const allMoves: Array<{ name: string; func: MoveFunction; category: string }> = []
-  const categoryLabels: Record<string, string> = {
-    'moves-special': 'Special',
-    'moves-partner': 'Partner',
-    'moves-circle': 'Circle',
-    'moves-chain': 'Chain',
-    'moves-facing': 'Facing',
-    'moves-steps': 'Steps',
-    'moves-house': 'House',
-    'moves-theatrical': 'Theatrical',
-  }
   for (const [containerId, moves] of Object.entries(moveCategories)) {
     for (const move of moves) {
       allMoves.push({ name: move.name, func: move.func, category: categoryLabels[containerId] || containerId })

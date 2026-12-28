@@ -3,16 +3,17 @@ import type { DanceWarning } from './types'
 
 const FLASH_MS = 3000
 
-/** Show choreography warnings on screen while the dance is running */
-export function setupWarningsPanel(monitor: DanceMonitor, panel: HTMLElement): void {
+/** Show choreography warnings on screen while the dance is running. Returns a function that clears them. */
+export function setupWarningsPanel(monitor: DanceMonitor, panel: HTMLElement): () => void {
   const list = panel.querySelector('ul')!
   const counts = new Map<string, { count: number; badge: HTMLElement }>()
 
-  panel.querySelector('button')!.addEventListener('click', () => {
+  const clear = () => {
     list.replaceChildren()
     counts.clear()
     panel.hidden = true
-  })
+  }
+  panel.querySelector('button')!.addEventListener('click', clear)
 
   monitor.onWarning(({ message, dancer }: DanceWarning) => {
     console.warn(`[dance] ${message}`)
@@ -36,4 +37,5 @@ export function setupWarningsPanel(monitor: DanceMonitor, panel: HTMLElement): v
     panel.hidden = false
     list.scrollTop = list.scrollHeight
   })
+  return clear
 }

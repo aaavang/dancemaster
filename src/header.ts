@@ -35,6 +35,13 @@ export class HeaderManager {
   resetCount(): void {
     this.count = 0
   }
+
+  reset(): void {
+    this.text = ''
+    this.unfreeze()
+    this.resetCount()
+    this.clear()
+  }
 }
 
 export const headerManager = new HeaderManager(document.getElementById('header')!)

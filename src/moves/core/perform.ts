@@ -22,7 +22,8 @@ interface PerformOptions {
   onFinish?: (dancer: Dancer) => void
 }
 
-function currentPose(dancer: Dancer): Pose {
+/** Where a dancer is on the floor right now, and which way they face */
+export function poseOf(dancer: Dancer): Pose {
   const home = positionManager.get(getDanceMaster().state.formation, dancer.role)
   const translation = dancer.getTranslation()
   return { x: home.x + translation.x, y: home.y + translation.y, rotation: dancer.arrowAngle }
@@ -57,7 +58,7 @@ function surroundingsOf(dancer: Dancer, start: Pose): Surroundings {
     }
     const otherSpot = relatedSpot(dancer, pivot)
     const other = Object.values(state.dancers).find((d) => spotOf(d) === otherSpot)
-    const otherPose = other ? currentPose(other) : spotPose(pivot)
+    const otherPose = other ? poseOf(other) : spotPose(pivot)
     return { x: (from.x + otherPose.x) / 2, y: (from.y + otherPose.y) / 2 }
   }
 
@@ -98,7 +99,7 @@ export async function perform(
   const plans = Object.values(state.dancers)
     .filter((dancer) => isActive(dancer, whosActive))
     .map((dancer) => {
-      const start = currentPose(dancer)
+      const start = poseOf(dancer)
       const ownActions = typeof actions === 'function' ? actions(dancer) : actions
       return { dancer, start, plan: planActions(start, ownActions, surroundingsOf(dancer, start)) }
     })

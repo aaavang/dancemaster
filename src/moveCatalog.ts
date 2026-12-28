@@ -98,6 +98,17 @@ import {
 } from './moves'
 import type { MoveFunction } from './types'
 
+export const categoryLabels: Record<string, string> = {
+  'moves-special': 'Special',
+  'moves-partner': 'Partner',
+  'moves-circle': 'Circle',
+  'moves-chain': 'Chain',
+  'moves-facing': 'Facing',
+  'moves-steps': 'Steps',
+  'moves-house': 'House',
+  'moves-theatrical': 'Theatrical',
+}
+
 /** Every move that has a button, grouped by the panel section it appears in */
 export const moveCategories: Record<string, Array<{ name: string; func: MoveFunction }>> = {
   'moves-special': [

@@ -169,6 +169,12 @@ export class DanceMonitor {
     for (const dancer of session.records.keys()) this.turning.delete(dancer)
   }
 
+  /** Stop watching everything, when the dancing is called off */
+  abandonAll(): void {
+    this.sessions.clear()
+    this.turning.clear()
+  }
+
   private trackSpin(session: MoveSession, record: DancerRecord, plan: TurnPlan): void {
     if (plan.fullTurn) {
       record.runDegrees = 0

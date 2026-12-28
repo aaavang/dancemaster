@@ -1,5 +1,6 @@
 import { danceMonitor } from './danceMonitor'
 import { getMoveTraits, goHome, mingle, positionManager } from './moves'
+import { stopAnimations } from './playback'
 import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
 import { Dancer, POOL_COLORS } from './dancer'
 import type { HeaderManager } from './header'
@@ -65,8 +66,8 @@ export class DanceMaster implements DanceMasterInstance {
     const centerElem = document.createElement('div')
     centerElem.id = 'center-point'
     this.danceFloor.appendChild(centerElem)
-    centerElem.style.left = `${window.innerWidth / 2 - 5}px`
-    centerElem.style.top = `${window.innerHeight / 2 - 5}px`
+    centerElem.style.left = `${positionManager.center.x - 5}px`
+    centerElem.style.top = `${positionManager.center.y - 5}px`
 
     // Create the full pool of dancers
     this.pool = POOL_COLORS.map((color, i) =>
@@ -74,20 +75,19 @@ export class DanceMaster implements DanceMasterInstance {
     )
 
     // Assign initial formation (snap placement, no animation)
-    this.assignDancersToFormation(options.formation)
+    this.assignDancersToFormation(options.formation, shuffle(this.pool))
   }
 
-  /** Initial snap placement - used only in constructor */
-  private assignDancersToFormation(formation: Formation): void {
+  /** Put everyone on their spots without animating them. The first dancers get the formation's roles in order. */
+  private assignDancersToFormation(formation: Formation, dancers: Dancer[]): void {
     const roles = FORMATION_ROLES[formation]
     if (!roles) throw new Error('invalid formation')
 
     this.state.formation = formation
     this.state.dancers = {}
 
-    const shuffled = shuffle(this.pool)
-    const active = shuffled.slice(0, roles.length)
-    const inactive = shuffled.slice(roles.length)
+    const active = dancers.slice(0, roles.length)
+    const inactive = dancers.slice(roles.length)
 
     for (let i = 0; i < roles.length; i++) {
       const dancer = active[i]
@@ -109,6 +109,17 @@ export class DanceMaster implements DanceMasterInstance {
       dancer.elem.style.transform = ''
       dancer.arrowElem.style.transform = `rotate(${pos.rotation}deg)`
     })
+  }
+
+  /** Call off whatever is being danced and put everyone home at once, with the same dancer in each place every time */
+  restart(formation: Formation = this.state.formation): void {
+    stopAnimations()
+    danceMonitor.abandonAll()
+    this.headerManager.reset()
+    this.mingling = false
+    this.minglingTimelinesPromise = null
+    this.assignDancersToFormation(formation, this.pool)
+    this.adjustPositions()
   }
 
   async transitionToFormation(formation: Formation): Promise<void> {
@@ -262,8 +273,8 @@ export class DanceMaster implements DanceMasterInstance {
     }
 
     const centerElem = document.getElementById('center-point')!
-    centerElem.style.left = `${window.innerWidth / 2 - 5}px`
-    centerElem.style.top = `${window.innerHeight / 2 - 5}px`
+    centerElem.style.left = `${positionManager.center.x - 5}px`
+    centerElem.style.top = `${positionManager.center.y - 5}px`
   }
 
   async reset(): Promise<void> {

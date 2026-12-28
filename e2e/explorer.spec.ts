@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+const placeOf = async (page: Page, dancer: string) => {
+  const { x, y } = (await page.locator(`#${dancer}`).boundingBox())!
+  return { x: Math.round(x), y: Math.round(y) }
+}
+
+const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+// Places are rounded to whole pixels
+const CLOSE = 3
+
+async function openExplorer(page: Page, query = ''): Promise<void> {
+  await page.clock.install()
+  await page.goto(`/explorer.html${query}`)
+  await expect(page.locator('#move-title')).not.toBeEmpty()
+  // From here on, time only passes when a test says so
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+}
+
+test('is linked from the main page, and lists every move there', async ({ page }) => {
+  await page.goto('/')
+  const names = await page.locator('.accordion-body button').allTextContents()
+  await page.getByRole('link', { name: 'Move Explorer' }).click()
+  await expect(page.locator('#move-title')).toHaveText('advanceAndRetire')
+  const listed = await page.locator('#move-list button').allTextContents()
+  // Neither of these is a move in a dance
+  expect(listed.sort()).toEqual(names.filter((name) => !['mingle', 'randomizeDancerOffsets'].includes(name)).sort())
+})
+
+test('finds a move and dances it from home, over and over', async ({ page }) => {
+  await openExplorer(page)
+  await page.locator('#explorer-search').fill('quarterCircleL')
+  await expect(page.locator('#move-list button:visible')).toHaveText([
+    'quarterCircleLeft', 'leadsInnerQuarterCircleLeft', 'followsInnerQuarterCircleLeft',
+    'leadsInnerQuarterCircleLeftEndHome', 'followsInnerQuarterCircleLeftEndHome',
+  ])
+  await page.getByRole('button', { name: 'quarterCircleLeft', exact: true }).click()
+  const home = await placeOf(page, 'first-top-lead')
+  const sideHome = await placeOf(page, 'first-side-lead')
+  await expect(page).toHaveURL(/move=quarterCircleLeft/)
+
+  await page.clock.runFor(2300)
+  expect(distance(await placeOf(page, 'first-top-lead'), sideHome)).toBeLessThan(CLOSE)
+  await expect(page.locator('#move-info')).toHaveText('4 beats (2 bars)')
+  await expect(page.locator('#trails polyline')).toHaveCount(8)
+
+  // Back home, and off again
+  await page.clock.runFor(1000)
+  expect(distance(await placeOf(page, 'first-top-lead'), home)).toBeLessThan(100)
+  await expect(page.locator('#dance-warnings')).toBeHidden()
+})
+
+test('switches moves part way through, pauses, slows down and stops repeating', async ({ page }) => {
+  await openExplorer(page, '?move=ringingTheBells&formation=TWO_FACING_TWO')
+  await expect(page.locator('#formation')).toHaveValue('TWO_FACING_TWO')
+  await expect(page.locator('.dancer:visible')).toHaveCount(4)
+  await page.clock.runFor(1500)
+  await page.locator('#speed').selectOption('0.5')
+  await page.getByRole('button', { name: 'advanceAndRetire', exact: true }).click()
+  await page.getByLabel('Repeat').uncheck()
+  const home = await placeOf(page, 'first-top-lead')
+
+  await page.clock.runFor(2000)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const paused = await placeOf(page, 'first-top-lead')
+  // Half way forward: at full speed it would have been all the way
+  expect(paused.y - home.y).toBeGreaterThan(15)
+  expect(paused.y - home.y).toBeLessThan(35)
+  await page.clock.runFor(2000)
+  expect(await placeOf(page, 'first-top-lead')).toEqual(paused)
+
+  await page.getByRole('button', { name: 'Resume' }).click()
+  await page.clock.runFor(7000)
+  await expect(page.locator('#play')).toHaveText('Play')
+  expect(distance(await placeOf(page, 'first-top-lead'), home)).toBeLessThan(CLOSE)
+  await expect(page.locator('#dance-warnings')).toBeHidden()
+})

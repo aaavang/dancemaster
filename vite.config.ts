@@ -5,6 +5,9 @@ export default defineConfig({
   base: '/',
   // Choreography warnings use function names to say which move went wrong
   esbuild: { keepNames: true },
+  build: {
+    rollupOptions: { input: ['index.html', 'explorer.html'] },
+  },
   test: {
     environment: 'jsdom',
     include: ['test/**/*.test.ts'],

@@ -7,6 +7,7 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 - **Formations**: Eight Hand Square, Two Facing Two
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
 - **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May
+- **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor
 - **Interactive**: Click dancers to see their role and relationships
 
 ## Getting Started
@@ -72,7 +73,8 @@ It works out the number of beats itself, so the moves should all be the same len
 Say how much music a figure takes with `new Moves([...], { bars: 8 })`, and you'll be warned if its moves don't add up.
 There are 2 beats in a bar.
 
-Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button. Moves that need
+Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button and a place in the
+Move Explorer (`npm run dev`, then open `/explorer.html`). Moves that need
 something the actions can't do yet can rotate dancers with `turnDancer` from `src/moves/core/turn.ts`.
 
 LEFT and RIGHT are from the dancer's own point of view, and degrees are always positive.
@@ -102,6 +104,8 @@ src/
   danceMaster.ts    Core DanceMaster class - dancer creation and state
   danceMonitor.ts   Watches moves and reports choreography bugs
   moveCatalog.ts    The moves that have buttons, by category
+  playback.ts       Pause, stop and slow down whatever is being danced
+  explorer/         The Move Explorer page
   warningsPanel.ts  On-screen choreography warnings
   dances.ts         Dance definitions (Three Tunes, Bonfire)
   style.css         Application styles
