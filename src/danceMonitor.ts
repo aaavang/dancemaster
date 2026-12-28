@@ -113,6 +113,18 @@ export class DanceMonitor {
     this.turning.delete(dancer)
   }
 
+  /** Moves danced at the same time that don't take the same number of beats */
+  reportUnevenBeats(moves: { name: string; beats: number }[]): void {
+    const lengths = moves.map(({ name, beats }) => `${name || 'unnamed move'} takes ${beats}`).join(' and ')
+    for (const session of this.sessions) {
+      this.emit({
+        kind: WarningKinds.UNEVEN_BEATS,
+        move: session.label,
+        message: `${session.label}: should all take the same number of beats, but ${lengths}`,
+      })
+    }
+  }
+
   endMove(session: MoveSession, getSpot: SpotLookup): void {
     this.sessions.delete(session)
     for (const dancer of session.records.keys()) this.turning.delete(dancer)
@@ -187,12 +199,10 @@ export class DanceMonitor {
   }
 
   private warn(session: MoveSession, kind: WarningKind, dancer: Dancer, detail: string): void {
-    const warning: DanceWarning = {
-      kind,
-      dancer,
-      move: session.label,
-      message: `${session.label}: ${dancer.role} ${detail}`,
-    }
+    this.emit({ kind, dancer, move: session.label, message: `${session.label}: ${dancer.role} ${detail}` })
+  }
+
+  private emit(warning: DanceWarning): void {
     for (const listener of this.listeners) listener(warning)
   }
 }

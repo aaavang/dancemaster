@@ -66,7 +66,8 @@ export interface DanceMasterInstance {
 
 export interface DanceWarning {
   kind: WarningKind
-  dancer: Dancer
+  /** Missing when the warning is about the whole move */
+  dancer?: Dancer
   move: string
   message: string
 }

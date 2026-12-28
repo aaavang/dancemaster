@@ -60,13 +60,16 @@ If the actions depend on the dancer, such as the spot they are heading for, pass
 `perform(danceMaster, (dancer) => […], …)`. Helpers such as `relatedSpot` and `spotAfterQuarters` in
 `src/moves/core/spots.ts` find spots.
 
+In a dance, `simultaneously(moveA, moveB)` does two moves at once, such as one for the leads and one for the follows.
+It works out the number of beats itself, so the moves should all be the same length.
+
 Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button. Moves that need
 something the actions can't do yet can rotate dancers with `turnDancer` from `src/moves/core/turn.ts`.
 
 LEFT and RIGHT are from the dancer's own point of view, and degrees are always positive.
 
 While a move runs, `danceMonitor` warns on screen and in the console about unexpected full spins, turns that go
-the wrong way, overlapping turns, and dancers who end up off their spot. If a move does one of these on purpose,
+the wrong way, overlapping turns, dancers who end up off their spot, and simultaneous moves of different lengths. If a move does one of these on purpose,
 say so with `declareTraits` in its file.
 
 ## Tech Stack

@@ -187,6 +187,7 @@ export const WarningKinds = {
   UNEXPECTED_HEADING: 'UNEXPECTED_HEADING',
   OFF_SPOT: 'OFF_SPOT',
   SHARED_SPOT: 'SHARED_SPOT',
+  UNEVEN_BEATS: 'UNEVEN_BEATS',
 } as const
 
 export const BEATS = 500

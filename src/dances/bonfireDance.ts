@@ -50,7 +50,7 @@ export const bonfireDance = new CeiliDance('Bonfire Dance').withMoves(
     followsTwoThreesToTheRight,
     turnPartnerHalfwayByTheRight,
     turnPartnerHalfwayByTheRight,
-    simultaneously(4, followsFaceCenter, leadsInnerQuarterCircleLeft),
+    simultaneously(followsFaceCenter, leadsInnerQuarterCircleLeft),
     leadsTwoThreesToTheLeftWhileTurningAround,
     leadsInnerQuarterCircleLeft,
     leadsTwoThreesToTheLeft,

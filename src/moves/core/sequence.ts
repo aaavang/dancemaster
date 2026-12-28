@@ -1,17 +1,27 @@
+import { danceMonitor } from '../../danceMonitor'
 import { defineMove, getMoveTraits } from './defineMove'
-import { makeTickerTimeline, suppressTicker } from './ticker'
+import { makeTickerTimeline, measureBeats } from './ticker'
 import type { DanceMasterInstance, MoveFunction } from '../../types'
 
-export const simultaneously = (numBeats: number, ...moves: MoveFunction[]): MoveFunction =>
+/**
+ * Dance several moves at once. They should all take the same number of beats, apart from quick adjustments that
+ * don't count any, such as facing the center.
+ */
+export const simultaneously = (...moves: MoveFunction[]): MoveFunction =>
   defineMove(
     moves.map((m) => m.name).join(' + '),
     async (dm: DanceMasterInstance) => {
-      suppressTicker(true)
-      const movePromises = moves.map((m) => m(dm))
-      suppressTicker(false)
-      const tickerTimeline = makeTickerTimeline(numBeats)
-      tickerTimeline.play()
-      await Promise.all([...movePromises, tickerTimeline.finished])
+      const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => move(dm)) }))
+      const counted = started.filter(({ beats }) => beats > 0)
+      if (new Set(counted.map(({ beats }) => beats)).size > 1) danceMonitor.reportUnevenBeats(counted)
+
+      const dancing: Promise<unknown>[] = started.map(({ result }) => result)
+      if (counted.length > 0) {
+        const tickerTimeline = makeTickerTimeline(Math.max(...counted.map(({ beats }) => beats)))
+        tickerTimeline.play()
+        dancing.push(tickerTimeline.finished)
+      }
+      await Promise.all(dancing)
     },
     ...moves.flatMap((m) => [...getMoveTraits(m)]),
   )

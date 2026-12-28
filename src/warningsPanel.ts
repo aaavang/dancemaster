@@ -17,8 +17,10 @@ export function setupWarningsPanel(monitor: DanceMonitor, panel: HTMLElement): v
   monitor.onWarning(({ message, dancer }: DanceWarning) => {
     console.warn(`[dance] ${message}`)
 
-    dancer.arrowElem.classList.add('dance-warning')
-    setTimeout(() => dancer.arrowElem.classList.remove('dance-warning'), FLASH_MS)
+    if (dancer) {
+      dancer.arrowElem.classList.add('dance-warning')
+      setTimeout(() => dancer.arrowElem.classList.remove('dance-warning'), FLASH_MS)
+    }
 
     const existing = counts.get(message)
     if (existing) {
