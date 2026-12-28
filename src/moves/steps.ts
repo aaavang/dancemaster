@@ -1,230 +1,100 @@
-import anime from 'animejs'
-import {
-  BEATS,
-  Directions,
-  Role,
-  headerManager,
-  isActive,
-  makeTickerTimeline,
-  positionManager,
-} from './utils'
-import { facePartner, leadsTurnAround, followsTurnAround } from './facing'
-import type { DanceMasterInstance, Direction, RoleName } from '../types'
+import { Easings, EndFacing, Role, StepDirections, Turns } from './utils'
+import { face, step, together, turn } from './actions'
+import { perform } from './perform'
+import type { Action } from './actions'
+import type { DanceMasterInstance, LeftOrRight, RoleName } from '../types'
 
-const BASE_SIDESTEP_DISTANCE = 100
+const { LEFT, RIGHT } = StepDirections
 
-export const sidestep = async (
-  danceMaster: DanceMasterInstance,
-  direction: Direction,
-): Promise<unknown[]> => {
-  headerManager.update(`Sidestep ${direction}`)
-  const sidestepDistance = BASE_SIDESTEP_DISTANCE * positionManager.scaleFactor
-  const state = danceMaster.state
-  const timelines: anime.AnimeTimelineInstance[] = []
-  for (const dancer of Object.values(state.dancers)) {
-    const timeline = anime.timeline({
-      targets: dancer.targetId,
-      duration: 4 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    const currentOffsets = dancer.getTranslation()
-    const directionFacing = dancer.getFacingDirection()
-    let xOffset = currentOffsets.x
-    let yOffset = currentOffsets.y
+const SIDESTEP_DISTANCE = 100
+const TWO_THREES_DISTANCE = 10
 
-    switch (directionFacing) {
-      case Directions.LEFT:
-        yOffset += direction === Directions.RIGHT ? -sidestepDistance : sidestepDistance
-        break
-      case Directions.RIGHT:
-        yOffset += direction === Directions.RIGHT ? sidestepDistance : -sidestepDistance
-        break
-      case Directions.UP:
-        xOffset += direction === Directions.RIGHT ? sidestepDistance : -sidestepDistance
-        break
-      case Directions.DOWN:
-        xOffset += direction === Directions.RIGHT ? -sidestepDistance : sidestepDistance
-        break
-    }
+const oppositeSide = (side: LeftOrRight): LeftOrRight => (side === LEFT ? RIGHT : LEFT)
 
-    timeline
-      .add({
-        translateX: xOffset,
-        translateY: yOffset,
-      })
-      .add({
-        translateX: currentOffsets.x,
-        translateY: currentOffsets.y,
-      })
-
-    timelines.push(timeline)
-  }
-  const tickerTimeline = makeTickerTimeline(8)
-  timelines.push(tickerTimeline)
-
-  timelines.forEach((timeline) => timeline.play())
-  return Promise.all(timelines.map((timeline) => timeline.finished))
+const twoThreesSteps = (side: LeftOrRight): Action[] => {
+  const otherSide = oppositeSide(side)
+  const timing = { beats: 1, easing: Easings.SNAPPY }
+  return [
+    step(side, TWO_THREES_DISTANCE, timing),
+    step(otherSide, TWO_THREES_DISTANCE, timing),
+    step(otherSide, TWO_THREES_DISTANCE, timing),
+    step(side, TWO_THREES_DISTANCE, timing),
+  ]
 }
 
-export const twoThrees = async (
+export const sidestep = (danceMaster: DanceMasterInstance, side: LeftOrRight): Promise<void> =>
+  perform(
+    danceMaster,
+    [step(side, SIDESTEP_DISTANCE, { beats: 4 }), step(oppositeSide(side), SIDESTEP_DISTANCE, { beats: 4 })],
+    { title: `Sidestep ${side}` },
+  )
+
+export const sidestepOneWay = (
   danceMaster: DanceMasterInstance,
-  direction: Direction,
+  side: LeftOrRight,
   whosActive: RoleName = Role.ALL,
-): Promise<unknown[]> => {
-  const state = danceMaster.state
-  headerManager.update('Two Threes')
-  const timelines: anime.AnimeTimelineInstance[] = []
-  for (const dancer of Object.values(state.dancers)) {
-    if (!isActive(dancer, whosActive)) continue
+): Promise<void> =>
+  perform(danceMaster, [step(side, SIDESTEP_DISTANCE, { beats: 4 })], { title: `Sidestep ${side}`, whosActive })
 
-    const timeline = anime.timeline({
-      targets: dancer.targetId,
-      duration: 1 * BEATS,
-      easing: 'easeOutQuint',
-      autoplay: false,
-    })
-
-    const currentOffsets = dancer.getTranslation()
-    const currentDirection = dancer.getFacingDirection()
-
-    let firstTranslateX = currentOffsets.x
-    let secondTranslateX = currentOffsets.x
-    let firstTranslateY = currentOffsets.y
-    let secondTranslateY = currentOffsets.y
-
-    const bumpAmount = 10
-    switch (currentDirection) {
-      case Directions.DOWN:
-        firstTranslateX -= bumpAmount
-        secondTranslateX += bumpAmount
-        break
-      case Directions.UP:
-        firstTranslateX += bumpAmount
-        secondTranslateX -= bumpAmount
-        break
-      case Directions.LEFT:
-        firstTranslateY -= bumpAmount
-        secondTranslateY += bumpAmount
-        break
-      case Directions.RIGHT:
-        firstTranslateY += bumpAmount
-        secondTranslateY -= bumpAmount
-    }
-
-    timeline
-      .add({
-        translateX: direction === Directions.RIGHT ? firstTranslateX : secondTranslateX,
-        translateY: direction === Directions.RIGHT ? firstTranslateY : secondTranslateY,
-      })
-      .add({
-        translateX: currentOffsets.x,
-        translateY: currentOffsets.y,
-      })
-      .add({
-        translateX: direction === Directions.RIGHT ? secondTranslateX : firstTranslateX,
-        translateY: direction === Directions.RIGHT ? secondTranslateY : firstTranslateY,
-      })
-      .add({
-        translateX: currentOffsets.x,
-        translateY: currentOffsets.y,
-      })
-
-    timelines.push(timeline)
-  }
-  const tickerTimeline = makeTickerTimeline(4)
-  timelines.push(tickerTimeline)
-
-  timelines.forEach((timeline) => timeline.play())
-  return Promise.all(timelines.map((timeline) => timeline.finished))
-}
-
-export const sidestepRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  sidestep(danceMaster, Directions.RIGHT)
-export const sidestepLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  sidestep(danceMaster, Directions.LEFT)
-export const twoThreesToTheRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  twoThrees(danceMaster, Directions.RIGHT)
-export const twoThreesToTheLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  twoThrees(danceMaster, Directions.LEFT)
-export const followsTwoThreesToTheRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  twoThrees(danceMaster, Directions.RIGHT, Role.FOLLOW)
-export const leadsTwoThreesToTheRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  twoThrees(danceMaster, Directions.RIGHT, Role.LEAD)
-export const followsTwoThreesToTheLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  twoThrees(danceMaster, Directions.LEFT, Role.FOLLOW)
-export const leadsTwoThreesToTheLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  twoThrees(danceMaster, Directions.LEFT, Role.LEAD)
-export const followsTwoThreesToTheLeftWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  Promise.all([twoThrees(danceMaster, Directions.LEFT, Role.FOLLOW), followsTurnAround(danceMaster)])
-export const leadsTwoThreesToTheLeftWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  Promise.all([twoThrees(danceMaster, Directions.LEFT, Role.LEAD), leadsTurnAround(danceMaster)])
-export const followsTwoThreesToTheRightWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  Promise.all([twoThrees(danceMaster, Directions.RIGHT, Role.FOLLOW), followsTurnAround(danceMaster)])
-export const leadsTwoThreesToTheRightWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  Promise.all([twoThrees(danceMaster, Directions.RIGHT, Role.LEAD), leadsTurnAround(danceMaster)])
-export const sidestepOneWay = async (
+export const twoThrees = (
   danceMaster: DanceMasterInstance,
-  direction: Direction,
+  side: LeftOrRight,
   whosActive: RoleName = Role.ALL,
-): Promise<unknown[]> => {
-  headerManager.update(`Sidestep ${direction}`)
-  const sidestepDistance = BASE_SIDESTEP_DISTANCE * positionManager.scaleFactor
-  const state = danceMaster.state
-  const timelines: anime.AnimeTimelineInstance[] = []
-  for (const dancer of Object.values(state.dancers)) {
-    if (!isActive(dancer, whosActive)) continue
+): Promise<void> => perform(danceMaster, twoThreesSteps(side), { title: 'Two Threes', whosActive })
 
-    const timeline = anime.timeline({
-      targets: dancer.targetId,
-      duration: 4 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    const currentOffsets = dancer.getTranslation()
-    const directionFacing = dancer.getFacingDirection()
-    let xOffset = currentOffsets.x
-    let yOffset = currentOffsets.y
+const twoThreesWhileTurningAround = (
+  danceMaster: DanceMasterInstance,
+  side: LeftOrRight,
+  whosActive: RoleName,
+): Promise<void> =>
+  perform(danceMaster, [together(twoThreesSteps(side), [turn(Turns.RIGHT, 180, { beats: 4 })])], {
+    title: 'Two Threes, Turning Around',
+    whosActive,
+    onFinish: (dancer) => {
+      dancer.turnedAround = !dancer.turnedAround
+    },
+  })
 
-    switch (directionFacing) {
-      case Directions.LEFT:
-        yOffset += direction === Directions.RIGHT ? -sidestepDistance : sidestepDistance
-        break
-      case Directions.RIGHT:
-        yOffset += direction === Directions.RIGHT ? sidestepDistance : -sidestepDistance
-        break
-      case Directions.UP:
-        xOffset += direction === Directions.RIGHT ? sidestepDistance : -sidestepDistance
-        break
-      case Directions.DOWN:
-        xOffset += direction === Directions.RIGHT ? -sidestepDistance : sidestepDistance
-        break
-    }
+const twoThreesEndFacingPartner = (danceMaster: DanceMasterInstance, side: LeftOrRight): Promise<void> =>
+  perform(danceMaster, [together(twoThreesSteps(side), [face(EndFacing.PARTNER, { beats: 2 })])], {
+    title: 'Two Threes, End Facing Partner',
+  })
 
-    timeline.add({
-      translateX: xOffset,
-      translateY: yOffset,
-    })
+export const sidestepRight = (danceMaster: DanceMasterInstance): Promise<void> => sidestep(danceMaster, RIGHT)
+export const sidestepLeft = (danceMaster: DanceMasterInstance): Promise<void> => sidestep(danceMaster, LEFT)
 
-    timelines.push(timeline)
-  }
-  const tickerTimeline = makeTickerTimeline(4)
-  timelines.push(tickerTimeline)
+export const leadsSidestepOneWayLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
+  sidestepOneWay(danceMaster, LEFT, Role.LEAD)
+export const leadsSidestepOneWayRight = (danceMaster: DanceMasterInstance): Promise<void> =>
+  sidestepOneWay(danceMaster, RIGHT, Role.LEAD)
+export const followsSidestepOneWayLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
+  sidestepOneWay(danceMaster, LEFT, Role.FOLLOW)
+export const followsSidestepOneWayRight = (danceMaster: DanceMasterInstance): Promise<void> =>
+  sidestepOneWay(danceMaster, RIGHT, Role.FOLLOW)
 
-  timelines.forEach((timeline) => timeline.play())
-  return Promise.all(timelines.map((timeline) => timeline.finished))
-}
+export const twoThreesToTheRight = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThrees(danceMaster, RIGHT)
+export const twoThreesToTheLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThrees(danceMaster, LEFT)
+export const followsTwoThreesToTheRight = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThrees(danceMaster, RIGHT, Role.FOLLOW)
+export const leadsTwoThreesToTheRight = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThrees(danceMaster, RIGHT, Role.LEAD)
+export const followsTwoThreesToTheLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThrees(danceMaster, LEFT, Role.FOLLOW)
+export const leadsTwoThreesToTheLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThrees(danceMaster, LEFT, Role.LEAD)
 
-export const leadsSidestepOneWayLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  sidestepOneWay(danceMaster, Directions.LEFT, Role.LEAD)
-export const leadsSidestepOneWayRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  sidestepOneWay(danceMaster, Directions.RIGHT, Role.LEAD)
-export const followsSidestepOneWayLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  sidestepOneWay(danceMaster, Directions.LEFT, Role.FOLLOW)
-export const followsSidestepOneWayRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  sidestepOneWay(danceMaster, Directions.RIGHT, Role.FOLLOW)
+export const followsTwoThreesToTheLeftWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThreesWhileTurningAround(danceMaster, LEFT, Role.FOLLOW)
+export const leadsTwoThreesToTheLeftWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThreesWhileTurningAround(danceMaster, LEFT, Role.LEAD)
+export const followsTwoThreesToTheRightWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThreesWhileTurningAround(danceMaster, RIGHT, Role.FOLLOW)
+export const leadsTwoThreesToTheRightWhileTurningAround = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThreesWhileTurningAround(danceMaster, RIGHT, Role.LEAD)
 
-export const twoThreesToTheRightEndFacingPartner = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  Promise.all([twoThrees(danceMaster, Directions.RIGHT), facePartner(danceMaster)])
-export const twoThreesToTheLeftEndFacingPartner = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  Promise.all([twoThrees(danceMaster, Directions.LEFT), facePartner(danceMaster)])
+export const twoThreesToTheRightEndFacingPartner = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThreesEndFacingPartner(danceMaster, RIGHT)
+export const twoThreesToTheLeftEndFacingPartner = (danceMaster: DanceMasterInstance): Promise<void> =>
+  twoThreesEndFacingPartner(danceMaster, LEFT)

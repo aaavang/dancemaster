@@ -1,6 +1,5 @@
 import { FormationGroups, Positions } from './enums'
-import type { Direction, Formation, GroupName, Point, Pose, Position } from './types'
-import { Directions } from './enums'
+import type { Formation, GroupName, Point, Pose, Position } from './types'
 import type { PositionManager } from './moves/utils'
 
 export const DANCER_NAMES = [
@@ -33,7 +32,6 @@ export class Dancer {
   currentNamedPosition: Position
   group: GroupName
   currentPose: Pose
-  facingPartner: boolean
   turnedAround: boolean
 
   private positionManager: PositionManager
@@ -55,7 +53,6 @@ export class Dancer {
     this.arrowId = `#arrow-${stableId}`
     this.currentNamedPosition = Positions.OUT_OF_POSITION
     this.group = '' as GroupName
-    this.facingPartner = false
     this.turnedAround = false
     this.position = { x: -200, y: -200, rotation: 0 }
     this.currentPose = { x: 0, y: 0, rotation: 0 }
@@ -90,7 +87,6 @@ export class Dancer {
     this.role = role
     this.currentNamedPosition = role
     this.group = (FormationGroups[formation]?.[role] || '') as GroupName
-    this.facingPartner = false
     this.turnedAround = false
 
     // Update DOM ids to match role (move system targets by role id)
@@ -115,7 +111,6 @@ export class Dancer {
     this.role = Positions.OUT_OF_POSITION
     this.currentNamedPosition = Positions.OUT_OF_POSITION
     this.group = '' as GroupName
-    this.facingPartner = false
     this.turnedAround = false
 
     this.elem.id = this.stableId
@@ -149,24 +144,6 @@ export class Dancer {
     const rotation = ((rounded % 360) + 360) % 360
     this.arrowElem.style.transform = `rotate(${rotation}deg)`
     this.currentPose.rotation = rotation
-  }
-
-  getFacingDirection(): Direction {
-    const match = this.arrowElem.style.transform.match(/rotate\((.+)deg\)/)
-    let rotation = parseInt(match![1])
-    rotation = rotation % 360
-    if (rotation < 0) {
-      rotation += 360
-    }
-    if (rotation >= 46 && rotation < 135) {
-      return Directions.LEFT
-    } else if (rotation >= 135 && rotation < 225) {
-      return Directions.UP
-    } else if (rotation >= 225 && rotation < 315) {
-      return Directions.RIGHT
-    } else {
-      return Directions.DOWN
-    }
   }
 
   getTranslation(): Point {
@@ -213,7 +190,6 @@ export class Dancer {
       y: 0,
       rotation: pos.rotation,
     }
-    this.facingPartner = false
     this.turnedAround = false
   }
 }

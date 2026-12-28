@@ -6,18 +6,21 @@ import {
   FormationGroups,
   Formations,
   Relationships,
+  StepDirections,
   Turns,
   headerManager,
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import { forwardOffset, headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
+import { step } from './actions'
+import { perform } from './perform'
+import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
 import type { DanceMasterInstance, Direction, EndFacingType, LeftOrRight } from '../types'
 
 // A turn that would take a dancer nearly all the way round looks better going the short way
 const MAX_HAND_TURN_DEGREES = 270
 
-const BASE_ADVANCE_DISTANCE = 50
+const ADVANCE_DISTANCE = 50
 
 export const switchWithPartner = async (
   danceMaster: DanceMasterInstance,
@@ -288,49 +291,15 @@ export const fastSevensWithPartner = async (danceMaster: DanceMasterInstance): P
   headerManager.unfreeze()
 }
 
-export const advanceAndRetire = async (danceMaster: DanceMasterInstance): Promise<unknown[]> => {
-  const state = danceMaster.state
-  headerManager.update('Advance and Retire')
-  const advanceDistance = BASE_ADVANCE_DISTANCE * positionManager.scaleFactor
-  const timelines: anime.AnimeTimelineInstance[] = []
-  switch (state.formation) {
-    case Formations.TWO_FACING_TWO:
-    case Formations.EIGHT_HAND_SQUARE:
-      for (const dancer of Object.values(state.dancers)) {
-        const timeline = anime.timeline({
-          duration: 4 * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-
-        // Everyone walks the way they are facing, then backs up to where they started
-        const start = dancer.getTranslation()
-        const advance = forwardOffset(dancer.arrowAngle, advanceDistance)
-
-        timeline
-          .add({
-            targets: dancer.targetId,
-            translateX: start.x + advance.x,
-            translateY: start.y + advance.y,
-          })
-          .add({
-            targets: dancer.targetId,
-            translateX: start.x,
-            translateY: start.y,
-          })
-
-        timelines.push(timeline)
-      }
-      break
-    default:
-      throw new Error('invalid formation')
-  }
-  const tickerTimeline = makeTickerTimeline(8)
-  timelines.push(tickerTimeline)
-
-  timelines.forEach((timeline) => timeline.play())
-  return Promise.all(timelines.map((timeline) => timeline.finished))
-}
+export const advanceAndRetire = (danceMaster: DanceMasterInstance): Promise<void> =>
+  perform(
+    danceMaster,
+    [
+      step(StepDirections.FORWARD, ADVANCE_DISTANCE, { beats: 4 }),
+      step(StepDirections.BACK, ADVANCE_DISTANCE, { beats: 4 }),
+    ],
+    { title: 'Advance and Retire' },
+  )
 
 const turnPartnerHalfway = async (
   danceMaster: DanceMasterInstance,

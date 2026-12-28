@@ -6,6 +6,9 @@ import type {
   Role,
   EndFacing,
   Turns,
+  StepDirections,
+  Pivots,
+  Easings,
   MoveTraits,
   WarningKinds,
 } from './enums'
@@ -19,6 +22,9 @@ export type RoleName = (typeof Role)[keyof typeof Role]
 export type EndFacingType = (typeof EndFacing)[keyof typeof EndFacing]
 export type Turn = (typeof Turns)[keyof typeof Turns]
 export type LeftOrRight = typeof Turns.LEFT | typeof Turns.RIGHT
+export type StepDirection = (typeof StepDirections)[keyof typeof StepDirections]
+export type Pivot = (typeof Pivots)[keyof typeof Pivots]
+export type Easing = (typeof Easings)[keyof typeof Easings]
 export type MoveTrait = (typeof MoveTraits)[keyof typeof MoveTraits]
 export type WarningKind = (typeof WarningKinds)[keyof typeof WarningKinds]
 export type GroupName = string

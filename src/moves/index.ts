@@ -5,6 +5,8 @@ import './traits'
 
 export * from './utils'
 export * from './turn'
+export * from './actions'
+export * from './perform'
 export * from './defineMove'
 export * from './facing'
 export * from './partner'

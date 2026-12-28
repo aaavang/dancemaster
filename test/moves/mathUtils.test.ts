@@ -4,7 +4,7 @@ import {
   positionManager,
   INNER_CIRCLE_OFFSET,
 } from '../../src/moves/utils'
-import { Formations, Positions, Directions } from '../../src/enums'
+import { Formations, Positions } from '../../src/enums'
 import { Dancer } from '../../src/dancer'
 
 function mockArrow(degrees: number): HTMLDivElement {
@@ -27,7 +27,6 @@ function mockDancer(overrides: Partial<Dancer>): Dancer {
     currentNamedPosition: Positions.FIRST_TOP_LEAD,
     group: 'TOP',
     currentPose: { x: 0, y: 0, rotation: 0 },
-    facingPartner: false,
     turnedAround: false,
     ...overrides,
   })
@@ -64,28 +63,6 @@ describe('Dancer.normalizeRotation', () => {
     const dancer = mockDancer({ arrowElem: mockArrow(0) })
     dancer.normalizeRotation()
     expect(dancer.currentPose.rotation).toBe(0)
-  })
-})
-
-describe('Dancer.getFacingDirection', () => {
-  it('rotation 0 → DOWN', () => {
-    const dancer = mockDancer({ arrowElem: mockArrow(0) })
-    expect(dancer.getFacingDirection()).toBe(Directions.DOWN)
-  })
-
-  it('rotation 90 → LEFT', () => {
-    const dancer = mockDancer({ arrowElem: mockArrow(90) })
-    expect(dancer.getFacingDirection()).toBe(Directions.LEFT)
-  })
-
-  it('rotation 180 → UP', () => {
-    const dancer = mockDancer({ arrowElem: mockArrow(180) })
-    expect(dancer.getFacingDirection()).toBe(Directions.UP)
-  })
-
-  it('rotation 270 → RIGHT', () => {
-    const dancer = mockDancer({ arrowElem: mockArrow(270) })
-    expect(dancer.getFacingDirection()).toBe(Directions.RIGHT)
   })
 })
 

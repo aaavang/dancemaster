@@ -2,11 +2,12 @@ import anime from 'animejs'
 import {
   BEATS,
   DancerLayouts,
-  Directions,
+  Easings,
   FormationGroups,
   Group,
   Positions,
   Role,
+  StepDirections,
   Turns,
   headerManager,
   isActive,
@@ -14,7 +15,9 @@ import {
   positionManager,
 } from './utils'
 import { faceCenter, facePosition } from './facing'
-import { forwardOffset, headingBetween, makeTurnTimeline, turnDancer } from './turn'
+import { step, turn } from './actions'
+import { perform } from './perform'
+import { headingBetween, makeTurnTimeline, turnDancer } from './turn'
 import type { TurnSpec } from './turn'
 import { switchWithPartner } from './partner'
 import type { Dancer, DanceMasterInstance, GroupName, LeftOrRight, Position, RoleName } from '../types'
@@ -198,7 +201,7 @@ export const followsGoHome = async (danceMaster: DanceMasterInstance): Promise<v
   }
   await Promise.all(timelines)
 
-  await faceCenter(danceMaster, false)
+  await faceCenter(danceMaster)
 }
 
 export const goHome = async (danceMaster: DanceMasterInstance): Promise<void> => {
@@ -219,7 +222,7 @@ export const goHome = async (danceMaster: DanceMasterInstance): Promise<void> =>
   }
   await Promise.all(timelines)
 
-  await faceCenter(danceMaster, false)
+  await faceCenter(danceMaster)
   headerManager.resetCount()
   headerManager.clear()
 }
@@ -417,80 +420,30 @@ const pause = async (numBeats: number): Promise<void> => {
   await Promise.all(timelines.map((t) => t.finished))
 }
 
-export const rollAnimation = async (
-  danceMaster: DanceMasterInstance,
-  numBeats: number,
-  direction: 1 | -1,
-): Promise<void> => {
-  headerManager.update(direction === 1 ? 'Roll In' : 'Roll Out')
-  const state = danceMaster.state
-  const timelines: anime.AnimeTimelineInstance[] = []
-  const rollAmount = 15 * positionManager.scaleFactor
-
-  for (const dancer of Object.values(state.dancers)) {
-    const currentOffsets = dancer.getTranslation()
-    const facing = dancer.getFacingDirection()
-
-    // Wobble forward/backward relative to facing direction
-    let dx = 0
-    let dy = 0
-    switch (facing) {
-      case Directions.DOWN:
-        dy = rollAmount * direction
-        break
-      case Directions.UP:
-        dy = -rollAmount * direction
-        break
-      case Directions.RIGHT:
-        dx = rollAmount * direction
-        break
-      case Directions.LEFT:
-        dx = -rollAmount * direction
-        break
-    }
-
-    const dancerTimeline = anime.timeline({
-      targets: dancer.targetId,
-      duration: (numBeats / 2) * BEATS,
-      easing: 'easeInOutSine',
-      autoplay: false,
-    })
-    dancerTimeline
-      .add({ translateX: currentOffsets.x + dx, translateY: currentOffsets.y + dy })
-      .add({ translateX: currentOffsets.x, translateY: currentOffsets.y })
-    timelines.push(dancerTimeline)
-  }
-
-  const tickerTimeline = makeTickerTimeline(numBeats)
-  timelines.push(tickerTimeline)
-  timelines.forEach((t) => t.play())
-  await Promise.all(timelines.map((t) => t.finished))
-}
+const ROLL_DISTANCE = 15
 
 export const rollIn = (danceMaster: DanceMasterInstance): Promise<void> =>
-  rollAnimation(danceMaster, 2, 1)
+  perform(
+    danceMaster,
+    [
+      step(StepDirections.FORWARD, ROLL_DISTANCE, { beats: 1, easing: Easings.SMOOTH }),
+      step(StepDirections.BACK, ROLL_DISTANCE, { beats: 1, easing: Easings.SMOOTH }),
+    ],
+    { title: 'Roll In' },
+  )
+
 export const rollOut = (danceMaster: DanceMasterInstance): Promise<void> =>
-  rollAnimation(danceMaster, 2, -1)
+  perform(
+    danceMaster,
+    [
+      step(StepDirections.BACK, ROLL_DISTANCE, { beats: 1, easing: Easings.SMOOTH }),
+      step(StepDirections.FORWARD, ROLL_DISTANCE, { beats: 1, easing: Easings.SMOOTH }),
+    ],
+    { title: 'Roll Out' },
+  )
 
-export const fullTurnInPlace = async (
-  danceMaster: DanceMasterInstance,
-  numBeats = 4,
-): Promise<void> => {
-  headerManager.update('Full Turn')
-  const state = danceMaster.state
-  const timelines: anime.AnimeTimelineInstance[] = []
-
-  for (const dancer of Object.values(state.dancers)) {
-    timelines.push(
-      makeTurnTimeline(dancer, { turn: Turns.RIGHT, degrees: 360, beats: numBeats, fullTurn: true }),
-    )
-  }
-
-  const tickerTimeline = makeTickerTimeline(numBeats)
-  timelines.push(tickerTimeline)
-  timelines.forEach((t) => t.play())
-  await Promise.all(timelines.map((t) => t.finished))
-}
+export const fullTurnInPlace = (danceMaster: DanceMasterInstance, numBeats = 4): Promise<void> =>
+  perform(danceMaster, [turn(Turns.RIGHT, 360, { beats: numBeats, fullTurn: true })], { title: 'Full Turn' })
 
 const singleClap = async (danceMaster: DanceMasterInstance, numBeats: number): Promise<void> => {
   const state = danceMaster.state
@@ -522,80 +475,41 @@ const singleClap = async (danceMaster: DanceMasterInstance, numBeats: number): P
   await Promise.all(timelines.map((t) => t.finished))
 }
 
-const advanceWithStomps = async (
-  danceMaster: DanceMasterInstance,
-  whosActive: RoleName,
-): Promise<void> => {
-  const label = whosActive === Role.LEAD ? 'Leads Advance' : 'Follows Advance'
-  headerManager.update(label)
-  const state = danceMaster.state
-  const advanceDistance = 120 * positionManager.scaleFactor
-  const activeDancers = Object.values(state.dancers).filter((dancer) => isActive(dancer, whosActive))
-  const starts = new Map(activeDancers.map((dancer) => [dancer, dancer.getTranslation()]))
+const STOMP_ADVANCE_DISTANCE = 120
 
-  const advanceBeats = 4
-  const retireBeats = 2
-  const timelines: anime.AnimeTimelineInstance[] = []
-
-  // Single smooth advance over 4 counts, with stomps on counts 1 and 3
-  for (const dancer of activeDancers) {
-    const start = starts.get(dancer)!
-    const advance = forwardOffset(dancer.arrowAngle, advanceDistance)
-
-    const moveTimeline = anime.timeline({
-      targets: dancer.targetId,
-      duration: advanceBeats * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    moveTimeline.add({ translateX: start.x + advance.x, translateY: start.y + advance.y })
-    // Pulse on counts 1 and 3 (use arrowId so scale doesn't conflict with translate)
-    const pulseTimeline = anime.timeline({ duration: 0.25 * BEATS, autoplay: false })
-    addPulse(pulseTimeline, dancer.arrowId) // count 1
-    // count 2: 4 empty frames as spacer
-    for (let i = 0; i < 4; i++) pulseTimeline.add({ targets: dancer.arrowId })
-    addPulse(pulseTimeline, dancer.arrowId) // count 3
-    timelines.push(pulseTimeline)
-
-    timelines.push(moveTimeline)
-  }
-
+const advanceWithStomps = (danceMaster: DanceMasterInstance, whosActive: RoleName): Promise<void> => {
   // Stomps on counts 1 and 3
-  const stompTimeline = anime.timeline({ duration: BEATS, autoplay: false })
-  stompTimeline.add({
-    begin: () => { stompSound.currentTime = 0; stompSound.play().catch(() => {}) },
-  })
-  stompTimeline.add({}) // count 2 (silent)
-  stompTimeline.add({
-    begin: () => { stompSound.currentTime = 0; stompSound.play().catch(() => {}) },
-  })
-  timelines.push(stompTimeline)
-
-  const advanceTickerTimeline = makeTickerTimeline(advanceBeats)
-  timelines.push(advanceTickerTimeline)
-  timelines.forEach((t) => t.play())
-  await Promise.all(timelines.map((t) => t.finished))
-
-  // Single smooth retire over 2 counts back to starting position
-  const retireTimelines: anime.AnimeTimelineInstance[] = []
-  for (const dancer of activeDancers) {
-    const start = starts.get(dancer)!
-    const moveTimeline = anime.timeline({
-      targets: dancer.targetId,
-      duration: retireBeats * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    moveTimeline.add({
-      translateX: start.x,
-      translateY: start.y,
-    })
-    retireTimelines.push(moveTimeline)
+  const stomp = {
+    begin: () => {
+      stompSound.currentTime = 0
+      stompSound.play().catch(() => {})
+    },
   }
-  const retireTickerTimeline = makeTickerTimeline(retireBeats)
-  retireTimelines.push(retireTickerTimeline)
-  retireTimelines.forEach((t) => t.play())
-  await Promise.all(retireTimelines.map((t) => t.finished))
+  const stomps = anime.timeline({ duration: BEATS, autoplay: false }).add(stomp).add({}).add(stomp)
+
+  const pulses = Object.values(danceMaster.state.dancers)
+    .filter((dancer) => isActive(dancer, whosActive))
+    .map((dancer) => {
+      // Pulse the arrow, so the scaling doesn't conflict with the dancer's movement
+      const pulse = anime.timeline({ duration: 0.25 * BEATS, autoplay: false })
+      addPulse(pulse, dancer.arrowId) // count 1
+      for (let i = 0; i < 4; i++) pulse.add({ targets: dancer.arrowId }) // count 2
+      addPulse(pulse, dancer.arrowId) // count 3
+      return pulse
+    })
+
+  return perform(
+    danceMaster,
+    [
+      step(StepDirections.FORWARD, STOMP_ADVANCE_DISTANCE, { beats: 4 }),
+      step(StepDirections.BACK, STOMP_ADVANCE_DISTANCE, { beats: 2 }),
+    ],
+    {
+      title: whosActive === Role.LEAD ? 'Leads Advance' : 'Follows Advance',
+      whosActive,
+      alongside: [stomps, ...pulses],
+    },
+  )
 }
 
 export const leadsAdvanceWithStomps = (danceMaster: DanceMasterInstance): Promise<void> =>
@@ -741,9 +655,9 @@ export const rolyPoly = async (danceMaster: DanceMasterInstance): Promise<void> 
   headerManager.update('Roly Poly')
   headerManager.freeze()
   // 2 counts roll in
-  await rollAnimation(danceMaster, 2, 1)
+  await rollIn(danceMaster)
   // 2 counts roll out
-  await rollAnimation(danceMaster, 2, -1)
+  await rollOut(danceMaster)
   // 2 counts full turn in place (360°)
   await fullTurnInPlace(danceMaster, 2)
   // 2 count single clap
@@ -756,9 +670,9 @@ export const rolyPoly = async (danceMaster: DanceMasterInstance): Promise<void> 
   await switchWithPartner(danceMaster)
   await switchWithPartner(danceMaster)
   // face center before follows repeat
-  await rollAnimation(danceMaster, 2, 1)
+  await rollIn(danceMaster)
   // 2 counts roll out
-  await rollAnimation(danceMaster, 2, -1)
+  await rollOut(danceMaster)
   // 2 counts full turn in place (360°)
   await fullTurnInPlace(danceMaster, 2)
   // 2 count single clap

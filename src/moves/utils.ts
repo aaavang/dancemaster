@@ -28,6 +28,12 @@ export class PositionManager {
     return this._center
   }
 
+  /** Middle of the set, measured the same way as dancer positions (by their top left corner) */
+  get setCenter(): Point {
+    const halfDancer = 50 * this._scaleFactor
+    return { x: this._center.x - halfDancer, y: this._center.y - halfDancer }
+  }
+
   get scaleFactor(): number {
     return this._scaleFactor
   }
@@ -244,12 +250,15 @@ export {
   BEATS,
   DancerLayouts,
   Directions,
+  Easings,
   EndFacing,
   FormationGroups,
   Formations,
   Group,
+  Pivots,
   Positions,
   Relationships,
   Role,
+  StepDirections,
   Turns,
 } from '../enums'

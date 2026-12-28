@@ -139,6 +139,36 @@ export const Turns = {
   SHORTEST: 'SHORTEST',
 } as const
 
+/** Which way a dancer steps, from their own point of view */
+export const StepDirections = {
+  FORWARD: 'FORWARD',
+  BACK: 'BACK',
+  LEFT: 'LEFT',
+  RIGHT: 'RIGHT',
+} as const
+
+/** What dancers circle around. PARTNER and CORNER mean the point halfway between the two dancers. */
+export const Pivots = {
+  SET_CENTER: 'SET_CENTER',
+  PARTNER: 'PARTNER',
+  CORNER: 'CORNER',
+} as const
+
+export const ActionKinds = {
+  STEP: 'STEP',
+  TURN: 'TURN',
+  FACE: 'FACE',
+  ORBIT: 'ORBIT',
+  TOGETHER: 'TOGETHER',
+} as const
+
+/** Names for the anime.js easings we use */
+export const Easings = {
+  LINEAR: 'linear',
+  SMOOTH: 'easeInOutSine',
+  SNAPPY: 'easeOutQuint',
+} as const
+
 /** Unusual things a move does on purpose, so the dance monitor doesn't warn about them */
 export const MoveTraits = {
   /** Dancers turn 360 degrees or more in one direction */

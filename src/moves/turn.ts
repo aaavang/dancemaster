@@ -24,6 +24,8 @@ interface TurnOptions {
   beats: number
   /** Set when a turn of 360 degrees or more is the point of the move */
   fullTurn?: boolean
+  /** When to start, counted from the beginning of the animation. Defaults to when the turn before it ends. */
+  startBeat?: number
 }
 
 /** Turn a known amount: { turn: Turns.LEFT, degrees: 90 } */
@@ -182,7 +184,7 @@ export function makeTurnTimeline(
         dancer.currentPose.rotation = plan.to
         danceMonitor.turnFinished(dancer)
       },
-    })
+    }, spec.startBeat === undefined ? undefined : spec.startBeat * BEATS)
   }
   return timeline
 }
