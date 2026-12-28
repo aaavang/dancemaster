@@ -20,7 +20,7 @@ function middleOfCouple(danceMaster: DanceMasterInstance, dancer: Dancer): Point
 }
 
 /**
- * Couples line up side by side with the lead's place on the inside, and walk once around the set in 12 beats.
+ * Couples line up side by side with the lead's place on the inside, and walk once around the set in 14 beats.
  * They move closer together while lining up, and stay that close.
  */
 export const leadOnceAround = (danceMaster: DanceMasterInstance, dancer: Dancer): Action[] => {
@@ -41,7 +41,7 @@ export const leadOnceAround = (danceMaster: DanceMasterInstance, dancer: Dancer)
       endAt: rotateAround(besidePartner, positionManager.setCenter, Turns.LEFT, JOINING_DEGREES),
       endFacing: place.rotation + 90 - JOINING_DEGREES,
     }),
-    orbit(Pivots.SET_CENTER, Turns.LEFT, 360 - JOINING_DEGREES, { beats: 10 }),
+    orbit(Pivots.SET_CENTER, Turns.LEFT, 360 - JOINING_DEGREES, { beats: 12 }),
   ]
 }
 
@@ -57,5 +57,5 @@ export const lineUpAtHome = (danceMaster: DanceMasterInstance, dancer: Dancer): 
   const homePartnerHeading = headingForEndFacing(danceMaster, EndFacing.PARTNER, dancer.role)!
   const { turn, degrees } = shortestTurn(partnerHeading, homePartnerHeading)
 
-  return orbit(middleOfCouple(danceMaster, dancer), turn, degrees, { beats: 4, endAt: home, endFacing: home.rotation })
+  return orbit(middleOfCouple(danceMaster, dancer), turn, degrees, { beats: 2, endAt: home, endFacing: home.rotation })
 }

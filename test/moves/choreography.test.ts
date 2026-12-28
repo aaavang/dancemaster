@@ -249,8 +249,22 @@ describe('choreography', () => {
     // Never closer than while walking, and no change from when they are lined up until they go home
     expect(Math.min(...distances)).toBeGreaterThan(98)
     const beats = move === M.leadAround ? 16 : 32
-    const walking = distances.slice(Math.ceil((distances.length * 2.2) / beats), Math.floor((distances.length * (beats - 4.2)) / beats))
+    const walking = distances.slice(Math.ceil((distances.length * 2.2) / beats), Math.floor((distances.length * (beats - 2.2)) / beats))
     for (const distance of walking) expect(Math.abs(distance - 100)).toBeLessThan(2)
+  })
+
+  it('leads around for 14 beats, turns for 2, returns for 14 and turns into place for 2', async () => {
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.leadAroundAndReturn, [LEAD, FOLLOW])
+    const at = (beat: number) => frames[Math.round((frames.length * beat) / 32)]
+    const moved = (from: number, to: number) => Math.hypot(at(to).a.x - at(from).a.x, at(to).a.y - at(from).a.y)
+    expect(moved(13, 13.8)).toBeGreaterThan(20)
+    expect(moved(14.2, 15.8)).toBeLessThan(1)
+    expect(at(15.8).angle - at(14.2).angle).toBeGreaterThan(120)
+    expect(moved(16.2, 17)).toBeGreaterThan(20)
+    // Side by side until the last 2 beats
+    const apart = ({ a, b }: (typeof frames)[number]) => Math.hypot(a.x - b.x, a.y - b.y)
+    expect(apart(at(29.8))).toBeCloseTo(100, 0)
+    expect(apart(at(31))).toBeGreaterThan(110)
   })
 
   it('keeps couples clear of each other around the house in a two facing two set', async () => {

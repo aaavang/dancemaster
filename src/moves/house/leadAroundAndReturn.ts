@@ -11,8 +11,8 @@ export const leadAroundAndReturn = (danceMaster: DanceMasterInstance): Promise<v
     danceMaster,
     (dancer) => [
       ...leadOnceAround(danceMaster, dancer),
-      turn(Turns.RIGHT, 180, { beats: 4 }),
-      orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 12 }),
+      turn(Turns.RIGHT, 180, { beats: 2 }),
+      orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 14 }),
       lineUpAtHome(danceMaster, dancer),
     ],
     { title: 'Lead Around and Return' },
