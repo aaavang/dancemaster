@@ -1,19 +1,20 @@
 import anime from 'animejs'
 import {
-  BEATS,
-  DancerLayouts,
   Formations,
   Relationships,
-  calculateShortestTurnRotation,
+  Role,
+  Turns,
   headerManager,
+  isActive,
   makeTickerTimeline,
 } from './utils'
-import type { Dancer, DanceMasterInstance, Direction, Position } from '../types'
+import { headingToward, makeTurnTimeline, turnDancer } from './turn'
+import type { Dancer, DanceMasterInstance, Position, RoleName, Turn } from '../types'
 
 export const facePartner = async (
   danceMaster: DanceMasterInstance,
   doTick = false,
-  overrideTurnDirection?: Direction,
+  turn: Turn = Turns.SHORTEST,
 ): Promise<unknown[]> => {
   headerManager.update('Face Partner')
   const state = danceMaster.state
@@ -26,27 +27,13 @@ export const facePartner = async (
           dancer.currentNamedPosition,
           Relationships.PARTNER,
         )
-        const rotation = calculateShortestTurnRotation(dancer, partnerPositionName, state, overrideTurnDirection)
-        if (rotation % 360 === dancer.currentPose.rotation % 360) {
-          continue
-        }
-
-        const arrowTimeline = anime.timeline({
-          duration: 2 * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-
-        arrowTimeline.add({
-          targets: dancer.arrowId,
-          rotate: rotation,
-          complete: () => {
-            dancer.currentPose.rotation = rotation
-            dancer.facingPartner = true
-          },
-        })
-
-        timelines.push(arrowTimeline)
+        timelines.push(
+          makeTurnTimeline(
+            dancer,
+            { to: headingToward(state, dancer, partnerPositionName), turn, beats: 2 },
+            () => { dancer.facingPartner = true },
+          ),
+        )
       }
       break
     default:
@@ -64,48 +51,29 @@ export const facePartner = async (
 export const faceCenter = async (
   danceMaster: DanceMasterInstance,
   doTick = false,
-  overrideTurnDirection?: Direction,
-  activeRoles: 'ALL' | 'LEADS' | 'FOLLOWS' = 'ALL',
+  turn: Turn = Turns.SHORTEST,
+  whosActive: RoleName = Role.ALL,
 ): Promise<unknown[]> => {
-  headerManager.update(activeRoles === 'ALL' ? 'Face Center' : activeRoles === 'LEADS' ? 'Leads Face Center' : 'Follows Face Center')
+  headerManager.update(whosActive === Role.ALL ? 'Face Center' : whosActive === Role.LEAD ? 'Leads Face Center' : 'Follows Face Center')
   const state = danceMaster.state
   const timelines: anime.AnimeTimelineInstance[] = []
   switch (state.formation) {
     case Formations.TWO_FACING_TWO:
     case Formations.EIGHT_HAND_SQUARE:
       for (const dancer of Object.values(state.dancers)) {
-        if (activeRoles === 'LEADS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 1) {
-          continue
-        } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
-          continue
-        }
+        if (!isActive(dancer, whosActive)) continue
 
         const opposite = danceMaster.getPositionNameFromRelationship(
           dancer.currentNamedPosition,
           Relationships.OPPOSITE,
         )
-        const rotation = calculateShortestTurnRotation(dancer, opposite, state, overrideTurnDirection)
-
-        if (rotation % 360 === dancer.currentPose.rotation % 360) {
-          continue
-        }
-
-        const arrowTimeline = anime.timeline({
-          duration: 2 * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-
-        arrowTimeline.add({
-          targets: dancer.arrowId,
-          rotate: rotation,
-          complete: () => {
-            dancer.currentPose.rotation = rotation
-            dancer.facingPartner = false
-          },
-        })
-
-        timelines.push(arrowTimeline)
+        timelines.push(
+          makeTurnTimeline(
+            dancer,
+            { to: headingToward(state, dancer, opposite), turn, beats: 2 },
+            () => { dancer.facingPartner = false },
+          ),
+        )
       }
       break
     default:
@@ -121,9 +89,9 @@ export const faceCenter = async (
 }
 
 export const leadsFaceCenter = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  faceCenter(danceMaster, false, undefined, 'LEADS')
+  faceCenter(danceMaster, false, Turns.SHORTEST, Role.LEAD)
 export const followsFaceCenter = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  faceCenter(danceMaster, false, undefined, 'FOLLOWS')
+  faceCenter(danceMaster, false, Turns.SHORTEST, Role.FOLLOW)
 
 export const facePosition = (
   danceMaster: DanceMasterInstance,
@@ -135,62 +103,29 @@ export const facePosition = (
     return
   }
 
-  const rotation = calculateShortestTurnRotation(
-    dancer,
-    targetPositionName,
-    danceMaster.state,
-  )
-
-  const timeline = anime.timeline({
-    targets: dancer.arrowId,
-    duration: numBeats * BEATS,
-    easing: 'linear',
-    autoplay: false,
+  return turnDancer(dancer, {
+    to: headingToward(danceMaster.state, dancer, targetPositionName),
+    turn: Turns.SHORTEST,
+    beats: numBeats,
   })
-
-  timeline.add({
-    rotate: rotation,
-    complete: () => {
-      dancer.currentPose.rotation = rotation
-    },
-  })
-
-  timeline.play()
-
-  return timeline.finished
 }
 
 export const turnAround = async (
   danceMaster: DanceMasterInstance,
-  activeRoles: 'ALL' | 'LEADS' | 'FOLLOWS',
+  whosActive: RoleName,
 ): Promise<unknown[]> => {
   headerManager.update('Turn Around')
   const state = danceMaster.state
   const timelines: anime.AnimeTimelineInstance[] = []
 
   for (const dancer of Object.values(state.dancers)) {
-    if (activeRoles === 'LEADS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 1) {
-      continue
-    } else if (activeRoles === 'FOLLOWS' && DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
-      continue
-    }
+    if (!isActive(dancer, whosActive)) continue
 
-    const timeline = anime.timeline({
-      targets: dancer.arrowId,
-      duration: 4 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
-    timeline.add({
-      rotate: dancer.currentPose.rotation + 180,
-      complete: () => {
-        dancer.currentPose.rotation += 180
+    timelines.push(
+      makeTurnTimeline(dancer, { turn: Turns.RIGHT, degrees: 180, beats: 4 }, () => {
         dancer.turnedAround = !dancer.turnedAround
-      },
-    })
-
-    timelines.push(timeline)
+      }),
+    )
   }
   const tickerTimeline = makeTickerTimeline(4)
   timelines.push(tickerTimeline)
@@ -200,8 +135,8 @@ export const turnAround = async (
 }
 
 export const leadsTurnAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  turnAround(danceMaster, 'LEADS')
+  turnAround(danceMaster, Role.LEAD)
 export const followsTurnAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  turnAround(danceMaster, 'FOLLOWS')
+  turnAround(danceMaster, Role.FOLLOW)
 export const allTurnAround = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  turnAround(danceMaster, 'ALL')
+  turnAround(danceMaster, Role.ALL)

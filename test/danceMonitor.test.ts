@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest'
+import { collectWarnings, setUpDance } from './helpers/danceFloor'
+import { Formations, Positions, Turns, WarningKinds } from '../src/enums'
+import { defineMove, turnDancer } from '../src/moves'
+import type { Dancer, MoveFunction } from '../src/types'
+
+const lead = (dm: Parameters<MoveFunction>[0]): Dancer => dm.state.dancers[Positions.FIRST_TOP_LEAD]
+const warningsFor = async (move: MoveFunction) =>
+  collectWarnings(setUpDance(Formations.TWO_FACING_TWO), [move])
+
+describe('DanceMonitor', () => {
+  it('names the move, the dancer and the turn in a full spin', async () => {
+    const warnings = await warningsFor(
+      defineMove('badMove', (dm) => turnDancer(lead(dm), { turn: Turns.LEFT, degrees: 360, beats: 1 })),
+    )
+    expect(warnings).toEqual([
+      { kind: WarningKinds.FULL_SPIN, message: 'badMove: first-top-lead turned LEFT 360° without stopping' },
+    ])
+  })
+
+  it('adds up separate turns in the same direction', async () => {
+    const half = { turn: Turns.RIGHT, degrees: 200, beats: 1 }
+    const warnings = await warningsFor((dm) => turnDancer(lead(dm), [half, half]))
+    expect(warnings.map((w) => w.kind)).toEqual([WarningKinds.FULL_SPIN])
+  })
+
+  it('accepts turning there and back, and deliberate full turns', async () => {
+    expect(await warningsFor((dm) => turnDancer(lead(dm), [
+      { turn: Turns.RIGHT, degrees: 270, beats: 1 },
+      { turn: Turns.LEFT, degrees: 270, beats: 1 },
+      { turn: Turns.RIGHT, degrees: 360, beats: 1, fullTurn: true },
+    ]))).toEqual([])
+  })
+
+  it('reports a turn that went the opposite way to the one requested', async () => {
+    const warnings = await warningsFor((dm) =>
+      turnDancer(lead(dm), { to: 315, turn: Turns.RIGHT, maxDegrees: 270, beats: 1 }))
+    expect(warnings.map((w) => w.kind)).toEqual([WarningKinds.WRONG_WAY])
+  })
+
+  it('reports two turns fighting over one dancer', async () => {
+    const turn = { turn: Turns.RIGHT, degrees: 90, beats: 2 }
+    const warnings = await warningsFor((dm) => Promise.all([turnDancer(lead(dm), turn), turnDancer(lead(dm), turn)]))
+    expect(warnings.map((w) => w.kind)).toContain(WarningKinds.OVERLAPPING_TURNS)
+  })
+
+  it('reports rotation that bypasses turnDancer', async () => {
+    const warnings = await warningsFor(async (dm) => {
+      lead(dm).arrowElem.style.transform = 'rotate(360deg)'
+    })
+    expect(warnings.map((w) => w.kind)).toEqual([WarningKinds.UNEXPECTED_HEADING])
+  })
+
+  it('reports dancers who end up off their spot or sharing one', async () => {
+    const warnings = await warningsFor(async (dm) => {
+      lead(dm).currentNamedPosition = Positions.FIRST_TOP_FOLLOW
+    })
+    expect(warnings.map((w) => w.kind)).toEqual([
+      WarningKinds.OFF_SPOT, WarningKinds.SHARED_SPOT, WarningKinds.SHARED_SPOT,
+    ])
+  })
+})

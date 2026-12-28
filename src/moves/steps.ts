@@ -1,9 +1,10 @@
 import anime from 'animejs'
-import { Role } from '../enums'
 import {
   BEATS,
   Directions,
+  Role,
   headerManager,
+  isActive,
   makeTickerTimeline,
   positionManager,
 } from './utils'
@@ -75,11 +76,7 @@ export const twoThrees = async (
   headerManager.update('Two Threes')
   const timelines: anime.AnimeTimelineInstance[] = []
   for (const dancer of Object.values(state.dancers)) {
-    if (whosActive === Role.LEAD && !dancer.role.includes('lead')) {
-      continue
-    } else if (whosActive === Role.FOLLOW && !dancer.role.includes('follow')) {
-      continue
-    }
+    if (!isActive(dancer, whosActive)) continue
 
     const timeline = anime.timeline({
       targets: dancer.targetId,
@@ -176,8 +173,7 @@ export const sidestepOneWay = async (
   const state = danceMaster.state
   const timelines: anime.AnimeTimelineInstance[] = []
   for (const dancer of Object.values(state.dancers)) {
-    if (whosActive === Role.LEAD && !dancer.role.includes('lead')) continue
-    if (whosActive === Role.FOLLOW && !dancer.role.includes('follow')) continue
+    if (!isActive(dancer, whosActive)) continue
 
     const timeline = anime.timeline({
       targets: dancer.targetId,

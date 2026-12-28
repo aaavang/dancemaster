@@ -4,15 +4,20 @@ import {
   DancerLayouts,
   Directions,
   FormationGroups,
+  Group,
   Positions,
+  Role,
+  Turns,
   headerManager,
+  isActive,
   makeTickerTimeline,
   positionManager,
 } from './utils'
 import { faceCenter, facePosition } from './facing'
-import { shortestRotation } from './house'
+import { forwardOffset, headingBetween, makeTurnTimeline, turnDancer } from './turn'
+import type { TurnSpec } from './turn'
 import { switchWithPartner } from './partner'
-import type { Dancer, DanceMasterInstance, Position } from '../types'
+import type { Dancer, DanceMasterInstance, GroupName, LeftOrRight, Position, RoleName } from '../types'
 
 const BASE_MINGLE_MAX_DISTANCE = 200
 
@@ -176,29 +181,22 @@ const goToPosition = (
 export const followsGoHome = async (danceMaster: DanceMasterInstance): Promise<void> => {
   let timelines: (Promise<unknown> | undefined)[] = []
   for (const dancer of Object.values(danceMaster.state.dancers)) {
-    if (DancerLayouts[danceMaster.state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
-      continue
-    }
+    if (!isActive(dancer, Role.FOLLOW)) continue
     dancer.turnedAround = false
   }
 
   for (const dancer of Object.values(danceMaster.state.dancers)) {
-    if (DancerLayouts[danceMaster.state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
-      continue
-    }
+    if (!isActive(dancer, Role.FOLLOW)) continue
     timelines.push(facePosition(danceMaster, dancer, dancer.role, 1))
   }
   await Promise.all(timelines)
   timelines = []
 
   for (const dancer of Object.values(danceMaster.state.dancers)) {
-    if (DancerLayouts[danceMaster.state.formation].indexOf(dancer.currentNamedPosition) % 2 === 0) {
-      continue
-    }
+    if (!isActive(dancer, Role.FOLLOW)) continue
     timelines.push(goToPosition(danceMaster, dancer, dancer.role))
   }
   await Promise.all(timelines)
-  danceMaster.normalizeDancerRotations()
 
   await faceCenter(danceMaster, false)
 }
@@ -220,7 +218,6 @@ export const goHome = async (danceMaster: DanceMasterInstance): Promise<void> =>
     timelines.push(goToPosition(danceMaster, dancer, dancer.role))
   }
   await Promise.all(timelines)
-  danceMaster.normalizeDancerRotations()
 
   await faceCenter(danceMaster, false)
   headerManager.resetCount()
@@ -484,20 +481,9 @@ export const fullTurnInPlace = async (
   const timelines: anime.AnimeTimelineInstance[] = []
 
   for (const dancer of Object.values(state.dancers)) {
-    const newRotation = dancer.currentPose.rotation + 360
-    const arrowTimeline = anime.timeline({
-      duration: numBeats * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    arrowTimeline.add({
-      targets: dancer.arrowId,
-      rotate: newRotation,
-      complete: () => {
-        dancer.currentPose.rotation = newRotation
-      },
-    })
-    timelines.push(arrowTimeline)
+    timelines.push(
+      makeTurnTimeline(dancer, { turn: Turns.RIGHT, degrees: 360, beats: numBeats, fullTurn: true }),
+    )
   }
 
   const tickerTimeline = makeTickerTimeline(numBeats)
@@ -538,26 +524,23 @@ const singleClap = async (danceMaster: DanceMasterInstance, numBeats: number): P
 
 const advanceWithStomps = async (
   danceMaster: DanceMasterInstance,
-  roleParity: 0 | 1,
+  whosActive: RoleName,
 ): Promise<void> => {
-  const label = roleParity === 0 ? 'Leads Advance' : 'Follows Advance'
+  const label = whosActive === Role.LEAD ? 'Leads Advance' : 'Follows Advance'
   headerManager.update(label)
   const state = danceMaster.state
   const advanceDistance = 120 * positionManager.scaleFactor
-  const layout = DancerLayouts[state.formation]
+  const activeDancers = Object.values(state.dancers).filter((dancer) => isActive(dancer, whosActive))
+  const starts = new Map(activeDancers.map((dancer) => [dancer, dancer.getTranslation()]))
 
   const advanceBeats = 4
   const retireBeats = 2
   const timelines: anime.AnimeTimelineInstance[] = []
 
   // Single smooth advance over 4 counts, with stomps on counts 1 and 3
-  for (const dancer of Object.values(state.dancers)) {
-    if (layout.indexOf(dancer.currentNamedPosition) % 2 !== roleParity) continue
-
-    const start = dancer.getTranslation()
-    const facingRad = (dancer.currentPose.rotation - 90) * (Math.PI / 180)
-    const endX = start.x - Math.cos(facingRad) * advanceDistance
-    const endY = start.y - Math.sin(facingRad) * advanceDistance
+  for (const dancer of activeDancers) {
+    const start = starts.get(dancer)!
+    const advance = forwardOffset(dancer.arrowAngle, advanceDistance)
 
     const moveTimeline = anime.timeline({
       targets: dancer.targetId,
@@ -565,7 +548,7 @@ const advanceWithStomps = async (
       easing: 'linear',
       autoplay: false,
     })
-    moveTimeline.add({ translateX: endX, translateY: endY })
+    moveTimeline.add({ translateX: start.x + advance.x, translateY: start.y + advance.y })
     // Pulse on counts 1 and 3 (use arrowId so scale doesn't conflict with translate)
     const pulseTimeline = anime.timeline({ duration: 0.25 * BEATS, autoplay: false })
     addPulse(pulseTimeline, dancer.arrowId) // count 1
@@ -595,11 +578,8 @@ const advanceWithStomps = async (
 
   // Single smooth retire over 2 counts back to starting position
   const retireTimelines: anime.AnimeTimelineInstance[] = []
-  for (const dancer of Object.values(state.dancers)) {
-    if (layout.indexOf(dancer.currentNamedPosition) % 2 !== roleParity) continue
-
-    const homePos = positionManager.get(state.formation, dancer.role)
-    const currentPos = positionManager.get(state.formation, dancer.currentNamedPosition)
+  for (const dancer of activeDancers) {
+    const start = starts.get(dancer)!
     const moveTimeline = anime.timeline({
       targets: dancer.targetId,
       duration: retireBeats * BEATS,
@@ -607,8 +587,8 @@ const advanceWithStomps = async (
       autoplay: false,
     })
     moveTimeline.add({
-      translateX: currentPos.x - homePos.x,
-      translateY: currentPos.y - homePos.y,
+      translateX: start.x,
+      translateY: start.y,
     })
     retireTimelines.push(moveTimeline)
   }
@@ -619,31 +599,20 @@ const advanceWithStomps = async (
 }
 
 export const leadsAdvanceWithStomps = (danceMaster: DanceMasterInstance): Promise<void> =>
-  advanceWithStomps(danceMaster, 0)
+  advanceWithStomps(danceMaster, Role.LEAD)
 export const followsAdvanceWithStomps = (danceMaster: DanceMasterInstance): Promise<void> =>
-  advanceWithStomps(danceMaster, 1)
+  advanceWithStomps(danceMaster, Role.FOLLOW)
 
 export const crossOver = async (
   danceMaster: DanceMasterInstance,
-  activeRoles: 'LEADS' | 'FOLLOWS',
+  whosActive: RoleName,
 ): Promise<void> => {
-  const label = activeRoles === 'FOLLOWS' ? 'Follows Cross Over' : 'Leads Cross Over'
+  const label = whosActive === Role.FOLLOW ? 'Follows Cross Over' : 'Leads Cross Over'
   headerManager.update(label)
   const state = danceMaster.state
-  const layout = DancerLayouts[state.formation]
   const arcAmount = 15 * positionManager.scaleFactor
-  // Follows rotate CW (+45), leads rotate CCW (-45)
-  const turnAmount = activeRoles === 'FOLLOWS' ? 45 : -45
 
-  const activeDancers: Dancer[] = []
-  for (const dancer of Object.values(state.dancers)) {
-    const posIndex = layout.indexOf(dancer.currentNamedPosition)
-    const isLead = posIndex % 2 === 0
-    if ((activeRoles === 'LEADS' && isLead) || (activeRoles === 'FOLLOWS' && !isLead)) {
-      activeDancers.push(dancer)
-    }
-  }
-
+  const activeDancers = Object.values(state.dancers).filter((dancer) => isActive(dancer, whosActive))
   if (activeDancers.length !== 2) return
 
   const [dancer1, dancer2] = activeDancers
@@ -664,20 +633,13 @@ export const crossOver = async (
   // Phase 1: Quick rotate 45° to face each other (1 beat)
   let timelines: anime.AnimeTimelineInstance[] = []
   for (const dancer of activeDancers) {
-    const faceRotation = dancer.currentPose.rotation + turnAmount
-    const arrowTimeline = anime.timeline({
-      duration: 1 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    arrowTimeline.add({
-      targets: dancer.arrowId,
-      rotate: faceRotation,
-      complete: () => {
-        dancer.currentPose.rotation = faceRotation
-      },
-    })
-    timelines.push(arrowTimeline)
+    timelines.push(
+      makeTurnTimeline(dancer, {
+        turn: whosActive === Role.FOLLOW ? Turns.RIGHT : Turns.LEFT,
+        degrees: 45,
+        beats: 1,
+      }),
+    )
   }
   timelines.push(makeTickerTimeline(1))
   timelines.forEach((t) => t.play())
@@ -729,20 +691,7 @@ export const crossOver = async (
   // Phase 3: Quick rotate to face center at new position (1 beat)
   timelines = []
   for (const [dancer, targetRotation] of [[dancer1, pos2.rotation], [dancer2, pos1.rotation]] as const) {
-    const faceCenterRotation = shortestRotation(dancer.currentPose.rotation, targetRotation)
-    const arrowTimeline = anime.timeline({
-      duration: 1 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    arrowTimeline.add({
-      targets: dancer.arrowId,
-      rotate: faceCenterRotation,
-      complete: () => {
-        dancer.currentPose.rotation = faceCenterRotation
-      },
-    })
-    timelines.push(arrowTimeline)
+    timelines.push(makeTurnTimeline(dancer, { to: targetRotation, turn: Turns.SHORTEST, beats: 1 }))
   }
   timelines.push(makeTickerTimeline(1))
   timelines.forEach((t) => t.play())
@@ -750,9 +699,9 @@ export const crossOver = async (
 }
 
 export const followsCrossOver = (danceMaster: DanceMasterInstance): Promise<void> =>
-  crossOver(danceMaster, 'FOLLOWS')
+  crossOver(danceMaster, Role.FOLLOW)
 export const leadsCrossOver = (danceMaster: DanceMasterInstance): Promise<void> =>
-  crossOver(danceMaster, 'LEADS')
+  crossOver(danceMaster, Role.LEAD)
 
 const tripleClap = async (danceMaster: DanceMasterInstance, numBeats: number): Promise<void> => {
   headerManager.update('Clap')
@@ -825,15 +774,15 @@ export const rolyPoly = async (danceMaster: DanceMasterInstance): Promise<void> 
 }
 
 export const archesTopsLeft = async (danceMaster: DanceMasterInstance): Promise<void> =>
-  archesCore(danceMaster, 'Arches Tops Left', [['1st SIDE', 'TOP'], ['2nd SIDE', 'BOTTOM']])
+  archesCore(danceMaster, 'Arches Tops Left', [[Group.FIRST_SIDE, Group.TOP], [Group.SECOND_SIDE, Group.BOTTOM]])
 
 export const archesTopsRight = async (danceMaster: DanceMasterInstance): Promise<void> =>
-  archesCore(danceMaster, 'Arches Tops Right', [['2nd SIDE', 'TOP'], ['1st SIDE', 'BOTTOM']])
+  archesCore(danceMaster, 'Arches Tops Right', [[Group.SECOND_SIDE, Group.TOP], [Group.FIRST_SIDE, Group.BOTTOM]])
 
 const archesCore = async (
   danceMaster: DanceMasterInstance,
   label: string,
-  swapPairs: [string, string][],
+  swapPairs: [GroupName, GroupName][],
 ): Promise<void> => {
   headerManager.update(label)
   headerManager.freeze()
@@ -925,46 +874,14 @@ const archesCore = async (
       // Rotate to face a named position (face center from new spot)
       if (move.rotate && move.posName) {
         const targetRot = positionManager.get(state.formation, move.posName).rotation
-        let currentRot = ((move.dancer.currentPose.rotation % 360) + 360) % 360
-        let diff = targetRot - currentRot
-        if (diff > 180) diff -= 360
-        if (diff < -180) diff += 360
-        const newRot = move.dancer.currentPose.rotation + diff
-        const arrowTl = anime.timeline({
-          duration: numBeats * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-        arrowTl.add({
-          targets: move.dancer.arrowId,
-          rotate: newRot,
-          complete: () => { move.dancer.currentPose.rotation = newRot },
-        })
-        timelines.push(arrowTl)
+        timelines.push(makeTurnTimeline(move.dancer, { to: targetRot, turn: Turns.SHORTEST, beats: numBeats }))
       }
 
       // Rotate to face toward a specific point
       if (move.faceX !== undefined && move.faceY !== undefined) {
         const startPos = positionManager.get(state.formation, move.dancer.currentNamedPosition)
-        const dx = move.faceX - startPos.x
-        const dy = move.faceY - startPos.y
-        const targetDeg = ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-        let currentRot = ((move.dancer.currentPose.rotation % 360) + 360) % 360
-        let diff = targetDeg - currentRot
-        if (diff > 180) diff -= 360
-        if (diff < -180) diff += 360
-        const newRot = move.dancer.currentPose.rotation + diff
-        const arrowTl = anime.timeline({
-          duration: numBeats * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-        arrowTl.add({
-          targets: move.dancer.arrowId,
-          rotate: newRot,
-          complete: () => { move.dancer.currentPose.rotation = newRot },
-        })
-        timelines.push(arrowTl)
+        const targetDeg = headingBetween(startPos, { x: move.faceX, y: move.faceY })
+        timelines.push(makeTurnTimeline(move.dancer, { to: targetDeg, turn: Turns.SHORTEST, beats: numBeats }))
       }
     }
     const ticker = makeTickerTimeline(numBeats)
@@ -1075,7 +992,7 @@ export const threadTheNeedleThroughTops = async (danceMaster: DanceMasterInstanc
     Positions.SECOND_TOP_LEAD,
     Positions.SECOND_TOP_FOLLOW,
     Positions.FIRST_SIDE_LEAD,
-  ])
+  ], Turns.LEFT)
 }
 
 export const threadTheNeedleThroughSides = async (danceMaster: DanceMasterInstance): Promise<void> => {
@@ -1105,7 +1022,7 @@ export const threadTheNeedleThroughSides = async (danceMaster: DanceMasterInstan
     Positions.SECOND_SIDE_FOLLOW,
     Positions.SECOND_SIDE_LEAD,
     Positions.FIRST_TOP_FOLLOW,
-  ])
+  ], Turns.RIGHT)
 }
 
 type WaypointDef = { posName: Position } | { point: { x: number; y: number } }
@@ -1115,6 +1032,7 @@ const threadTheNeedleCore = async (
   label: string,
   waypointDefs: WaypointDef[],
   movingPosNames: Position[],
+  loopDirection: LeftOrRight,
 ): Promise<void> => {
   headerManager.update(label)
   headerManager.freeze()
@@ -1165,62 +1083,19 @@ const threadTheNeedleCore = async (
     timelines.push(moveTl)
 
     // Rotation: face travel direction, then face center on last step
-    const targetAngles: number[] = []
-    const homeRotation = positionManager.get(state.formation, posName).rotation
+    const turns: TurnSpec[] = []
     for (let step = 1; step <= numWaypoints; step++) {
+      const from = waypoints[(startIdx + step - 1) % numWaypoints]
+      const to = waypoints[(startIdx + step) % numWaypoints]
       const isLast = step === numWaypoints
-      if (isLast) {
-        // Last step: animate to face center
-        targetAngles.push(homeRotation)
-      } else {
-        const prevWpIdx = (startIdx + step - 1) % numWaypoints
-        const wpIdx = (startIdx + step) % numWaypoints
-        const from = waypoints[prevWpIdx]
-        const to = waypoints[wpIdx]
-        const dx = to.x - from.x
-        const dy = to.y - from.y
-        const dist = Math.sqrt(dx * dx + dy * dy)
-        if (dist < 1) {
-          targetAngles.push(targetAngles.length > 0 ? targetAngles[targetAngles.length - 1] : 0)
-        } else {
-          targetAngles.push(((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360)
-        }
-      }
-    }
-
-    const arrowTl = anime.timeline({
-      duration: segmentBeats * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
-    let runningRot = dancer.currentPose.rotation
-
-    for (let step = 0; step < numWaypoints; step++) {
-      const targetDeg = targetAngles[step]
-      const currentNorm = ((runningRot % 360) + 360) % 360
-      let diff = targetDeg - currentNorm
-      if (diff > 180) diff -= 360
-      if (diff < -180) diff += 360
-      runningRot += diff
-
-      const capturedRot = runningRot
-      const isLast = step === numWaypoints - 1
-      arrowTl.add({
-        targets: dancer.arrowId,
-        rotate: capturedRot,
-        complete: isLast
-          ? () => {
-              const normalized = ((capturedRot % 360) + 360) % 360
-              dancer.currentPose.rotation = normalized
-              const el = document.querySelector(dancer.arrowId) as HTMLElement
-              if (el) el.style.transform = `rotate(${normalized}deg)`
-            }
-          : () => { dancer.currentPose.rotation = capturedRot },
+      turns.push({
+        to: isLast ? positionManager.get(state.formation, posName).rotation : headingBetween(from, to),
+        turn: Turns.SHORTEST,
+        aboutTurn: loopDirection,
+        beats: segmentBeats,
       })
     }
-
-    timelines.push(arrowTl)
+    timelines.push(makeTurnTimeline(dancer, turns))
   }
 
   const tickerTimeline = makeTickerTimeline(numBeats)
@@ -1238,6 +1113,7 @@ export const mingle = async (danceMaster: DanceMasterInstance): Promise<void> =>
   while (danceMaster.mingling) {
     const mingledMaxDistance = BASE_MINGLE_MAX_DISTANCE * positionManager.scaleFactor
     const timelines: anime.AnimeTimelineInstance[] = []
+    const steps: Promise<void>[] = []
     for (const dancer of Object.values(danceMaster.state.dancers)) {
       dancer.currentNamedPosition = Positions.OUT_OF_POSITION
       const currentOffsets = dancer.getTranslation()
@@ -1274,27 +1150,22 @@ export const mingle = async (danceMaster: DanceMasterInstance): Promise<void> =>
         autoplay: false,
       })
 
-      timeline
-        .add({
-          targets: dancer.targetId,
-          translateX: nextPosition.x,
-          translateY: nextPosition.y,
-          complete: () => {
-            dancer.currentPose.x = nextPosition.x
-            dancer.currentPose.y = nextPosition.y
-          },
-        })
-        .add({
-          targets: dancer.arrowId,
-          rotate: newAngle,
-          complete: () => {
-            dancer.currentPose.rotation = newAngle
-          },
-        })
+      timeline.add({
+        targets: dancer.targetId,
+        translateX: nextPosition.x,
+        translateY: nextPosition.y,
+        complete: () => {
+          dancer.currentPose.x = nextPosition.x
+          dancer.currentPose.y = nextPosition.y
+        },
+      })
       timelines.push(timeline)
+      steps.push(
+        timeline.finished.then(() => turnDancer(dancer, { to: newAngle, turn: Turns.SHORTEST, beats: 4 })),
+      )
     }
     timelines.forEach((timeline) => timeline.play())
-    danceMaster.minglingTimelinesPromise = Promise.all(timelines.map((timeline) => timeline.finished))
+    danceMaster.minglingTimelinesPromise = Promise.all(steps)
     await danceMaster.minglingTimelinesPromise
   }
 }

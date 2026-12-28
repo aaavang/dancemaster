@@ -24,9 +24,8 @@ import {
     Directions,
     faceCenter,
     facePartner, aroundTheHouse, archesTopsRight, threadTheNeedleThroughSides, turnPartnerHalfwayByTheRight, fullChain,
-    EndFacing,
+    turnPartnerHalfwayByTheRightEndFacingCenter,
 } from '../moves'
-import type { DanceMasterInstance } from '../types'
 
 export const threeTunes = new FigureDance('The Three Tunes')
   // === FIRST ROUND ===
@@ -88,7 +87,7 @@ export const threeTunes = new FigureDance('The Three Tunes')
       pullByCorner,
       fullChain,
         turnPartnerHalfwayByTheRight,
-        (dm: DanceMasterInstance) => turnPartnerHalfwayByTheRight(dm, EndFacing.CENTER),
+        turnPartnerHalfwayByTheRightEndFacingCenter,
     ]),
   )
   // Leslie's Hornpipe - Figure 1: Arches

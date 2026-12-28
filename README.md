@@ -24,12 +24,31 @@ npx tsc --noEmit
 # Lint
 npm run lint
 
+# Test (runs every dance and move, and fails on choreography warnings)
+npm test
+
 # Build for production
 npm run build
 
 # Preview production build
 npm run preview
 ```
+
+## Writing Moves
+
+All rotation goes through `makeTurnTimeline` / `turnDancer` in `src/moves/turn.ts`:
+
+```ts
+turnDancer(dancer, { turn: Turns.LEFT, degrees: 90, beats: 2 })
+turnDancer(dancer, { to: heading, turn: Turns.SHORTEST, beats: 2 })
+turnDancer(dancer, { turn: Turns.RIGHT, degrees: 360, beats: 4, fullTurn: true })
+```
+
+LEFT and RIGHT are from the dancer's own point of view, and degrees are always positive.
+
+While a move runs, `danceMonitor` warns on screen and in the console about unexpected full spins, turns that go
+the wrong way, overlapping turns, and dancers who end up off their spot. If a move does one of these on purpose,
+declare it in `src/moves/traits.ts`.
 
 ## Tech Stack
 
@@ -49,11 +68,17 @@ src/
   header.ts         Header/ticker display management
   dance.ts          Dance class hierarchy (Dance, FigureDance, CeiliDance)
   danceMaster.ts    Core DanceMaster class - dancer creation and state
+  danceMonitor.ts   Watches moves and reports choreography bugs
+  moveCatalog.ts    The moves that have buttons, by category
+  warningsPanel.ts  On-screen choreography warnings
   dances.ts         Dance definitions (Three Tunes, Bonfire)
   style.css         Application styles
   moves/
     index.ts        Barrel exports and Moves sequencer class
-    utils.ts        Position calculations, rotation helpers, animation utils
+    utils.ts        Position calculations, animation utils
+    turn.ts         All rotation: headings, turn planning, turn animation
+    traits.ts       Moves that spin or leave their spot on purpose
+    defineMove.ts   Names and traits for moves
     facing.ts       Face partner, face center, turn around
     partner.ts      Switch, swing, advance & retire, turn partner
     circle.ts       Quarter circle, inner circle moves

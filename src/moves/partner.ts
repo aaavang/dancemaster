@@ -5,43 +5,17 @@ import {
   EndFacing,
   FormationGroups,
   Formations,
-  Positions,
+  Relationships,
+  Turns,
   headerManager,
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
+import { forwardOffset, headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
+import type { DanceMasterInstance, Direction, EndFacingType, LeftOrRight } from '../types'
 
-const computeEndFacingAngle = (
-  danceMaster: DanceMasterInstance,
-  endFacing: EndFacingType,
-  positionName: Position,
-  defaultAngle: number,
-): number => {
-  const state = danceMaster.state
-  const pos = positionManager.get(state.formation, positionName)
-  switch (endFacing) {
-    case EndFacing.CENTER:
-      return pos.rotation
-    case EndFacing.PARTNER: {
-      const partnerPosName = danceMaster.getPositionNameFromRelationship(positionName, 'PARTNER')
-      const partnerPos = positionManager.get(state.formation, partnerPosName)
-      const dx = partnerPos.x - pos.x
-      const dy = partnerPos.y - pos.y
-      return ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-    }
-    case EndFacing.CORNER: {
-      const cornerPosName = danceMaster.getPositionNameFromRelationship(positionName, 'CORNER')
-      const cornerPos = positionManager.get(state.formation, cornerPosName)
-      const dx = cornerPos.x - pos.x
-      const dy = cornerPos.y - pos.y
-      return ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-    }
-    case EndFacing.NO_CHANGE:
-    default:
-      return defaultAngle
-  }
-}
+// A turn that would take a dancer nearly all the way round looks better going the short way
+const MAX_HAND_TURN_DEGREES = 270
 
 const BASE_ADVANCE_DISTANCE = 50
 
@@ -234,7 +208,7 @@ export const pullByCorner = async (
     if (processed.has(dancer.role)) continue
     const cornerPosName = danceMaster.getPositionNameFromRelationship(
       dancer.currentNamedPosition,
-      'CORNER',
+      Relationships.CORNER,
     )
     const corner = Object.values(state.dancers).find(d => d.currentNamedPosition === cornerPosName)
     if (!corner) continue
@@ -329,43 +303,20 @@ export const advanceAndRetire = async (danceMaster: DanceMasterInstance): Promis
           autoplay: false,
         })
 
-        const startingPosition = positionManager.get(state.formation, dancer.role)
-        const currentPosition = positionManager.get(state.formation, dancer.currentNamedPosition)
-        const startingOffsetX = currentPosition.x - startingPosition.x
-        const startingOffsetY = currentPosition.y - startingPosition.y
-
-        let translateX = startingOffsetX
-        let translateY = startingOffsetY
-
-        switch (dancer.currentNamedPosition) {
-          case Positions.FIRST_TOP_LEAD:
-          case Positions.FIRST_TOP_FOLLOW:
-            translateY += advanceDistance
-            break
-          case Positions.SECOND_TOP_LEAD:
-          case Positions.SECOND_TOP_FOLLOW:
-            translateY -= advanceDistance
-            break
-          case Positions.FIRST_SIDE_LEAD:
-          case Positions.FIRST_SIDE_FOLLOW:
-            translateX -= advanceDistance
-            break
-          case Positions.SECOND_SIDE_LEAD:
-          case Positions.SECOND_SIDE_FOLLOW:
-            translateX += advanceDistance
-            break
-        }
+        // Everyone walks the way they are facing, then backs up to where they started
+        const start = dancer.getTranslation()
+        const advance = forwardOffset(dancer.arrowAngle, advanceDistance)
 
         timeline
           .add({
             targets: dancer.targetId,
-            translateX,
-            translateY,
+            translateX: start.x + advance.x,
+            translateY: start.y + advance.y,
           })
           .add({
             targets: dancer.targetId,
-            translateX: startingOffsetX,
-            translateY: startingOffsetY,
+            translateX: start.x,
+            translateY: start.y,
           })
 
         timelines.push(timeline)
@@ -383,7 +334,7 @@ export const advanceAndRetire = async (danceMaster: DanceMasterInstance): Promis
 
 const turnPartnerHalfway = async (
   danceMaster: DanceMasterInstance,
-  direction: Direction,
+  direction: LeftOrRight,
   endFacing: EndFacingType = EndFacing.NO_CHANGE,
   snapToPosition = true,
 ): Promise<unknown[]> => {
@@ -394,7 +345,7 @@ const turnPartnerHalfway = async (
   for (const dancer of Object.values(state.dancers)) {
     const partnerPositionName = danceMaster.getPositionNameFromRelationship(
       dancer.currentNamedPosition,
-      'PARTNER',
+      Relationships.PARTNER,
     )
     const currentPosition = positionManager.get(state.formation, dancer.currentNamedPosition)
     const partnerPosition = positionManager.get(state.formation, partnerPositionName)
@@ -465,38 +416,17 @@ const turnPartnerHalfway = async (
 
     timelines.push(timeline)
 
-    // Compute target facing angle
-    // Default: face the person you swapped with (they're now at your old position)
-    const fdx = currentPosition.x - partnerPosition.x
-    const fdy = currentPosition.y - partnerPosition.y
-    const defaultFacing = ((Math.atan2(fdy, fdx) * 180) / Math.PI + 270) % 360
-    const targetDeg = computeEndFacingAngle(danceMaster, endFacing, partnerPositionName, defaultFacing)
-    // Bias rotation in the turn direction, but cap at 270° to prevent full spins
-    let currentRot = ((dancer.currentPose.rotation % 360) + 360) % 360
-    let diff = targetDeg - currentRot
-    if (direction === Directions.RIGHT) {
-      if (diff <= 0) diff += 360
-      if (diff > 270) diff -= 360
-    } else {
-      if (diff >= 0) diff -= 360
-      if (diff < -270) diff += 360
-    }
-    const newRotation = dancer.currentPose.rotation + diff
-    const arrowTimeline = anime.timeline({
-      duration: 2 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
-    arrowTimeline.add({
-      targets: dancer.arrowId,
-      rotate: newRotation,
-      complete: () => {
-        dancer.currentPose.rotation = newRotation
-      },
-    })
-
-    timelines.push(arrowTimeline)
+    // By default, end up facing the person you swapped with (they're now at your old position)
+    timelines.push(
+      makeTurnTimeline(dancer, {
+        to:
+          headingForEndFacing(danceMaster, endFacing, partnerPositionName) ??
+          headingBetween(partnerPosition, currentPosition),
+        turn: direction,
+        maxDegrees: MAX_HAND_TURN_DEGREES,
+        beats: 2,
+      }),
+    )
   }
   const tickerTimeline = makeTickerTimeline(2)
   timelines.push(tickerTimeline)
@@ -511,10 +441,10 @@ export const swingPartner = async (
 ): Promise<void> => {
   headerManager.update('Swing Partner')
   headerManager.freeze()
-  await turnPartnerHalfway(danceMaster, Directions.RIGHT)
-  await turnPartnerHalfway(danceMaster, Directions.RIGHT)
-  await turnPartnerHalfway(danceMaster, Directions.RIGHT)
-  await turnPartnerHalfway(danceMaster, Directions.RIGHT, endFacing)
+  await turnPartnerHalfway(danceMaster, Turns.RIGHT)
+  await turnPartnerHalfway(danceMaster, Turns.RIGHT)
+  await turnPartnerHalfway(danceMaster, Turns.RIGHT)
+  await turnPartnerHalfway(danceMaster, Turns.RIGHT, endFacing)
   headerManager.unfreeze()
 }
 
@@ -524,7 +454,7 @@ export const swingPartnerEndFacingCenter = async (danceMaster: DanceMasterInstan
 
 const turnCornerHalfway = async (
   danceMaster: DanceMasterInstance,
-  direction: Direction,
+  direction: LeftOrRight,
   endFacing: EndFacingType = EndFacing.NO_CHANGE,
   snapToPosition = true,
 ): Promise<unknown[]> => {
@@ -535,7 +465,7 @@ const turnCornerHalfway = async (
   for (const dancer of Object.values(state.dancers)) {
     const cornerPositionName = danceMaster.getPositionNameFromRelationship(
       dancer.currentNamedPosition,
-      'CORNER',
+      Relationships.CORNER,
     )
     const currentPosition = positionManager.get(state.formation, dancer.currentNamedPosition)
     const cornerPosition = positionManager.get(state.formation, cornerPositionName)
@@ -606,36 +536,17 @@ const turnCornerHalfway = async (
 
     timelines.push(timeline)
 
-    const fdx = currentPosition.x - cornerPosition.x
-    const fdy = currentPosition.y - cornerPosition.y
-    const defaultFacing = ((Math.atan2(fdy, fdx) * 180) / Math.PI + 270) % 360
-    const targetDeg = computeEndFacingAngle(danceMaster, endFacing, cornerPositionName, defaultFacing)
-    // Bias rotation in the turn direction, but cap at 270° to prevent full spins
-    let currentRot = ((dancer.currentPose.rotation % 360) + 360) % 360
-    let diff = targetDeg - currentRot
-    if (direction === Directions.RIGHT) {
-      if (diff <= 0) diff += 360
-      if (diff > 270) diff -= 360
-    } else {
-      if (diff >= 0) diff -= 360
-      if (diff < -270) diff += 360
-    }
-    const newRotation = dancer.currentPose.rotation + diff
-    const arrowTimeline = anime.timeline({
-      duration: 2 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
-    arrowTimeline.add({
-      targets: dancer.arrowId,
-      rotate: newRotation,
-      complete: () => {
-        dancer.currentPose.rotation = newRotation
-      },
-    })
-
-    timelines.push(arrowTimeline)
+    // By default, end up facing the person you swapped with (they're now at your old position)
+    timelines.push(
+      makeTurnTimeline(dancer, {
+        to:
+          headingForEndFacing(danceMaster, endFacing, cornerPositionName) ??
+          headingBetween(cornerPosition, currentPosition),
+        turn: direction,
+        maxDegrees: MAX_HAND_TURN_DEGREES,
+        beats: 2,
+      }),
+    )
   }
   const tickerTimeline = makeTickerTimeline(2)
   timelines.push(tickerTimeline)
@@ -645,17 +556,17 @@ const turnCornerHalfway = async (
 }
 
 export const turnCornerHalfwayByTheRight = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<unknown[]> =>
-  turnCornerHalfway(danceMaster, Directions.RIGHT, endFacing)
+  turnCornerHalfway(danceMaster, Turns.RIGHT, endFacing)
 export const turnCornerHalfwayByTheLeft = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<unknown[]> =>
-  turnCornerHalfway(danceMaster, Directions.LEFT, endFacing)
+  turnCornerHalfway(danceMaster, Turns.LEFT, endFacing)
 
 export const turnPartnerHalfwayByTheRight = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<unknown[]> =>
-  turnPartnerHalfway(danceMaster, Directions.RIGHT, endFacing)
+  turnPartnerHalfway(danceMaster, Turns.RIGHT, endFacing)
 export const turnPartnerHalfwayByTheRightEndFacingCenter = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  turnPartnerHalfway(danceMaster, Directions.RIGHT, EndFacing.CENTER)
+  turnPartnerHalfway(danceMaster, Turns.RIGHT, EndFacing.CENTER)
 export const turnPartnerHalfwayByTheLeft = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<unknown[]> =>
-  turnPartnerHalfway(danceMaster, Directions.LEFT, endFacing)
+  turnPartnerHalfway(danceMaster, Turns.LEFT, endFacing)
 export const turnPartnerHalfwayByTheLeftEndFacingCenter = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  turnPartnerHalfway(danceMaster, Directions.LEFT, EndFacing.CENTER)
+  turnPartnerHalfway(danceMaster, Turns.LEFT, EndFacing.CENTER)
 export const fastSwitchWithPartner = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
   switchWithPartner(danceMaster, 2)

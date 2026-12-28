@@ -92,32 +92,32 @@ export const Group = {
 
 export const FormationGroups: Record<string, Record<string, string>> = {
   [Formations.EIGHT_HAND_SQUARE]: {
-    [Positions.FIRST_TOP_LEAD]: 'TOP',
-    [Positions.FIRST_TOP_FOLLOW]: 'TOP',
-    [Positions.SECOND_TOP_LEAD]: 'BOTTOM',
-    [Positions.SECOND_TOP_FOLLOW]: 'BOTTOM',
-    [Positions.FIRST_SIDE_LEAD]: '1st SIDE',
-    [Positions.FIRST_SIDE_FOLLOW]: '1st SIDE',
-    [Positions.SECOND_SIDE_LEAD]: '2nd SIDE',
-    [Positions.SECOND_SIDE_FOLLOW]: '2nd SIDE',
+    [Positions.FIRST_TOP_LEAD]: Group.TOP,
+    [Positions.FIRST_TOP_FOLLOW]: Group.TOP,
+    [Positions.SECOND_TOP_LEAD]: Group.BOTTOM,
+    [Positions.SECOND_TOP_FOLLOW]: Group.BOTTOM,
+    [Positions.FIRST_SIDE_LEAD]: Group.FIRST_SIDE,
+    [Positions.FIRST_SIDE_FOLLOW]: Group.FIRST_SIDE,
+    [Positions.SECOND_SIDE_LEAD]: Group.SECOND_SIDE,
+    [Positions.SECOND_SIDE_FOLLOW]: Group.SECOND_SIDE,
   },
   [Formations.TWO_FACING_TWO]: {
-    [Positions.FIRST_TOP_LEAD]: 'TOP',
-    [Positions.FIRST_TOP_FOLLOW]: 'TOP',
-    [Positions.SECOND_TOP_LEAD]: 'BOTTOM',
-    [Positions.SECOND_TOP_FOLLOW]: 'BOTTOM',
-    [Positions.FIRST_SIDE_LEAD]: '1st SIDE',
-    [Positions.FIRST_SIDE_FOLLOW]: '1st SIDE',
-    [Positions.SECOND_SIDE_LEAD]: '2nd SIDE',
-    [Positions.SECOND_SIDE_FOLLOW]: '2nd SIDE',
+    [Positions.FIRST_TOP_LEAD]: Group.TOP,
+    [Positions.FIRST_TOP_FOLLOW]: Group.TOP,
+    [Positions.SECOND_TOP_LEAD]: Group.BOTTOM,
+    [Positions.SECOND_TOP_FOLLOW]: Group.BOTTOM,
+    [Positions.FIRST_SIDE_LEAD]: Group.FIRST_SIDE,
+    [Positions.FIRST_SIDE_FOLLOW]: Group.FIRST_SIDE,
+    [Positions.SECOND_SIDE_LEAD]: Group.SECOND_SIDE,
+    [Positions.SECOND_SIDE_FOLLOW]: Group.SECOND_SIDE,
   },
   [Formations.THREE_FACING_THREE]: {
-    [Positions.TOP_LEFT]: 'TOP',
-    [Positions.TOP_CENTER]: 'TOP',
-    [Positions.TOP_RIGHT]: 'TOP',
-    [Positions.BOTTOM_LEFT]: 'BOTTOM',
-    [Positions.BOTTOM_CENTER]: 'BOTTOM',
-    [Positions.BOTTOM_RIGHT]: 'BOTTOM',
+    [Positions.TOP_LEFT]: Group.TOP,
+    [Positions.TOP_CENTER]: Group.TOP,
+    [Positions.TOP_RIGHT]: Group.TOP,
+    [Positions.BOTTOM_LEFT]: Group.BOTTOM,
+    [Positions.BOTTOM_CENTER]: Group.BOTTOM,
+    [Positions.BOTTOM_RIGHT]: Group.BOTTOM,
   },
 }
 
@@ -130,6 +130,32 @@ export const Directions = {
   UP_RIGHT: 'UP_RIGHT',
   DOWN_LEFT: 'DOWN_LEFT',
   DOWN_RIGHT: 'DOWN_RIGHT',
+} as const
+
+/** Which way a dancer turns, from their own point of view (RIGHT is clockwise from above) */
+export const Turns = {
+  LEFT: 'LEFT',
+  RIGHT: 'RIGHT',
+  SHORTEST: 'SHORTEST',
+} as const
+
+/** Unusual things a move does on purpose, so the dance monitor doesn't warn about them */
+export const MoveTraits = {
+  /** Dancers turn 360 degrees or more in one direction */
+  SPINS: 'SPINS',
+  /** Dancers finish away from their named position */
+  LEAVES_SPOT: 'LEAVES_SPOT',
+  /** Not choreography, so nothing to check */
+  UNCHECKED: 'UNCHECKED',
+} as const
+
+export const WarningKinds = {
+  FULL_SPIN: 'FULL_SPIN',
+  WRONG_WAY: 'WRONG_WAY',
+  OVERLAPPING_TURNS: 'OVERLAPPING_TURNS',
+  UNEXPECTED_HEADING: 'UNEXPECTED_HEADING',
+  OFF_SPOT: 'OFF_SPOT',
+  SHARED_SPOT: 'SHARED_SPOT',
 } as const
 
 export const BEATS = 500

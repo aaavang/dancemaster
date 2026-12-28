@@ -39,8 +39,8 @@ export class FigureDance extends Dance {
   async do(danceMaster: DanceMasterInstance): Promise<void> {
     const steps = this.steps(this)
     for (const step of steps) {
-      await step.do(danceMaster)
-      danceMaster.normalizeDancerRotations()
+      const figureName = Object.keys(this.figures).find((name) => this.figures[name] === step)
+      await step.do(danceMaster, figureName ? `${this.name} / ${figureName}` : this.name)
     }
   }
 }
@@ -54,6 +54,6 @@ export class CeiliDance extends Dance {
   }
 
   async do(danceMaster: DanceMasterInstance): Promise<void> {
-    await this.moveSet!.do(danceMaster)
+    await this.moveSet!.do(danceMaster, this.name)
   }
 }

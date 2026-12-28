@@ -409,6 +409,42 @@ body {
     bottom: 50px;
 }
 
+/* Choreography warnings */
+#dance-warnings {
+    position: fixed;
+    right: 10px;
+    bottom: 10px;
+    width: 340px;
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+    padding: 8px 12px;
+    background: rgba(255, 248, 225, 0.95);
+    border: 1px solid #e09b00;
+    border-radius: 6px;
+    font-family: sans-serif;
+    font-size: 12px;
+    z-index: 999;
+}
+
+#dance-warnings ul {
+    max-height: 25vh;
+    overflow-y: auto;
+    margin: 6px 0 0;
+    padding-left: 16px;
+}
+
+#dance-warnings button {
+    float: right;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.arrow.dance-warning {
+    outline: 5px solid red;
+    outline-offset: 2px;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     #controls {

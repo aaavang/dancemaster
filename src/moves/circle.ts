@@ -1,16 +1,45 @@
 import anime from 'animejs'
 import {
   BEATS,
-  DancerLayouts,
   Directions,
   Formations,
-  calculateRotation,
+  Role,
   getInnerCirclePosition,
   headerManager,
+  isActive,
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { DanceMasterInstance, Direction } from '../types'
+import { makeTurnTimeline, shortestTurn } from './turn'
+import type { TurnBy } from './turn'
+import type { Dancer, DanceMasterInstance, Direction, Position, RoleName } from '../types'
+
+/**
+ * Circling turns a dancer by as much as they travel around the set. Dancers facing out keep facing out;
+ * everyone else finishes facing the center.
+ */
+const turnWhileCircling = (
+  danceMaster: DanceMasterInstance,
+  dancer: Dancer,
+  nextPositionName: Position,
+  beats: number,
+): TurnBy => {
+  const { formation } = danceMaster.state
+  const centerHeading = positionManager.get(formation, dancer.currentNamedPosition).rotation
+  const nextCenterHeading = positionManager.get(formation, nextPositionName).rotation
+
+  const travel = shortestTurn(centerHeading, nextCenterHeading)
+  const straighten = shortestTurn(dancer.arrowAngle, centerHeading)
+  const isFacingOut = straighten.degrees > 91
+  const correction = isFacingOut ? shortestTurn(dancer.arrowAngle, centerHeading + 180) : straighten
+
+  if (correction.turn === travel.turn) {
+    return { turn: travel.turn, degrees: travel.degrees + correction.degrees, beats }
+  }
+  return travel.degrees >= correction.degrees
+    ? { turn: travel.turn, degrees: travel.degrees - correction.degrees, beats }
+    : { turn: correction.turn, degrees: correction.degrees - travel.degrees, beats }
+}
 
 const quarterCircle = async (
   danceMaster: DanceMasterInstance,
@@ -59,23 +88,9 @@ const quarterCircle = async (
 
         timelines.push(timeline)
 
-        const arrowTimeline = anime.timeline({
-          duration: 4 * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-
-        const newRotation = calculateRotation(state, dancer, nextPositionName, direction)
-
-        arrowTimeline.add({
-          targets: dancer.arrowId,
-          rotate: newRotation,
-          complete: () => {
-            dancer.currentPose.rotation = newRotation
-          },
-        })
-
-        timelines.push(arrowTimeline)
+        timelines.push(
+          makeTurnTimeline(dancer, turnWhileCircling(danceMaster, dancer, nextPositionName, 4)),
+        )
       }
       break
     default:
@@ -100,24 +115,18 @@ const circleHalfway = async (
 export const innerQuarterCircle = async (
   danceMaster: DanceMasterInstance,
   direction: Direction,
-  leadsActive: boolean,
+  whosActive: RoleName,
   endInRegularPosition: boolean,
   numBeats = 4,
 ): Promise<unknown[]> => {
-  headerManager.update(`Inner Quarter Circle ${direction} - ${leadsActive ? 'Leads' : 'Follows'}`)
+  headerManager.update(`Inner Quarter Circle ${direction} - ${whosActive === Role.LEAD ? 'Leads' : 'Follows'}`)
   const state = danceMaster.state
   const timelines: anime.AnimeTimelineInstance[] = []
 
   switch (state.formation) {
     case Formations.EIGHT_HAND_SQUARE:
       for (const dancer of Object.values(state.dancers)) {
-        const positionIndex = DancerLayouts[state.formation].indexOf(dancer.currentNamedPosition)
-
-        if (leadsActive && positionIndex % 2 === 1) {
-          continue
-        } else if (!leadsActive && positionIndex % 2 === 0) {
-          continue
-        }
+        if (!isActive(dancer, whosActive)) continue
 
         const timeline = anime.timeline({
           targets: dancer.targetId,
@@ -153,23 +162,9 @@ export const innerQuarterCircle = async (
 
         timelines.push(timeline)
 
-        const arrowTimeline = anime.timeline({
-          duration: numBeats * BEATS,
-          easing: 'linear',
-          autoplay: false,
-        })
-
-        const newRotation = calculateRotation(state, dancer, nextPositionName, modifiedDirection)
-
-        arrowTimeline.add({
-          targets: dancer.arrowId,
-          rotate: newRotation,
-          complete: () => {
-            dancer.currentPose.rotation = newRotation
-          },
-        })
-
-        timelines.push(arrowTimeline)
+        timelines.push(
+          makeTurnTimeline(dancer, turnWhileCircling(danceMaster, dancer, nextPositionName, numBeats)),
+        )
       }
       break
     default:
@@ -193,28 +188,28 @@ export const circleRightHalfway = (danceMaster: DanceMasterInstance): Promise<vo
 export const followsFastInnerCircleLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
   [1, 2, 3, 4].reduce<Promise<unknown[]>>(
     (promise, val) =>
-      promise.then(() => innerQuarterCircle(danceMaster, Directions.LEFT, false, val === 4, 2)),
+      promise.then(() => innerQuarterCircle(danceMaster, Directions.LEFT, Role.FOLLOW, val === 4, 2)),
     Promise.resolve([]),
   )
 export const leadsFastInnerCircleLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
   [1, 2, 3, 4].reduce<Promise<unknown[]>>(
     (promise, val) =>
-      promise.then(() => innerQuarterCircle(danceMaster, Directions.LEFT, true, val === 4, 2)),
+      promise.then(() => innerQuarterCircle(danceMaster, Directions.LEFT, Role.LEAD, val === 4, 2)),
     Promise.resolve([]),
   )
 export const leadsInnerQuarterCircleRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.RIGHT, true, false)
+  innerQuarterCircle(danceMaster, Directions.RIGHT, Role.LEAD, false)
 export const leadsInnerQuarterCircleLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.LEFT, true, false)
+  innerQuarterCircle(danceMaster, Directions.LEFT, Role.LEAD, false)
 export const followsInnerQuarterCircleRight = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.RIGHT, false, false)
+  innerQuarterCircle(danceMaster, Directions.RIGHT, Role.FOLLOW, false)
 export const followsInnerQuarterCircleLeft = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.LEFT, false, false)
+  innerQuarterCircle(danceMaster, Directions.LEFT, Role.FOLLOW, false)
 export const leadsInnerQuarterCircleRightEndHome = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.RIGHT, true, true)
+  innerQuarterCircle(danceMaster, Directions.RIGHT, Role.LEAD, true)
 export const leadsInnerQuarterCircleLeftEndHome = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.LEFT, true, true)
+  innerQuarterCircle(danceMaster, Directions.LEFT, Role.LEAD, true)
 export const followsInnerQuarterCircleRightEndHome = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.RIGHT, false, true)
+  innerQuarterCircle(danceMaster, Directions.RIGHT, Role.FOLLOW, true)
 export const followsInnerQuarterCircleLeftEndHome = (danceMaster: DanceMasterInstance): Promise<unknown[]> =>
-  innerQuarterCircle(danceMaster, Directions.LEFT, false, true)
+  innerQuarterCircle(danceMaster, Directions.LEFT, Role.FOLLOW, true)

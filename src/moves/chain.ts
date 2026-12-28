@@ -4,10 +4,13 @@ import {
   DancerLayouts,
   Directions,
   EndFacing,
+  Turns,
   headerManager,
   makeTickerTimeline,
   positionManager,
 } from './utils'
+import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
+import type { TurnSpec } from './turn'
 import type { DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
 
 function computeArcIntermediatePoint(
@@ -110,77 +113,20 @@ const chain = async (
     }
     timelines.push(moveTl)
 
-    // Build one continuous rotation timeline
-    const arrowTl = anime.timeline({
-      duration: beatsPerStep * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
-    let runningRot = dancer.currentPose.rotation
-    for (let step = 0; step < numSteps; step++) {
-      const nextPosName = stepPositions[step]
-      const nextPos = positionManager.get(state.formation, nextPosName)
+    // Look at the next person in the chain after every step, then settle on the end facing
+    const turns: TurnSpec[] = stepPositions.map((position, step) => {
       const isLastStep = step === numSteps - 1
-
-      let targetAngle: number
-      if (!isLastStep) {
-        // Face the next person in chain direction
-        const lookAtPos = positionManager.get(state.formation, stepPositions[step + 1])
-        const dx = lookAtPos.x - nextPos.x
-        const dy = lookAtPos.y - nextPos.y
-        targetAngle = ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-      } else {
-        // Last step: face based on endFacing
-        switch (endFacing) {
-          case EndFacing.CENTER:
-            targetAngle = nextPos.rotation
-            break
-          case EndFacing.CORNER: {
-            const cornerPosName = danceMaster.getPositionNameFromRelationship(nextPosName, 'CORNER')
-            const cornerPos = positionManager.get(state.formation, cornerPosName)
-            const dx = cornerPos.x - nextPos.x
-            const dy = cornerPos.y - nextPos.y
-            targetAngle = ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-            break
-          }
-          case EndFacing.NO_CHANGE:
-            targetAngle = ((runningRot % 360) + 360) % 360
-            break
-          case EndFacing.PARTNER:
-          default: {
-            const partnerPosName = danceMaster.getNextPosition(advanceDirection, nextPosName)
-            const partnerPos = positionManager.get(state.formation, partnerPosName)
-            const dx = partnerPos.x - nextPos.x
-            const dy = partnerPos.y - nextPos.y
-            targetAngle = ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-            break
-          }
-        }
-      }
-
-      let currentNorm = ((runningRot % 360) + 360) % 360
-      let diff = targetAngle - currentNorm
-      if (diff > 180) diff -= 360
-      if (diff < -180) diff += 360
-      runningRot += diff
-
-      const capturedRot = runningRot
-      arrowTl.add({
-        targets: dancer.arrowId,
-        rotate: capturedRot,
-        complete: isLastStep
-          ? () => {
-              const normalized = ((capturedRot % 360) + 360) % 360
-              dancer.currentPose.rotation = normalized
-              // Sync DOM so next move's anime.js starts from normalized value
-              const el = document.querySelector(dancer.arrowId) as HTMLElement
-              if (el) el.style.transform = `rotate(${normalized}deg)`
-            }
-          : () => { dancer.currentPose.rotation = capturedRot },
-      })
-    }
-    timelines.push(arrowTl)
+      const heading = isLastStep
+        ? headingForEndFacing(danceMaster, endFacing, position)
+        : headingBetween(
+            positionManager.get(state.formation, position),
+            positionManager.get(state.formation, stepPositions[step + 1]),
+          )
+      return heading === null
+        ? { turn: Turns.RIGHT, degrees: 0, beats: beatsPerStep }
+        : { to: heading, turn: Turns.SHORTEST, beats: beatsPerStep }
+    })
+    timelines.push(makeTurnTimeline(dancer, turns))
   }
 
   const totalBeats = numSteps * beatsPerStep

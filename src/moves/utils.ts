@@ -2,12 +2,13 @@ import anime from 'animejs'
 import { headerManager } from '../header'
 import {
   BEATS,
-  Directions,
   FormationGroups,
   Formations,
+  Group,
   Positions,
+  Role,
 } from '../enums'
-import type { Dancer, DanceMasterState, Direction, Point, Position, Pose } from '../types'
+import type { Dancer, Point, Position, Pose, RoleName } from '../types'
 
 export const HEADER_OFFSET = 100
 export const INNER_CIRCLE_OFFSET = 100
@@ -205,140 +206,18 @@ export function makeTickerTimeline(numOfBeats: number): anime.AnimeTimelineInsta
   return tickerTimeline
 }
 
-export function calculateAngleAndRotation(
-  state: DanceMasterState,
-  startingRotation: number,
-  startingPosition: Position,
-  targetPosition: Position,
-  direction: Direction,
-  dancer: Dancer,
-): { angle: number; rotation: number } {
-  let targetAngle = calculateRotationToFacePosition(state, startingPosition, targetPosition, direction, dancer)
-  let dancerAngle = startingRotation
-
-  if (targetAngle === 360 && dancerAngle < 0 && dancerAngle > -180 && direction === Directions.RIGHT) {
-    targetAngle = 0
+/** Whether a dancer takes part in a move for leads, follows or everyone. A lead is a lead wherever they stand. */
+export function isActive(dancer: Dancer, whosActive: RoleName): boolean {
+  switch (whosActive) {
+    case Role.ALL:
+      return true
+    case Role.LEAD:
+      return dancer.role.endsWith('-lead')
+    case Role.FOLLOW:
+      return dancer.role.endsWith('-follow')
+    default:
+      throw new Error(`invalid role ${whosActive}`)
   }
-  if (targetAngle === 360 && dancerAngle < 180 && dancerAngle > -360 && direction === Directions.LEFT) {
-    targetAngle = -360
-  }
-
-  if (targetAngle < dancerAngle && direction === Directions.RIGHT) {
-    targetAngle += 360
-  }
-  if (dancerAngle < targetAngle && direction === Directions.LEFT) {
-    dancerAngle += 360
-  }
-
-  let difference = targetAngle - dancerAngle
-  if (difference < 0 && direction === Directions.RIGHT) {
-    difference += 360
-  }
-
-  return {
-    angle: targetAngle,
-    rotation: startingRotation + difference,
-  }
-}
-
-export function calculateRotation(
-  state: DanceMasterState,
-  dancer: Dancer,
-  nextPositionName: Position,
-  direction: Direction,
-): number {
-  const currentRotation = dancer.currentPose.rotation
-  const nextRotation = positionManager.get(state.formation, nextPositionName).rotation
-  let difference = Math.abs(nextRotation - currentRotation) % 360
-  if (difference > 180) {
-    difference = 360 - difference
-  }
-  return direction === Directions.RIGHT ? currentRotation - difference : currentRotation + difference
-}
-
-function calculateRotationToFacePosition(
-  state: DanceMasterState,
-  startingPositionName: Position,
-  targetPositionName: Position,
-  direction: Direction,
-  dancer: Dancer,
-): number {
-  const dancerTransform = dancer.getTranslation()
-  const startingPosition =
-    startingPositionName === Positions.OUT_OF_POSITION
-      ? {
-          x: dancerTransform.x + positionManager.get(state.formation, dancer.role).x,
-          y: dancerTransform.y + positionManager.get(state.formation, dancer.role).y,
-        }
-      : positionManager.get(state.formation, startingPositionName)
-  const targetPosition = positionManager.get(state.formation, targetPositionName)
-
-  return calculateRotationFromPositions(startingPosition, targetPosition, direction)
-}
-
-function calculateRotationFromPositions(
-  startingPosition: Point,
-  targetPosition: Point,
-  direction: Direction,
-): number {
-  let angle =
-    ((Math.atan2(targetPosition.y - startingPosition.y, targetPosition.x - startingPosition.x) * 180) / Math.PI) + 270
-  angle = angle % 360
-  if (angle === 0 && direction === Directions.RIGHT) {
-    angle = 360
-  }
-
-  return angle
-}
-
-function findShortestRotation(
-  rotationRight: { rotation: number },
-  dancer: Dancer,
-  rotationLeft: { rotation: number },
-  overrideTurnDirection?: Direction,
-): number {
-  const differenceRight = Math.abs(rotationRight.rotation - dancer.currentPose.rotation) % 360
-  const differenceLeft = Math.abs(rotationLeft.rotation - dancer.currentPose.rotation) % 360
-
-  let rotation: number
-  if (differenceLeft < differenceRight) {
-    rotation = rotationLeft.rotation
-  } else {
-    rotation = rotationRight.rotation
-  }
-
-  if (overrideTurnDirection === Directions.RIGHT) {
-    rotation = rotationRight.rotation
-  } else if (overrideTurnDirection === Directions.LEFT) {
-    rotation = rotationLeft.rotation
-  }
-  return rotation
-}
-
-export function calculateShortestTurnRotation(
-  dancer: Dancer,
-  targetPositionName: Position,
-  state: DanceMasterState,
-  overrideTurnDirection?: Direction,
-): number {
-  const rotationRight = calculateAngleAndRotation(
-    state,
-    dancer.currentPose.rotation,
-    dancer.currentNamedPosition,
-    targetPositionName,
-    Directions.RIGHT,
-    dancer,
-  )
-  const rotationLeft = calculateAngleAndRotation(
-    state,
-    dancer.currentPose.rotation,
-    dancer.currentNamedPosition,
-    targetPositionName,
-    Directions.LEFT,
-    dancer,
-  )
-
-  return findShortestRotation(rotationRight, dancer, rotationLeft, overrideTurnDirection)
 }
 
 export const getInnerCirclePosition = (formation: string, position: Position): Point => {
@@ -346,13 +225,13 @@ export const getInnerCirclePosition = (formation: string, position: Position): P
   const group = FormationGroups[formation][position]
   const offset = INNER_CIRCLE_OFFSET * positionManager.scaleFactor
   switch (group) {
-    case 'TOP':
+    case Group.TOP:
       return { x: normalPosition.x, y: normalPosition.y + offset }
-    case 'BOTTOM':
+    case Group.BOTTOM:
       return { x: normalPosition.x, y: normalPosition.y - offset }
-    case '1st SIDE':
+    case Group.FIRST_SIDE:
       return { x: normalPosition.x - offset, y: normalPosition.y }
-    case '2nd SIDE':
+    case Group.SECOND_SIDE:
       return { x: normalPosition.x + offset, y: normalPosition.y }
     default:
       return { x: normalPosition.x, y: normalPosition.y }
@@ -361,4 +240,16 @@ export const getInnerCirclePosition = (formation: string, position: Position): P
 
 // Re-export for use by move submodules
 export { headerManager } from '../header'
-export { BEATS, DancerLayouts, Directions, EndFacing, FormationGroups, Formations, Positions, Relationships } from '../enums'
+export {
+  BEATS,
+  DancerLayouts,
+  Directions,
+  EndFacing,
+  FormationGroups,
+  Formations,
+  Group,
+  Positions,
+  Relationships,
+  Role,
+  Turns,
+} from '../enums'

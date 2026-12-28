@@ -137,13 +137,16 @@ export class Dancer {
     this.currentPose = { x: 0, y: 0, rotation: this.currentPose.rotation }
   }
 
+  /** The angle the arrow is currently drawn at, which may be outside 0-360 */
+  get arrowAngle(): number {
+    const match = this.arrowElem.style.transform.match(/rotate\(([^)]+)deg\)/)
+    return match ? parseFloat(match[1]) : 0
+  }
+
   normalizeRotation(): void {
-    const match = this.arrowElem.style.transform.match(/rotate\((.+)deg\)/)
-    let rotation = parseInt(match![1])
-    rotation = rotation % 360
-    if (rotation < 0) {
-      rotation += 360
-    }
+    // Drop floating point noise, so 89.99999999 doesn't slowly become 89
+    const rounded = Math.round(this.arrowAngle * 1000) / 1000
+    const rotation = ((rounded % 360) + 360) % 360
     this.arrowElem.style.transform = `rotate(${rotation}deg)`
     this.currentPose.rotation = rotation
   }

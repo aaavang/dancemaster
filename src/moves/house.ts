@@ -5,16 +5,19 @@ import {
   Directions,
   EndFacing,
   FormationGroups,
-  calculateAngleAndRotation,
+  Group,
+  Relationships,
+  Turns,
   headerManager,
   makeTickerTimeline,
   positionManager,
 } from './utils'
-import type { Dancer, DanceMasterInstance, Direction, EndFacingType, Position } from '../types'
+import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
+import type { Dancer, DanceMasterInstance, EndFacingType, LeftOrRight, Position } from '../types'
 
 export const quarterHouse = async (
   danceMaster: DanceMasterInstance,
-  direction: Direction,
+  direction: LeftOrRight,
   endFacing: EndFacingType = EndFacing.NO_CHANGE,
 ): Promise<unknown[]> => {
   headerManager.update(`Quarter House ${direction}`)
@@ -46,25 +49,10 @@ export const quarterHouse = async (
       autoplay: false,
     })
 
-    const leadArrowTimeline = anime.timeline({
-      targets: lead.arrowId,
-      duration: 2 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
-    const followArrowTimeline = anime.timeline({
-      targets: follow.arrowId,
-      duration: 2 * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-
     let leadsMoving = direction === Directions.RIGHT
     for (let i = 0; i < 2; ++i) {
       const movingDancer = leadsMoving ? lead : follow
       const partner = leadsMoving ? follow : lead
-      const movingTimeline = leadsMoving ? leadArrowTimeline : followArrowTimeline
 
       const currentPosition = positionManager.get(state.formation, movingDancer.currentNamedPosition)
       const nextPositionName = danceMaster.getNextPositionNameOfSameRole(direction, movingDancer.currentNamedPosition)
@@ -104,77 +92,28 @@ export const quarterHouse = async (
         }
       }
 
-      const intermediateAngleAndRotation = calculateAngleAndRotation(
-        state,
-        movingDancer.currentPose.rotation,
-        intermediateStartPosition,
-        intermediateTargetPosition,
-        direction,
-        movingDancer,
+      // Keep looking at your partner while the couple turns
+      const endHeading = headingForEndFacing(danceMaster, endFacing, nextPositionName)
+      const partnerNextPosition = positionManager.get(state.formation, partnerNextPositionName)
+      timelines.push(
+        makeTurnTimeline(movingDancer, [
+          {
+            to: headingBetween(
+              positionManager.get(state.formation, intermediateStartPosition),
+              positionManager.get(state.formation, intermediateTargetPosition),
+            ),
+            turn: direction,
+            beats: 2,
+          },
+          endHeading === null
+            ? { to: headingBetween(nextPosition, partnerNextPosition), turn: direction, beats: 2 }
+            : { to: endHeading, turn: Turns.SHORTEST, beats: 2 },
+        ]),
       )
-
-      movingTimeline.add({
-        targets: movingDancer.arrowId,
-        rotate: intermediateAngleAndRotation.rotation,
-        complete: () => {
-          movingDancer.currentPose.rotation = intermediateAngleAndRotation.rotation
-        },
-      })
-
-      let finalRotation: number
-      if (endFacing !== EndFacing.NO_CHANGE) {
-        let targetAngle: number
-        const nextPos = positionManager.get(state.formation, nextPositionName)
-        switch (endFacing) {
-          case EndFacing.CENTER:
-            targetAngle = nextPos.rotation
-            break
-          case EndFacing.CORNER: {
-            const cornerPosName = danceMaster.getPositionNameFromRelationship(nextPositionName, 'CORNER')
-            const cornerPos = positionManager.get(state.formation, cornerPosName)
-            const dx = cornerPos.x - nextPos.x
-            const dy = cornerPos.y - nextPos.y
-            targetAngle = ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-            break
-          }
-          case EndFacing.PARTNER:
-          default: {
-            const partnerNextPos = positionManager.get(state.formation, partnerNextPositionName)
-            const dx = partnerNextPos.x - nextPos.x
-            const dy = partnerNextPos.y - nextPos.y
-            targetAngle = ((Math.atan2(dy, dx) * 180) / Math.PI + 270) % 360
-            break
-          }
-        }
-        let currentNorm = ((intermediateAngleAndRotation.rotation % 360) + 360) % 360
-        let diff = targetAngle - currentNorm
-        if (diff > 180) diff -= 360
-        if (diff < -180) diff += 360
-        finalRotation = intermediateAngleAndRotation.rotation + diff
-      } else {
-        const finalAngleAndRotation = calculateAngleAndRotation(
-          state,
-          intermediateAngleAndRotation.rotation,
-          nextPositionName,
-          partnerNextPositionName,
-          direction,
-          movingDancer,
-        )
-        finalRotation = finalAngleAndRotation.rotation
-      }
-
-      movingTimeline.add({
-        rotate: finalRotation,
-        complete: () => {
-          movingDancer.currentPose.rotation = finalRotation
-        },
-      })
 
       leadsMoving = !leadsMoving
     }
     timelines.push(timeline)
-    timelines.push(leadArrowTimeline)
-    timelines.push(followArrowTimeline)
   }
 
   const tickerTimeline = makeTickerTimeline(4)
@@ -194,7 +133,6 @@ export const aroundTheHouse = async (danceMaster: DanceMasterInstance): Promise<
   headerManager.freeze()
   for (let i = 0; i < 4; i++) {
     await quarterHouse(danceMaster, Directions.RIGHT)
-    danceMaster.normalizeDancerRotations()
   }
   headerManager.unfreeze()
 }
@@ -205,7 +143,6 @@ export const seeSaw = async (danceMaster: DanceMasterInstance): Promise<void> =>
   for (let i = 0; i < 4; i++) {
     const isLast = i === 3
     await quarterHouse(danceMaster, Directions.LEFT, isLast ? EndFacing.CENTER : EndFacing.NO_CHANGE)
-    danceMaster.normalizeDancerRotations()
   }
   headerManager.unfreeze()
 }
@@ -226,10 +163,10 @@ const ANGLE_PER_STEP = (2 * Math.PI) / STEPS_PER_CIRCLE
 
 // Fixed angles so opposite couples are always 180° apart (rotating cross)
 const GROUP_ANGLES: Record<string, number> = {
-  'TOP': -Math.PI / 2,
-  '1st SIDE': 0,
-  'BOTTOM': Math.PI / 2,
-  '2nd SIDE': Math.PI,
+  [Group.TOP]: -Math.PI / 2,
+  [Group.FIRST_SIDE]: 0,
+  [Group.BOTTOM]: Math.PI / 2,
+  [Group.SECOND_SIDE]: Math.PI,
 }
 
 interface CoupleCircleResult {
@@ -299,22 +236,6 @@ function computeCoupleCircleParams(
   }
 }
 
-export function shortestRotation(fromRotation: number, targetDegrees: number, direction?: Direction): number {
-  let currentRot = ((fromRotation % 360) + 360) % 360
-  let diff = targetDegrees - currentRot
-  if (direction === Directions.RIGHT) {
-    if (diff <= 0) diff += 360
-    if (diff > 270) diff -= 360 // fall back to shortest
-  } else if (direction === Directions.LEFT) {
-    if (diff >= 0) diff -= 360
-    if (diff < -270) diff += 360 // fall back to shortest
-  } else {
-    if (diff > 180) diff -= 360
-    if (diff < -180) diff += 360
-  }
-  return fromRotation + diff
-}
-
 // direction: -1 = CCW (screen: angle decreases), 1 = CW (screen: angle increases)
 function facingDegreesForTravel(angle: number, direction: -1 | 1): number {
   // CCW travel direction = angle - PI/2, CW = angle + PI/2
@@ -369,23 +290,15 @@ async function leadAroundCircularStep(
       moveTimeline.add({
         translateX: tx,
         translateY: ty,
+        complete: snapHome
+          ? () => {
+              dancer.currentNamedPosition = dancer.role
+            }
+          : undefined,
       })
       timelines.push(moveTimeline)
 
-      const newRotation = shortestRotation(dancer.currentPose.rotation,facingDeg)
-      const arrowTimeline = anime.timeline({
-        duration: beatsPerStep * BEATS,
-        easing: 'linear',
-        autoplay: false,
-      })
-      arrowTimeline.add({
-        targets: dancer.arrowId,
-        rotate: newRotation,
-        complete: () => {
-          dancer.currentPose.rotation = newRotation
-        },
-      })
-      timelines.push(arrowTimeline)
+      timelines.push(makeTurnTimeline(dancer, { to: facingDeg, turn: Turns.SHORTEST, beats: beatsPerStep }))
     }
   }
 
@@ -417,20 +330,7 @@ export const leadAround = async (danceMaster: DanceMasterInstance): Promise<void
   const turnTimelines: anime.AnimeTimelineInstance[] = []
   for (const couple of couples) {
     for (const dancer of [couple.lead, couple.follow]) {
-      const newRotation = dancer.currentPose.rotation + 180
-      const arrowTimeline = anime.timeline({
-        duration: turnBeats * BEATS,
-        easing: 'linear',
-        autoplay: false,
-      })
-      arrowTimeline.add({
-        targets: dancer.arrowId,
-        rotate: newRotation,
-        complete: () => {
-          dancer.currentPose.rotation = newRotation
-        },
-      })
-      turnTimelines.push(arrowTimeline)
+      turnTimelines.push(makeTurnTimeline(dancer, { turn: Turns.RIGHT, degrees: 180, beats: turnBeats }))
     }
   }
   const turnTickerTimeline = makeTickerTimeline(turnBeats)
@@ -462,24 +362,13 @@ export const leadAround = async (danceMaster: DanceMasterInstance): Promise<void
       moveTimeline.add({
         translateX: 0,
         translateY: 0,
+        complete: () => {
+          dancer.currentNamedPosition = dancer.role
+        },
       })
       homeTimelines.push(moveTimeline)
 
-      const facingDeg = homePos.rotation
-      const newRotation = shortestRotation(dancer.currentPose.rotation,facingDeg)
-      const arrowTimeline = anime.timeline({
-        duration: homeBeats * BEATS,
-        easing: 'linear',
-        autoplay: false,
-      })
-      arrowTimeline.add({
-        targets: dancer.arrowId,
-        rotate: newRotation,
-        complete: () => {
-          dancer.currentPose.rotation = newRotation
-        },
-      })
-      homeTimelines.push(arrowTimeline)
+      homeTimelines.push(makeTurnTimeline(dancer, { to: homePos.rotation, turn: Turns.SHORTEST, beats: homeBeats }))
     }
   }
   const homeTickerTimeline = makeTickerTimeline(homeBeats)
@@ -497,7 +386,6 @@ export const aroundTheHouseToProgress = async (danceMaster: DanceMasterInstance)
   // Phase 1: 3/4 of a regular around the house
   for (let i = 0; i < 3; i++) {
     await quarterHouse(danceMaster, Directions.RIGHT)
-    danceMaster.normalizeDancerRotations()
   }
 
   // Phase 2: Each dancer moves to their partner's position, facing away from center
@@ -508,7 +396,7 @@ export const aroundTheHouseToProgress = async (danceMaster: DanceMasterInstance)
   for (const dancer of Object.values(state.dancers)) {
     const targetPositionName = danceMaster.getPositionNameFromRelationship(
       dancer.role,
-      'OPPOSITE',
+      Relationships.OPPOSITE,
     )
     const targetPos = positionManager.get(state.formation, targetPositionName)
     const homePos = positionManager.get(state.formation, dancer.role)
@@ -528,23 +416,14 @@ export const aroundTheHouseToProgress = async (danceMaster: DanceMasterInstance)
     })
     timelines.push(moveTimeline)
 
-    // Face away from center
-    const awayRotation = (targetPos.rotation + 180) % 360
-    const newRotation = shortestRotation(dancer.currentPose.rotation, awayRotation, Directions.RIGHT)
-
-    const arrowTimeline = anime.timeline({
-      duration: numBeats * BEATS,
-      easing: 'linear',
-      autoplay: false,
-    })
-    arrowTimeline.add({
-      targets: dancer.arrowId,
-      rotate: newRotation,
-      complete: () => {
-        dancer.currentPose.rotation = newRotation
-      },
-    })
-    timelines.push(arrowTimeline)
+    timelines.push(
+      makeTurnTimeline(dancer, {
+        to: headingForEndFacing(danceMaster, EndFacing.AWAY_FROM_CENTER, targetPositionName)!,
+        turn: Turns.RIGHT,
+        maxDegrees: 270,
+        beats: numBeats,
+      }),
+    )
   }
 
   const tickerTimeline = makeTickerTimeline(numBeats)

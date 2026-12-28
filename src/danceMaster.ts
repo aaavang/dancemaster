@@ -1,4 +1,5 @@
-import { goHome, mingle, positionManager } from './moves'
+import { danceMonitor } from './danceMonitor'
+import { getMoveTraits, goHome, mingle, positionManager } from './moves'
 import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
 import { Dancer, POOL_COLORS } from './dancer'
 import type { HeaderManager } from './header'
@@ -197,7 +198,7 @@ export class DanceMaster implements DanceMasterInstance {
       await goHome(this)
     }
     try {
-      await move(this)
+      await this.performMove(move)
     } catch (e) {
       console.error(e)
       this.headerManager.update((e as Error).message)
@@ -205,13 +206,30 @@ export class DanceMaster implements DanceMasterInstance {
         this.headerManager.clear()
       }, 2000)
     }
-    this.normalizeDancerRotations()
+  }
+
+  /** Dance one move. Both the move buttons and full dances go through here, so they behave the same. */
+  async performMove(move: MoveFunction, label?: string): Promise<void> {
+    const getSpot = (position: Position) => positionManager.get(this.state.formation, position)
+    const moveName = move.name || 'unnamed move'
+    const session = danceMonitor.beginMove(
+      label ? `${label} ${moveName}` : moveName,
+      Object.values(this.state.dancers),
+      getMoveTraits(move),
+      getSpot,
+    )
+    try {
+      await move(this)
+      danceMonitor.endMove(session, getSpot)
+    } finally {
+      danceMonitor.abandonMove(session)
+      this.normalizeDancerRotations()
+    }
   }
 
   async run(): Promise<void> {
     for (const move of this.moveSet) {
-      await move(this)
-      this.normalizeDancerRotations()
+      await this.performMove(move)
     }
     this.headerManager.update('Done')
   }

@@ -1,14 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
-  calculateRotation,
   getInnerCirclePosition,
   positionManager,
-  PositionManager,
   INNER_CIRCLE_OFFSET,
 } from '../../src/moves/utils'
 import { Formations, Positions, Directions } from '../../src/enums'
 import { Dancer } from '../../src/dancer'
-import type { DanceMasterState } from '../../src/types'
 
 function mockArrow(degrees: number): HTMLDivElement {
   const el = document.createElement('div')
@@ -57,6 +54,12 @@ describe('Dancer.normalizeRotation', () => {
     expect(dancer.currentPose.rotation).toBe(90)
   })
 
+  it('keeps a heading that is only off by a rounding error', () => {
+    const dancer = mockDancer({ arrowElem: mockArrow(134.99999999999997) })
+    dancer.normalizeRotation()
+    expect(dancer.currentPose.rotation).toBe(135)
+  })
+
   it('returns 0 for rotate(0deg)', () => {
     const dancer = mockDancer({ arrowElem: mockArrow(0) })
     dancer.normalizeRotation()
@@ -83,50 +86,6 @@ describe('Dancer.getFacingDirection', () => {
   it('rotation 270 → RIGHT', () => {
     const dancer = mockDancer({ arrowElem: mockArrow(270) })
     expect(dancer.getFacingDirection()).toBe(Directions.RIGHT)
-  })
-})
-
-describe('calculateRotation', () => {
-  let pm: PositionManager
-  let state: DanceMasterState
-
-  beforeEach(() => {
-    pm = new PositionManager()
-    pm.recalculate(1000, 800)
-    state = {
-      formation: Formations.EIGHT_HAND_SQUARE,
-      dancers: {},
-    }
-  })
-
-  it('dancer at rotation 0, moving to position with rotation 90, direction RIGHT → returns -90', () => {
-    const dancer = mockDancer({
-      currentPose: { x: 0, y: 0, rotation: 0 },
-    })
-    // FIRST_SIDE_LEAD has rotation 90
-    const result = calculateRotation(state, dancer, Positions.FIRST_SIDE_LEAD, Directions.RIGHT)
-    expect(result).toBe(-90)
-  })
-
-  it('dancer at rotation 0, moving to position with rotation 90, direction LEFT → returns 90', () => {
-    const dancer = mockDancer({
-      currentPose: { x: 0, y: 0, rotation: 0 },
-    })
-    const result = calculateRotation(state, dancer, Positions.FIRST_SIDE_LEAD, Directions.LEFT)
-    expect(result).toBe(90)
-  })
-
-  it('difference > 180 wraps correctly', () => {
-    // Dancer at rotation 0, target rotation 270 → difference is 270, wraps to 90
-    const dancer = mockDancer({
-      currentPose: { x: 0, y: 0, rotation: 0 },
-    })
-    // SECOND_SIDE_LEAD has rotation 270
-    const resultRight = calculateRotation(state, dancer, Positions.SECOND_SIDE_LEAD, Directions.RIGHT)
-    expect(resultRight).toBe(-90)
-
-    const resultLeft = calculateRotation(state, dancer, Positions.SECOND_SIDE_LEAD, Directions.LEFT)
-    expect(resultLeft).toBe(90)
   })
 })
 

@@ -1,4 +1,14 @@
-import type { Formations, Positions, Directions, Relationships, Role, EndFacing } from './enums'
+import type {
+  Formations,
+  Positions,
+  Directions,
+  Relationships,
+  Role,
+  EndFacing,
+  Turns,
+  MoveTraits,
+  WarningKinds,
+} from './enums'
 import type { Dancer } from './dancer'
 
 export type Formation = (typeof Formations)[keyof typeof Formations]
@@ -7,6 +17,10 @@ export type Direction = (typeof Directions)[keyof typeof Directions]
 export type Relationship = (typeof Relationships)[keyof typeof Relationships]
 export type RoleName = (typeof Role)[keyof typeof Role]
 export type EndFacingType = (typeof EndFacing)[keyof typeof EndFacing]
+export type Turn = (typeof Turns)[keyof typeof Turns]
+export type LeftOrRight = typeof Turns.LEFT | typeof Turns.RIGHT
+export type MoveTrait = (typeof MoveTraits)[keyof typeof MoveTraits]
+export type WarningKind = (typeof WarningKinds)[keyof typeof WarningKinds]
 export type GroupName = string
 
 export interface Point {
@@ -32,6 +46,7 @@ export interface DanceMasterInstance {
   moveSet: MoveFunction[]
   danceFloor: HTMLDivElement
   runMove(move: MoveFunction): Promise<void>
+  performMove(move: MoveFunction, label?: string): Promise<void>
   run(): Promise<void>
   normalizeDancerRotations(): void
   clear(): void
@@ -41,6 +56,13 @@ export interface DanceMasterInstance {
   getNextPosition(direction: Direction, role: Position): Position
   isLead(role: Position): boolean
   getPositionNameFromRelationship(currentPosition: Position, targetRelationship: Relationship): Position
+}
+
+export interface DanceWarning {
+  kind: WarningKind
+  dancer: Dancer
+  move: string
+  message: string
 }
 
 export type MoveFunction = (danceMaster: DanceMasterInstance) => Promise<unknown>
