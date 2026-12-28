@@ -3,22 +3,24 @@ import { BEATS, MoveTraits, Positions, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { headingBetween, makeTurnTimeline } from '../core/turn'
 import type { TurnSpec } from '../core/turn'
-import type { DanceMasterInstance, LeftOrRight, Position } from '../../types'
+import type { LeftOrRight, Position } from '../../types'
 
-export const threadTheNeedleThroughTops = async (danceMaster: DanceMasterInstance): Promise<void> => {
+export const threadTheNeedleThroughTops = async (): Promise<void> => {
   const sf = positionManager.scaleFactor
-  const topFollow = positionManager.get(danceMaster.state.formation, Positions.FIRST_TOP_FOLLOW)
-  const topLead = positionManager.get(danceMaster.state.formation, Positions.FIRST_TOP_LEAD)
+  const { formation } = getDanceMaster().state
+  const topFollow = positionManager.get(formation, Positions.FIRST_TOP_FOLLOW)
+  const topLead = positionManager.get(formation, Positions.FIRST_TOP_LEAD)
 
   const topGap = {
     x: (topFollow.x + topLead.x) / 2,
     y: topLead.y,
   }
 
-  return threadTheNeedleCore(danceMaster, 'Thread the Needle (Tops)', [
+  return threadTheNeedleCore('Thread the Needle (Tops)', [
     { posName: Positions.FIRST_SIDE_FOLLOW },
     { point: topGap },
     { point: { x: topGap.x, y: topGap.y - 120 * sf } },
@@ -38,17 +40,18 @@ export const threadTheNeedleThroughTops = async (danceMaster: DanceMasterInstanc
   ], Turns.LEFT)
 }
 
-export const threadTheNeedleThroughSides = async (danceMaster: DanceMasterInstance): Promise<void> => {
+export const threadTheNeedleThroughSides = async (): Promise<void> => {
   const sf = positionManager.scaleFactor
-  const sideFollow = positionManager.get(danceMaster.state.formation, Positions.FIRST_SIDE_FOLLOW)
-  const sideLead = positionManager.get(danceMaster.state.formation, Positions.FIRST_SIDE_LEAD)
+  const { formation } = getDanceMaster().state
+  const sideFollow = positionManager.get(formation, Positions.FIRST_SIDE_FOLLOW)
+  const sideLead = positionManager.get(formation, Positions.FIRST_SIDE_LEAD)
 
   const sideGap = {
     x: sideLead.x,
     y: (sideFollow.y + sideLead.y) / 2,
   }
 
-  return threadTheNeedleCore(danceMaster, 'Thread the Needle (Sides)', [
+  return threadTheNeedleCore('Thread the Needle (Sides)', [
     { posName: Positions.FIRST_TOP_LEAD },
     { point: sideGap },
     { point: { x: sideGap.x + 120 * sf, y: sideGap.y } },
@@ -71,7 +74,6 @@ export const threadTheNeedleThroughSides = async (danceMaster: DanceMasterInstan
 type WaypointDef = { posName: Position } | { point: { x: number; y: number } }
 
 const threadTheNeedleCore = async (
-  danceMaster: DanceMasterInstance,
   label: string,
   waypointDefs: WaypointDef[],
   movingPosNames: Position[],
@@ -79,7 +81,7 @@ const threadTheNeedleCore = async (
 ): Promise<void> => {
   headerManager.update(label)
   headerManager.freeze()
-  const state = danceMaster.state
+  const state = getDanceMaster().state
   const numBeats = 16
 
   const waypoints = waypointDefs.map(wp =>

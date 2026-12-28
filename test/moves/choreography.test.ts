@@ -165,7 +165,7 @@ describe('choreography', () => {
   it.each<[string, MoveFunction, Position, number]>([
     ['right shoulders with your partner', M.pullByPartner, FOLLOW, 1],
     ['right shoulders with your corner', M.pullByCorner, Positions.FIRST_SIDE_FOLLOW, 1],
-    ['left shoulders by the left', (dm) => M.pullByPartner(dm, Turns.LEFT), FOLLOW, -1],
+    ['left shoulders by the left', () => M.pullByPartner(Turns.LEFT), FOLLOW, -1],
   ])('pulls by passing %s', async (_, move, other, side) => {
     const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), move, [LEAD, other])
     const heading = M.headingBetween(frames[0].a, frames.at(-1)!.a)

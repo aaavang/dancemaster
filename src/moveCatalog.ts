@@ -125,7 +125,7 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
   ],
   'moves-chain': [
     { name: 'fullChain', func: fullChain },
-    { name: 'fullChainInBeats(30)', func: defineMove('fullChainInBeats(30)', (dm) => fullChainInBeats(dm, 30), MoveTraits.SPINS) },
+    { name: 'fullChainInBeats(30)', func: defineMove('fullChainInBeats(30)', () => fullChainInBeats(30), MoveTraits.SPINS) },
     { name: 'halfChain', func: halfChain },
     { name: 'reverseHalfChain', func: reverseHalfChain },
     { name: 'reverseFullChain', func: reverseFullChain },
@@ -176,6 +176,6 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'threadTheNeedleThroughSides', func: threadTheNeedleThroughSides },
     { name: 'leadsAdvanceWithStomps', func: leadsAdvanceWithStomps },
     { name: 'followsAdvanceWithStomps', func: followsAdvanceWithStomps },
-    { name: 'ringTheBell', func: defineMove('ringTheBell', (dm) => ringTheBell(dm, 4)) },
+    { name: 'ringTheBell', func: defineMove('ringTheBell', () => ringTheBell(4)) },
   ],
 }

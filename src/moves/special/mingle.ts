@@ -3,13 +3,14 @@ import { BEATS, MoveTraits, Positions, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { turnDancer } from '../core/turn'
-import type { DanceMasterInstance } from '../../types'
 
 const BASE_MINGLE_MAX_DISTANCE = 200
 
-export const mingle = async (danceMaster: DanceMasterInstance): Promise<void> => {
+export const mingle = async (): Promise<void> => {
   headerManager.update('Mingling')
+  const danceMaster = getDanceMaster()
   danceMaster.mingling = true
   while (danceMaster.mingling) {
     const mingledMaxDistance = BASE_MINGLE_MAX_DISTANCE * positionManager.scaleFactor

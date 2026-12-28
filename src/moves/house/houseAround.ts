@@ -2,10 +2,11 @@ import { EndFacing, Relationships, Turns } from '../../enums'
 import { face, together, walkTo } from '../core/actions'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { relatedSpot, spotOf } from '../core/spots'
 import { headingBetween, headingForEndFacing, oppositeTurn } from '../core/turn'
 import type { Action } from '../core/actions'
-import type { Dancer, DanceMasterInstance, EndFacingType, LeftOrRight, Position } from '../../types'
+import type { Dancer, EndFacingType, LeftOrRight, Position } from '../../types'
 
 const BEATS_PER_SWING = 2
 // Enough to clear your partner without crowding the middle of the set
@@ -22,17 +23,17 @@ interface HouseOptions {
  * into the next place, then they swap jobs. Going RIGHT, the dancer in the lead's place moves first.
  */
 export const houseSwings = (
-  danceMaster: DanceMasterInstance,
   dancer: Dancer,
   direction: LeftOrRight,
   { eighths, endFacing = EndFacing.NO_CHANGE }: HouseOptions,
 ): Action[] => {
+  const danceMaster = getDanceMaster()
   const place = (spot: Position) => positionManager.get(danceMaster.state.formation, spot)
   const nextPlace = (spot: Position) => danceMaster.getNextPositionNameOfSameRole(direction, spot)
   const beats = BEATS_PER_SWING
 
   let spot = spotOf(dancer)
-  let partnerSpot = relatedSpot(danceMaster, dancer, Relationships.PARTNER)
+  let partnerSpot = relatedSpot(dancer, Relationships.PARTNER)
   let isMyTurn = danceMaster.isLead(spot) === (direction === Turns.RIGHT)
 
   const actions: Action[] = []
@@ -41,7 +42,7 @@ export const houseSwings = (
     else partnerSpot = nextPlace(partnerSpot)
 
     // Keep looking at your partner, apart from any special ending
-    const endHeading = i === eighths ? headingForEndFacing(danceMaster, endFacing, spot) : null
+    const endHeading = i === eighths ? headingForEndFacing(endFacing, spot) : null
     const look = face(endHeading ?? headingBetween(place(spot), place(partnerSpot)), { beats, direction })
 
     actions.push(
@@ -55,8 +56,7 @@ export const houseSwings = (
 }
 
 export const houseAround = (
-  danceMaster: DanceMasterInstance,
   direction: LeftOrRight,
   { title, ...options }: HouseOptions & { title: string },
 ): Promise<void> =>
-  perform(danceMaster, (dancer) => houseSwings(danceMaster, dancer, direction, options), { title })
+  perform((dancer) => houseSwings(dancer, direction, options), { title })

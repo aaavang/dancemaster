@@ -1,12 +1,11 @@
 import { Directions, MoveTraits, Role } from '../../enums'
 import { declareTraits } from '../core/defineMove'
 import { innerCircle } from './innerCircle'
-import type { DanceMasterInstance, RoleName } from '../../types'
+import type { RoleName } from '../../types'
 
 /** All the way around, stepping in on the first quarter and back out on the last */
-const fastInnerCircleLeft = (danceMaster: DanceMasterInstance, whosActive: RoleName): Promise<void> =>
+const fastInnerCircleLeft = (whosActive: RoleName): Promise<void> =>
   innerCircle(
-    danceMaster,
     Directions.LEFT,
     whosActive,
     `Fast Inner Circle LEFT - ${whosActive === Role.LEAD ? 'Leads' : 'Follows'}`,
@@ -17,9 +16,7 @@ const fastInnerCircleLeft = (danceMaster: DanceMasterInstance, whosActive: RoleN
     ],
   )
 
-export const followsFastInnerCircleLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
-  fastInnerCircleLeft(danceMaster, Role.FOLLOW)
-export const leadsFastInnerCircleLeft = (danceMaster: DanceMasterInstance): Promise<void> =>
-  fastInnerCircleLeft(danceMaster, Role.LEAD)
+export const followsFastInnerCircleLeft = (): Promise<void> => fastInnerCircleLeft(Role.FOLLOW)
+export const leadsFastInnerCircleLeft = (): Promise<void> => fastInnerCircleLeft(Role.LEAD)
 
 declareTraits([followsFastInnerCircleLeft, leadsFastInnerCircleLeft], MoveTraits.SPINS)

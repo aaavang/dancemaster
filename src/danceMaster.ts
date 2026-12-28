@@ -182,7 +182,7 @@ export class DanceMaster implements DanceMasterInstance {
     }
 
     // goHome animates everyone to their role position
-    await goHome(this)
+    await goHome()
 
     // Remove inactive dancers from state.dancers so moves don't affect them
     for (const seat of CHAIR_SEATS) {
@@ -195,7 +195,7 @@ export class DanceMaster implements DanceMasterInstance {
       this.mingling = false
       this.headerManager.update('Stop Mingling')
       await this.minglingTimelinesPromise
-      await goHome(this)
+      await goHome()
     }
     try {
       await this.performMove(move)
@@ -219,7 +219,7 @@ export class DanceMaster implements DanceMasterInstance {
       getSpot,
     )
     try {
-      await move(this)
+      await move()
       danceMonitor.endMove(session, getSpot)
     } finally {
       danceMonitor.abandonMove(session)

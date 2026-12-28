@@ -4,11 +4,12 @@ import { headerManager } from '../../header'
 import { planActions } from './actions'
 import { isActive } from './isActive'
 import { positionManager } from './positions'
+import { getDanceMaster } from './registry'
 import { SPOT_TOLERANCE, relatedSpot, spotAt, spotOf } from './spots'
 import { makeTickerTimeline } from './ticker'
 import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
 import type { Action, ActionPlan, Surroundings } from './actions'
-import type { Dancer, DanceMasterInstance, Pivot, Point, Pose, RoleName } from '../../types'
+import type { Dancer, Pivot, Point, Pose, RoleName } from '../../types'
 
 interface PerformOptions {
   title: string
@@ -21,23 +22,23 @@ interface PerformOptions {
   onFinish?: (dancer: Dancer) => void
 }
 
-function currentPose(danceMaster: DanceMasterInstance, dancer: Dancer): Pose {
-  const home = positionManager.get(danceMaster.state.formation, dancer.role)
+function currentPose(dancer: Dancer): Pose {
+  const home = positionManager.get(getDanceMaster().state.formation, dancer.role)
   const translation = dancer.getTranslation()
   return { x: home.x + translation.x, y: home.y + translation.y, rotation: dancer.arrowAngle }
 }
 
 const distanceBetween = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-function surroundingsOf(danceMaster: DanceMasterInstance, dancer: Dancer, start: Pose): Surroundings {
-  const { state } = danceMaster
+function surroundingsOf(dancer: Dancer, start: Pose): Surroundings {
+  const { state } = getDanceMaster()
   const spotPose = (relationship: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>
-    positionManager.get(state.formation, relatedSpot(danceMaster, dancer, relationship))
+    positionManager.get(state.formation, relatedSpot(dancer, relationship))
 
   const headingOf: Surroundings['headingOf'] = (target, from) => {
     // Dancers who have walked to another spot face their partner or corner from there
     const spot = spotAt(state.formation, from) ?? dancer.currentNamedPosition
-    if (spot !== Positions.OUT_OF_POSITION) return headingForEndFacing(danceMaster, target, spot)!
+    if (spot !== Positions.OUT_OF_POSITION) return headingForEndFacing(target, spot)!
     switch (target) {
       case EndFacing.CENTER:
         return headingBetween(from, positionManager.setCenter)
@@ -56,9 +57,9 @@ function surroundingsOf(danceMaster: DanceMasterInstance, dancer: Dancer, start:
     if (distanceBetween(from, start) > SPOT_TOLERANCE) {
       throw new Error(`to circle your ${pivot} after moving, start a new perform`)
     }
-    const otherSpot = relatedSpot(danceMaster, dancer, pivot)
+    const otherSpot = relatedSpot(dancer, pivot)
     const other = Object.values(state.dancers).find((d) => spotOf(d) === otherSpot)
-    const otherPose = other ? currentPose(danceMaster, other) : spotPose(pivot)
+    const otherPose = other ? currentPose(other) : spotPose(pivot)
     return { x: (from.x + otherPose.x) / 2, y: (from.y + otherPose.y) / 2 }
   }
 
@@ -89,20 +90,19 @@ function makePathAnimation(dancer: Dancer, start: Pose, { path }: ActionPlan): a
  * Pass a function when the actions need something specific to a dancer, such as the spot they are heading for.
  */
 export async function perform(
-  danceMaster: DanceMasterInstance,
   actions: Action[] | ((dancer: Dancer) => Action[]),
   { title, whosActive = Role.ALL, countBeats = true, alongside = [], onFinish }: PerformOptions,
 ): Promise<void> {
   headerManager.update(title)
-  const { state } = danceMaster
+  const { state } = getDanceMaster()
 
   // Plan everyone before anyone moves, so dancers agree on where the others are
   const plans = Object.values(state.dancers)
     .filter((dancer) => isActive(dancer, whosActive))
     .map((dancer) => {
-      const start = currentPose(danceMaster, dancer)
+      const start = currentPose(dancer)
       const ownActions = typeof actions === 'function' ? actions(dancer) : actions
-      return { dancer, start, plan: planActions(start, ownActions, surroundingsOf(danceMaster, dancer, start)) }
+      return { dancer, start, plan: planActions(start, ownActions, surroundingsOf(dancer, start)) }
     })
 
   const timelines: anime.AnimeInstance[] = [...alongside]

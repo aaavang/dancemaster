@@ -72,4 +72,5 @@ export interface DanceWarning {
   message: string
 }
 
-export type MoveFunction = (danceMaster: DanceMasterInstance) => Promise<unknown>
+/** Moves find their dance master with `getDanceMaster`, so they can be called without it */
+export type MoveFunction = () => Promise<unknown>

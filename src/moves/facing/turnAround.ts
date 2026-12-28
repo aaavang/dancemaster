@@ -1,10 +1,10 @@
 import { Role, Turns } from '../../enums'
 import { turn } from '../core/actions'
 import { perform } from '../core/perform'
-import type { DanceMasterInstance, RoleName } from '../../types'
+import type { RoleName } from '../../types'
 
-export const turnAround = (danceMaster: DanceMasterInstance, whosActive: RoleName): Promise<void> =>
-  perform(danceMaster, [turn(Turns.RIGHT, 180, { beats: 4 })], {
+export const turnAround = (whosActive: RoleName): Promise<void> =>
+  perform([turn(Turns.RIGHT, 180, { beats: 4 })], {
     title: 'Turn Around',
     whosActive,
     onFinish: (dancer) => {
@@ -12,9 +12,6 @@ export const turnAround = (danceMaster: DanceMasterInstance, whosActive: RoleNam
     },
   })
 
-export const leadsTurnAround = (danceMaster: DanceMasterInstance): Promise<void> =>
-  turnAround(danceMaster, Role.LEAD)
-export const followsTurnAround = (danceMaster: DanceMasterInstance): Promise<void> =>
-  turnAround(danceMaster, Role.FOLLOW)
-export const allTurnAround = (danceMaster: DanceMasterInstance): Promise<void> =>
-  turnAround(danceMaster, Role.ALL)
+export const leadsTurnAround = (): Promise<void> => turnAround(Role.LEAD)
+export const followsTurnAround = (): Promise<void> => turnAround(Role.FOLLOW)
+export const allTurnAround = (): Promise<void> => turnAround(Role.ALL)

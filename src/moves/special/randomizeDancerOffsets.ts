@@ -1,13 +1,13 @@
 import { MoveTraits, Positions } from '../../enums'
 import { declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
-import type { DanceMasterInstance } from '../../types'
+import { getDanceMaster } from '../core/registry'
 
-export const randomizeDancerOffsets = (danceMaster: DanceMasterInstance): Promise<void> => {
+export const randomizeDancerOffsets = (): Promise<void> => {
   const min = -1
   const max = 1
   const offsetScale = 100 * positionManager.scaleFactor
-  for (const dancer of Object.values(danceMaster.state.dancers)) {
+  for (const dancer of Object.values(getDanceMaster().state.dancers)) {
     dancer.currentPose = {
       x: (Math.random() * (max - min) + min) * offsetScale,
       y: (Math.random() * (max - min) + min) * offsetScale,

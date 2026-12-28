@@ -2,24 +2,21 @@ import anime from 'animejs'
 import { BEATS, DancerLayouts, FormationGroups, Group, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { headingBetween, makeTurnTimeline } from '../core/turn'
-import type { DanceMasterInstance, Dancer, GroupName, Position } from '../../types'
+import type { Dancer, GroupName, Position } from '../../types'
 
-export const archesTopsLeft = async (danceMaster: DanceMasterInstance): Promise<void> =>
-  archesCore(danceMaster, 'Arches Tops Left', [[Group.FIRST_SIDE, Group.TOP], [Group.SECOND_SIDE, Group.BOTTOM]])
+export const archesTopsLeft = async (): Promise<void> =>
+  archesCore('Arches Tops Left', [[Group.FIRST_SIDE, Group.TOP], [Group.SECOND_SIDE, Group.BOTTOM]])
 
-export const archesTopsRight = async (danceMaster: DanceMasterInstance): Promise<void> =>
-  archesCore(danceMaster, 'Arches Tops Right', [[Group.SECOND_SIDE, Group.TOP], [Group.FIRST_SIDE, Group.BOTTOM]])
+export const archesTopsRight = async (): Promise<void> =>
+  archesCore('Arches Tops Right', [[Group.SECOND_SIDE, Group.TOP], [Group.FIRST_SIDE, Group.BOTTOM]])
 
-const archesCore = async (
-  danceMaster: DanceMasterInstance,
-  label: string,
-  swapPairs: [GroupName, GroupName][],
-): Promise<void> => {
+const archesCore = async (label: string, swapPairs: [GroupName, GroupName][]): Promise<void> => {
   headerManager.update(label)
   headerManager.freeze()
-  const state = danceMaster.state
+  const state = getDanceMaster().state
 
   // Build groups by formation group name
   const groups: Record<string, typeof state.dancers[string][]> = {}

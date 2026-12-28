@@ -1,13 +1,13 @@
 import './style.css'
 import { Formations } from './enums'
-import { positionManager, mingle, randomizeDancerOffsets } from './moves'
+import { positionManager, registerDanceMaster, mingle, randomizeDancerOffsets } from './moves'
 import { moveCategories } from './moveCatalog'
 import { danceMonitor } from './danceMonitor'
 import { setupWarningsPanel } from './warningsPanel'
 import { dances } from './dances'
 import { DanceMaster } from './danceMaster'
 import { headerManager } from './header'
-import type { DanceMasterInstance, Formation, MoveFunction } from './types'
+import type { Formation, MoveFunction } from './types'
 
 let danceMaster: DanceMaster | undefined
 
@@ -19,6 +19,7 @@ window.onload = async () => {
     danceFloor,
     headerManager,
   })
+  registerDanceMaster(danceMaster)
 
   setupWarningsPanel(danceMonitor, document.getElementById('dance-warnings')!)
 
@@ -368,7 +369,7 @@ window.onload = async () => {
   }
 }
 
-const performDance = async (dance: { formation: Formation; executor: { do: (dm: DanceMasterInstance) => Promise<void> } }): Promise<void> => {
+const performDance = async (dance: { formation: Formation; executor: { do: () => Promise<void> } }): Promise<void> => {
   await danceMaster!.transitionToFormation(dance.formation)
-  await dance.executor.do(danceMaster!)
+  await dance.executor.do()
 }

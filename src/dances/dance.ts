@@ -1,4 +1,3 @@
-import type { DanceMasterInstance } from '../types'
 import type { Moves } from '../moves'
 
 export class Dance {
@@ -8,7 +7,7 @@ export class Dance {
     this.name = name
   }
 
-  async do(_danceMaster: DanceMasterInstance): Promise<void> {
+  async do(): Promise<void> {
     throw new Error('Must be implemented by subclass')
   }
 }
@@ -36,11 +35,11 @@ export class FigureDance extends Dance {
     return this
   }
 
-  async do(danceMaster: DanceMasterInstance): Promise<void> {
+  async do(): Promise<void> {
     const steps = this.steps(this)
     for (const step of steps) {
       const figureName = Object.keys(this.figures).find((name) => this.figures[name] === step)
-      await step.do(danceMaster, figureName ? `${this.name} / ${figureName}` : this.name)
+      await step.do(figureName ? `${this.name} / ${figureName}` : this.name)
     }
   }
 }
@@ -53,7 +52,7 @@ export class CeiliDance extends Dance {
     return this
   }
 
-  async do(danceMaster: DanceMasterInstance): Promise<void> {
-    await this.moveSet!.do(danceMaster, this.name)
+  async do(): Promise<void> {
+    await this.moveSet!.do(this.name)
   }
 }

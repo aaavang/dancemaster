@@ -5,40 +5,39 @@ import { clapThrice } from './clapThrice'
 import { fullTurnInPlace } from './fullTurnInPlace'
 import { rollIn, rollOut } from './roll'
 import { singleClap } from './singleClap'
-import type { DanceMasterInstance } from '../../types'
 
-export const rolyPoly = async (danceMaster: DanceMasterInstance): Promise<void> => {
+export const rolyPoly = async (): Promise<void> => {
   headerManager.update('Roly Poly')
   headerManager.freeze()
   // 2 counts roll in
-  await rollIn(danceMaster)
+  await rollIn()
   // 2 counts roll out
-  await rollOut(danceMaster)
+  await rollOut()
   // 2 counts full turn in place (360°)
-  await fullTurnInPlace(danceMaster, 2)
+  await fullTurnInPlace(2)
   // 2 count single clap
-  await singleClap(danceMaster, 2)
+  await singleClap(2)
   // 4 counts leads advance (stomps on 1 and 3), 2 counts back up
-  await leadsAdvanceWithStomps(danceMaster)
+  await leadsAdvanceWithStomps()
   // 2 counts with 3 equally spaced claps
-  await clapThrice(danceMaster, 2)
+  await clapThrice(2)
   // 4 counts switch with partner, 4 counts switch back
-  await switchWithPartner(danceMaster)
-  await switchWithPartner(danceMaster)
+  await switchWithPartner()
+  await switchWithPartner()
   // face center before follows repeat
-  await rollIn(danceMaster)
+  await rollIn()
   // 2 counts roll out
-  await rollOut(danceMaster)
+  await rollOut()
   // 2 counts full turn in place (360°)
-  await fullTurnInPlace(danceMaster, 2)
+  await fullTurnInPlace(2)
   // 2 count single clap
-  await singleClap(danceMaster, 2)
+  await singleClap(2)
   // 4 counts leads advance (stomps on 1 and 3), 2 counts back up
-  await followsAdvanceWithStomps(danceMaster)
+  await followsAdvanceWithStomps()
   // 2 counts with 3 equally spaced claps
-  await clapThrice(danceMaster, 2)
+  await clapThrice(2)
   // 4 counts switch with partner, 4 counts switch back
-  await switchWithPartner(danceMaster)
-  await switchWithPartner(danceMaster)
+  await switchWithPartner()
+  await switchWithPartner()
   headerManager.unfreeze()
 }

@@ -20,7 +20,7 @@ const { DanceMaster } = await import('../../src/danceMaster')
 const { Dancer } = await import('../../src/dancer')
 const { danceMonitor } = await import('../../src/danceMonitor')
 const { headerManager } = await import('../../src/header')
-const { positionManager } = await import('../../src/moves')
+const { positionManager, registerDanceMaster } = await import('../../src/moves')
 
 // jsdom doesn't turn transforms into a matrix the way browsers do
 Dancer.prototype.getTranslation = function () {
@@ -35,7 +35,9 @@ export function setUpDance(formation: Formation) {
   const danceFloor = document.getElementById('dance-floor') as HTMLDivElement
   danceFloor.innerHTML = ''
   positionManager.recalculate(1024, 768)
-  return new DanceMaster({ formation, danceFloor, headerManager })
+  const danceMaster = new DanceMaster({ formation, danceFloor, headerManager })
+  registerDanceMaster(danceMaster)
+  return danceMaster
 }
 
 /** Run animation frames until the promise settles */

@@ -3,18 +3,17 @@ import { face, turn, walkTo } from '../core/actions'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
 import { oppositeTurn } from '../core/turn'
-import type { DanceMasterInstance, RoleName } from '../../types'
+import type { RoleName } from '../../types'
 
 /**
  * Two dancers swap places diagonally, passing face to face. From the right-hand place you lead with your left
  * shoulder, and from the left-hand place with your right.
  */
-export const crossOver = async (
-  danceMaster: DanceMasterInstance,
-  whosActive: RoleName,
-): Promise<void> => {
+export const crossOver = async (whosActive: RoleName): Promise<void> => {
+  const danceMaster = getDanceMaster()
   const { formation, dancers } = danceMaster.state
   const title = whosActive === Role.FOLLOW ? 'Follows Cross Over' : 'Leads Cross Over'
 
@@ -23,7 +22,6 @@ export const crossOver = async (
   if (active.length !== 2) return
 
   await perform(
-    danceMaster,
     (dancer) => {
       const other = active.find((d) => d !== dancer)!
       // The lead's place is on the left of the couple
@@ -39,7 +37,5 @@ export const crossOver = async (
   )
 }
 
-export const followsCrossOver = (danceMaster: DanceMasterInstance): Promise<void> =>
-  crossOver(danceMaster, Role.FOLLOW)
-export const leadsCrossOver = (danceMaster: DanceMasterInstance): Promise<void> =>
-  crossOver(danceMaster, Role.LEAD)
+export const followsCrossOver = (): Promise<void> => crossOver(Role.FOLLOW)
+export const leadsCrossOver = (): Promise<void> => crossOver(Role.LEAD)

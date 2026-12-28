@@ -43,9 +43,8 @@ Each move has its own file under `src/moves/`, next to its left/right and leads/
 actions in `src/moves/core/actions.ts`, which are relative to each dancer:
 
 ```ts
-export const advanceAndRetire = (danceMaster) =>
+export const advanceAndRetire = () =>
   perform(
-    danceMaster,
     [step(StepDirections.FORWARD, 50, { beats: 4 }), step(StepDirections.BACK, 50, { beats: 4 })],
     { title: 'Advance and Retire' },
   )
@@ -60,8 +59,9 @@ export const advanceAndRetire = (danceMaster) =>
 - `together([…], […])` does two things at once, such as stepping while turning
 
 If the actions depend on the dancer, such as the spot they are heading for, pass a function instead of a list:
-`perform(danceMaster, (dancer) => […], …)`. Helpers such as `relatedSpot` and `spotAfterQuarters` in
-`src/moves/core/spots.ts` find spots.
+`perform((dancer) => […], …)`. Helpers such as `relatedSpot` and `spotAfterQuarters` in
+`src/moves/core/spots.ts` find spots. Moves don't take the dance master as a parameter:
+call `getDanceMaster()` inside the move if you need it. `main.ts` registers it once with `registerDanceMaster`.
 
 In a dance, `simultaneously(moveA, moveB)` does two moves at once, such as one for the leads and one for the follows.
 It works out the number of beats itself, so the moves should all be the same length.

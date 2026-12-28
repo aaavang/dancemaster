@@ -3,17 +3,15 @@ import { orbit, turn } from '../core/actions'
 import { declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { leadOnceAround, lineUpAtHome } from './leadingAround'
-import type { DanceMasterInstance } from '../../types'
 
 /** Couples walk once around the set side by side, turn around and walk back the other way */
-export const leadAroundAndReturn = (danceMaster: DanceMasterInstance): Promise<void> =>
+export const leadAroundAndReturn = (): Promise<void> =>
   perform(
-    danceMaster,
     (dancer) => [
-      ...leadOnceAround(danceMaster, dancer),
+      ...leadOnceAround(dancer),
       turn(Turns.RIGHT, 180, { beats: 2 }),
       orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 14 }),
-      lineUpAtHome(danceMaster, dancer),
+      lineUpAtHome(dancer),
     ],
     { title: 'Lead Around and Return' },
   )

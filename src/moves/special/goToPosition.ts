@@ -1,15 +1,13 @@
 import anime from 'animejs'
 import { BEATS } from '../../enums'
 import { positionManager } from '../core/positions'
-import type { DanceMasterInstance, Dancer, Position } from '../../types'
+import { getDanceMaster } from '../core/registry'
+import type { Dancer, Position } from '../../types'
 
-export const goToPosition = (
-  danceMaster: DanceMasterInstance,
-  dancer: Dancer,
-  targetPositionName: Position,
-): Promise<unknown> => {
-  const homePosition = positionManager.get(danceMaster.state.formation, dancer.role)
-  const targetPosition = positionManager.get(danceMaster.state.formation, targetPositionName)
+export const goToPosition = (dancer: Dancer, targetPositionName: Position): Promise<unknown> => {
+  const { formation } = getDanceMaster().state
+  const homePosition = positionManager.get(formation, dancer.role)
+  const targetPosition = positionManager.get(formation, targetPositionName)
 
   const diffX = targetPosition.x - homePosition.x
   const diffY = targetPosition.y - homePosition.y

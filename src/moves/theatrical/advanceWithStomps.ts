@@ -3,13 +3,14 @@ import { BEATS, Role, StepDirections } from '../../enums'
 import { step } from '../core/actions'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
+import { getDanceMaster } from '../core/registry'
 import { addPulse } from './pulse'
 import { stompSound } from './sounds'
-import type { DanceMasterInstance, RoleName } from '../../types'
+import type { RoleName } from '../../types'
 
 const STOMP_ADVANCE_DISTANCE = 120
 
-const advanceWithStomps = (danceMaster: DanceMasterInstance, whosActive: RoleName): Promise<void> => {
+const advanceWithStomps = (whosActive: RoleName): Promise<void> => {
   // Stomps on counts 1 and 3
   const stomp = {
     begin: () => {
@@ -19,7 +20,7 @@ const advanceWithStomps = (danceMaster: DanceMasterInstance, whosActive: RoleNam
   }
   const stomps = anime.timeline({ duration: BEATS, autoplay: false }).add(stomp).add({}).add(stomp)
 
-  const pulses = Object.values(danceMaster.state.dancers)
+  const pulses = Object.values(getDanceMaster().state.dancers)
     .filter((dancer) => isActive(dancer, whosActive))
     .map((dancer) => {
       // Pulse the arrow, so the scaling doesn't conflict with the dancer's movement
@@ -31,7 +32,6 @@ const advanceWithStomps = (danceMaster: DanceMasterInstance, whosActive: RoleNam
     })
 
   return perform(
-    danceMaster,
     [
       step(StepDirections.FORWARD, STOMP_ADVANCE_DISTANCE, { beats: 4 }),
       step(StepDirections.BACK, STOMP_ADVANCE_DISTANCE, { beats: 2 }),
@@ -44,7 +44,5 @@ const advanceWithStomps = (danceMaster: DanceMasterInstance, whosActive: RoleNam
   )
 }
 
-export const leadsAdvanceWithStomps = (danceMaster: DanceMasterInstance): Promise<void> =>
-  advanceWithStomps(danceMaster, Role.LEAD)
-export const followsAdvanceWithStomps = (danceMaster: DanceMasterInstance): Promise<void> =>
-  advanceWithStomps(danceMaster, Role.FOLLOW)
+export const leadsAdvanceWithStomps = (): Promise<void> => advanceWithStomps(Role.LEAD)
+export const followsAdvanceWithStomps = (): Promise<void> => advanceWithStomps(Role.FOLLOW)

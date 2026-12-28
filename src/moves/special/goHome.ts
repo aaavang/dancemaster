@@ -1,28 +1,29 @@
 import { headerManager } from '../../header'
+import { getDanceMaster } from '../core/registry'
 import { faceCenter } from '../facing/faceCenter'
 import { facePosition } from '../facing/facePosition'
 import { goToPosition } from './goToPosition'
-import type { DanceMasterInstance } from '../../types'
 
-export const goHome = async (danceMaster: DanceMasterInstance): Promise<void> => {
+export const goHome = async (): Promise<void> => {
   headerManager.update('Go Home')
+  const dancers = Object.values(getDanceMaster().state.dancers)
   let timelines: (Promise<unknown> | undefined)[] = []
-  for (const dancer of Object.values(danceMaster.state.dancers)) {
+  for (const dancer of dancers) {
     dancer.turnedAround = false
   }
 
-  for (const dancer of Object.values(danceMaster.state.dancers)) {
-    timelines.push(facePosition(danceMaster, dancer, dancer.role))
+  for (const dancer of dancers) {
+    timelines.push(facePosition(dancer, dancer.role))
   }
   await Promise.all(timelines)
   timelines = []
 
-  for (const dancer of Object.values(danceMaster.state.dancers)) {
-    timelines.push(goToPosition(danceMaster, dancer, dancer.role))
+  for (const dancer of dancers) {
+    timelines.push(goToPosition(dancer, dancer.role))
   }
   await Promise.all(timelines)
 
-  await faceCenter(danceMaster)
+  await faceCenter()
   headerManager.resetCount()
   headerManager.clear()
 }

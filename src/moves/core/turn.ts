@@ -2,9 +2,9 @@ import anime from 'animejs'
 import { BEATS, EndFacing, Positions, Relationships, Turns } from '../../enums'
 import { danceMonitor } from '../../danceMonitor'
 import { positionManager } from './positions'
+import { getDanceMaster } from './registry'
 import type {
   Dancer,
-  DanceMasterInstance,
   DanceMasterState,
   EndFacingType,
   LeftOrRight,
@@ -86,11 +86,8 @@ export function headingToward(state: DanceMasterState, dancer: Dancer, target: P
 }
 
 /** Heading a move should finish on at a given position, or null for EndFacing.NO_CHANGE */
-export function headingForEndFacing(
-  danceMaster: DanceMasterInstance,
-  endFacing: EndFacingType,
-  position: Position,
-): number | null {
+export function headingForEndFacing(endFacing: EndFacingType, position: Position): number | null {
+  const danceMaster = getDanceMaster()
   const { formation } = danceMaster.state
   const spot = positionManager.get(formation, position)
   const headingToRelation = (relationship: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>

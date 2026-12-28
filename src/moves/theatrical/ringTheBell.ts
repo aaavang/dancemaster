@@ -2,16 +2,13 @@ import anime from 'animejs'
 import { BEATS } from '../../enums'
 import { headerManager } from '../../header'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { bellSound } from './sounds'
-import type { DanceMasterInstance } from '../../types'
 
-export const ringTheBell = async (
-  danceMaster: DanceMasterInstance,
-  numBeats: number,
-): Promise<unknown[]> => {
+export const ringTheBell = async (numBeats: number): Promise<unknown[]> => {
   headerManager.update('Ring the Bell')
-  const state = danceMaster.state
+  const state = getDanceMaster().state
   const timelines: anime.AnimeTimelineInstance[] = []
 
   const bellTimeline = anime.timeline({ duration: numBeats * BEATS, autoplay: false })

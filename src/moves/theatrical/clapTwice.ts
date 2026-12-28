@@ -1,13 +1,13 @@
 import anime from 'animejs'
 import { BEATS } from '../../enums'
 import { headerManager } from '../../header'
+import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { clapSound } from './sounds'
-import type { DanceMasterInstance } from '../../types'
 
-export const clapTwice = async (danceMaster: DanceMasterInstance): Promise<unknown[]> => {
+export const clapTwice = async (): Promise<unknown[]> => {
   headerManager.update('Clap Twice')
-  const state = danceMaster.state
+  const state = getDanceMaster().state
   const timelines: (anime.AnimeTimelineInstance)[] = []
 
   const tickerTimeline = makeTickerTimeline(2)

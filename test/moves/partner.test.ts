@@ -10,6 +10,7 @@ vi.mock('../../src/header', async (importOriginal) => {
 
 import { switchWithPartner } from '../../src/moves/partner'
 import { positionManager } from '../../src/moves/core/positions'
+import { registerDanceMaster } from '../../src/moves/core/registry'
 import { DanceMaster } from '../../src/danceMaster'
 import { HeaderManager } from '../../src/header'
 import { Formations, Positions } from '../../src/enums'
@@ -25,6 +26,7 @@ describe('switchWithPartner', () => {
       danceFloor: document.createElement('div'),
       headerManager: new HeaderManager(document.createElement('div')),
     })
+    registerDanceMaster(danceMaster)
   })
 
   afterEach(() => {
@@ -46,7 +48,7 @@ describe('switchWithPartner', () => {
     }
 
     // Run the move and advance timers past animation duration (4 beats × 500ms = 2000ms)
-    const promise = switchWithPartner(danceMaster)
+    const promise = switchWithPartner()
     await vi.advanceTimersByTimeAsync(3000)
     await promise
 

@@ -1,14 +1,15 @@
 import { DancerLayouts, EndFacing, MoveTraits } from '../../enums'
 import { declareTraits } from '../core/defineMove'
+import { getDanceMaster } from '../core/registry'
 import { chain } from './chain'
-import type { DanceMasterInstance, EndFacingType } from '../../types'
+import type { EndFacingType } from '../../types'
 
-const stepsHalfway = (danceMaster: DanceMasterInstance) => DancerLayouts[danceMaster.state.formation].length / 2
+const stepsHalfway = () => DancerLayouts[getDanceMaster().state.formation].length / 2
 
-export const halfChain = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
-  chain(danceMaster, { title: 'Half Chain', numSteps: stepsHalfway(danceMaster), endFacing })
+export const halfChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
+  chain({ title: 'Half Chain', numSteps: stepsHalfway(), endFacing })
 
-export const reverseHalfChain = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
-  chain(danceMaster, { title: 'Reverse Half Chain', numSteps: stepsHalfway(danceMaster), reverse: true, endFacing })
+export const reverseHalfChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
+  chain({ title: 'Reverse Half Chain', numSteps: stepsHalfway(), reverse: true, endFacing })
 
 declareTraits([halfChain, reverseHalfChain], MoveTraits.SPINS)

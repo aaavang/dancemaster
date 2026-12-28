@@ -3,26 +3,22 @@ import { orbit } from '../core/actions'
 import { declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
-import type { DanceMasterInstance, EndFacingType } from '../../types'
+import type { EndFacingType } from '../../types'
 
-export const swingPartner = (
-  danceMaster: DanceMasterInstance,
-  endFacing: EndFacingType = EndFacing.NO_CHANGE,
-): Promise<void> =>
+export const swingPartner = (endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<void> =>
   perform(
-    danceMaster,
     (dancer) => [
       orbit(Pivots.PARTNER, Turns.RIGHT, 720, {
         beats: 8,
-        endAt: positionManager.get(danceMaster.state.formation, spotOf(dancer)),
+        endAt: positionManager.get(getDanceMaster().state.formation, spotOf(dancer)),
         endFacing: endFacing === EndFacing.NO_CHANGE ? EndFacing.PARTNER : endFacing,
       }),
     ],
     { title: 'Swing Partner' },
   )
 
-export const swingPartnerEndFacingCenter = (danceMaster: DanceMasterInstance): Promise<void> =>
-  swingPartner(danceMaster, EndFacing.CENTER)
+export const swingPartnerEndFacingCenter = (): Promise<void> => swingPartner(EndFacing.CENTER)
 
 declareTraits([swingPartner, swingPartnerEndFacingCenter], MoveTraits.SPINS)

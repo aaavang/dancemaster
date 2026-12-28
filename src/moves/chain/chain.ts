@@ -2,9 +2,10 @@ import { Directions, Turns } from '../../enums'
 import { face, together, walkTo } from '../core/actions'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
 import { headingBetween, headingForEndFacing } from '../core/turn'
-import type { DanceMasterInstance, EndFacingType, Position } from '../../types'
+import type { EndFacingType, Position } from '../../types'
 
 const BULGE = 0.25
 
@@ -17,13 +18,10 @@ interface ChainOptions {
 }
 
 /** Leads and follows go opposite ways around the set, giving right and left hands in turn to everyone they meet */
-export const chain = (
-  danceMaster: DanceMasterInstance,
-  { title, numSteps, beatsPerStep = 2, reverse = false, endFacing }: ChainOptions,
-): Promise<void> =>
+export const chain = ({ title, numSteps, beatsPerStep = 2, reverse = false, endFacing }: ChainOptions): Promise<void> =>
   perform(
-    danceMaster,
     (dancer) => {
+      const danceMaster = getDanceMaster()
       const startsRight = danceMaster.isLead(dancer.role) !== reverse
       const direction = startsRight ? Directions.RIGHT : Directions.LEFT
       const spots: Position[] = []
@@ -38,7 +36,7 @@ export const chain = (
       )
       // Look at the next person during every step, then settle on the end facing
       const headings = points.slice(0, -1).map((point, i) => headingBetween(point, points[i + 1]))
-      const endHeading = headingForEndFacing(danceMaster, endFacing, spots[numSteps - 1])
+      const endHeading = headingForEndFacing(endFacing, spots[numSteps - 1])
       if (endHeading !== null) headings.push(endHeading)
 
       return [together(walks, headings.map((heading) => face(heading, { beats: beatsPerStep })))]

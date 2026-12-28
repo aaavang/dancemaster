@@ -121,8 +121,8 @@ describe('planActions', () => {
 
 describe('perform', () => {
   it('refuses to circle a partner after moving away from the starting spot', async () => {
-    const dm = setUpDance(Formations.EIGHT_HAND_SQUARE)
-    await expect(M.perform(dm, [
+    setUpDance(Formations.EIGHT_HAND_SQUARE)
+    await expect(M.perform([
       M.step(FORWARD, 50, { beats: 1 }),
       M.orbit(Pivots.PARTNER, Turns.RIGHT, 180, { beats: 2 }),
     ], { title: 'test' })).rejects.toThrow('start a new perform')
@@ -132,7 +132,7 @@ describe('perform', () => {
     const dm = setUpDance(Formations.EIGHT_HAND_SQUARE)
     const lead = dm.state.dancers[Positions.FIRST_TOP_LEAD]
     const spot = Positions.SECOND_SIDE_LEAD
-    await play(M.perform(dm, (dancer) => dancer !== lead ? [] : [
+    await play(M.perform((dancer) => dancer !== lead ? [] : [
       M.walkTo(M.positionManager.get(dm.state.formation, spot), { beats: 1 }),
       M.face(EndFacing.PARTNER, { beats: 1 }),
     ], { title: 'test' }))

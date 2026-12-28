@@ -1,25 +1,26 @@
 import { DancerLayouts, EndFacing, MoveTraits } from '../../enums'
 import { declareTraits } from '../core/defineMove'
+import { getDanceMaster } from '../core/registry'
 import { chain } from './chain'
-import type { DanceMasterInstance, EndFacingType } from '../../types'
+import type { EndFacingType } from '../../types'
 
 /** One step for every spot in the set, so everyone gets back to where they started */
-const stepsAllTheWay = (danceMaster: DanceMasterInstance) => DancerLayouts[danceMaster.state.formation].length
+const stepsAllTheWay = () => DancerLayouts[getDanceMaster().state.formation].length
 
-export const fullChain = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
-  chain(danceMaster, { title: 'Full Chain', numSteps: stepsAllTheWay(danceMaster), endFacing })
+export const fullChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
+  chain({ title: 'Full Chain', numSteps: stepsAllTheWay(), endFacing })
 
-export const reverseFullChain = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
-  chain(danceMaster, {
+export const reverseFullChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
+  chain({
     title: 'Reverse Full Chain',
-    numSteps: stepsAllTheWay(danceMaster),
+    numSteps: stepsAllTheWay(),
     reverse: true,
     endFacing,
   })
 
-export const fullChainInBeats = (danceMaster: DanceMasterInstance, totalBeats: number, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
-  const numSteps = stepsAllTheWay(danceMaster)
-  return chain(danceMaster, { title: 'Full Chain', numSteps, beatsPerStep: totalBeats / numSteps, endFacing })
+export const fullChainInBeats = (totalBeats: number, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
+  const numSteps = stepsAllTheWay()
+  return chain({ title: 'Full Chain', numSteps, beatsPerStep: totalBeats / numSteps, endFacing })
 }
 
 declareTraits([fullChain, reverseFullChain], MoveTraits.SPINS)

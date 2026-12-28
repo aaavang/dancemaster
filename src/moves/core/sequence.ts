@@ -1,7 +1,8 @@
 import { danceMonitor } from '../../danceMonitor'
 import { defineMove, getMoveTraits } from './defineMove'
+import { getDanceMaster } from './registry'
 import { makeTickerTimeline, measureBeats } from './ticker'
-import type { DanceMasterInstance, MoveFunction } from '../../types'
+import type { MoveFunction } from '../../types'
 
 /**
  * Dance several moves at once. They should all take the same number of beats, apart from quick adjustments that
@@ -10,8 +11,8 @@ import type { DanceMasterInstance, MoveFunction } from '../../types'
 export const simultaneously = (...moves: MoveFunction[]): MoveFunction =>
   defineMove(
     moves.map((m) => m.name).join(' + '),
-    async (dm: DanceMasterInstance) => {
-      const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => move(dm)) }))
+    async () => {
+      const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => move()) }))
       const counted = started.filter(({ beats }) => beats > 0)
       if (new Set(counted.map(({ beats }) => beats)).size > 1) danceMonitor.reportUnevenBeats(counted)
 
@@ -34,7 +35,8 @@ export class Moves {
   }
 
   /** `label` says which dance or figure this is, for warnings */
-  async do(danceMaster: DanceMasterInstance, label = ''): Promise<void> {
+  async do(label = ''): Promise<void> {
+    const danceMaster = getDanceMaster()
     for (const [i, move] of this.moves.entries()) {
       await danceMaster.performMove(move, `${label} #${i + 1}`.trim())
     }

@@ -1,9 +1,9 @@
 import { Turns } from '../../enums'
+import { getDanceMaster } from '../core/registry'
 import { headingToward, turnDancer } from '../core/turn'
-import type { DanceMasterInstance, Dancer, Position } from '../../types'
+import type { Dancer, Position } from '../../types'
 
 export const facePosition = (
-  danceMaster: DanceMasterInstance,
   dancer: Dancer,
   targetPositionName: Position,
   numBeats = 2,
@@ -13,7 +13,7 @@ export const facePosition = (
   }
 
   return turnDancer(dancer, {
-    to: headingToward(danceMaster.state, dancer, targetPositionName),
+    to: headingToward(getDanceMaster().state, dancer, targetPositionName),
     turn: Turns.SHORTEST,
     beats: numBeats,
   })

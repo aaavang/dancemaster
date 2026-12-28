@@ -1,17 +1,14 @@
 import anime from 'animejs'
 import { BEATS } from '../../enums'
 import { headerManager } from '../../header'
+import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { addPulse } from './pulse'
 import { stompSound } from './sounds'
-import type { DanceMasterInstance } from '../../types'
 
-export const stampAnimation = async (
-  danceMaster: DanceMasterInstance,
-  numBeats: number,
-): Promise<unknown[]> => {
+export const stampAnimation = async (numBeats: number): Promise<unknown[]> => {
   headerManager.update('Stamp')
-  const state = danceMaster.state
+  const state = getDanceMaster().state
   const timelines: anime.AnimeTimelineInstance[] = []
 
   // 4 sub-beats: sound+pulse on 1,2,3; silent on 4
