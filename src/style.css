@@ -347,8 +347,8 @@ body {
 
 .table-container {
     position: absolute;
-    top: 20px;
-    right: 20px;
+    top: 30px;
+    right: 30px;
     width: calc(300px * var(--dance-scale));
     height: calc(300px * var(--dance-scale));
 }
@@ -374,7 +374,6 @@ body {
 }
 
 .arrow {
-    margin-top: calc(5px * var(--dance-scale));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -386,6 +385,11 @@ body {
 }
 
 .label {
+    /* Above the square without pushing it down, so the square is centered on the dancer's spot */
+    position: absolute;
+    bottom: calc(50% + 43px * var(--dance-scale));
+    left: 50%;
+    transform: translateX(-50%);
     text-align: center;
     font-size: calc(12px * var(--dance-scale));
 }

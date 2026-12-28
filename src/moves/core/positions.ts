@@ -5,7 +5,7 @@ export const HEADER_OFFSET = 100
 export const INNER_CIRCLE_OFFSET = 100
 
 export const TABLE_SIZE = 300
-export const TABLE_MARGIN = 20
+export const TABLE_MARGIN = 30
 
 // Chair center as fraction of image size from each edge
 const CHAIR_FRACTION = 0.12
