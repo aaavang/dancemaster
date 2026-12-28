@@ -1,18 +1,19 @@
 import { BEATS_PER_BAR } from '../../enums'
 import { danceMonitor } from '../../danceMonitor'
+import { headerManager } from '../../header'
 import { defineMove, getMoveTraits } from './defineMove'
 import { getDanceMaster } from './registry'
 import { getBeatsCounted, makeTickerTimeline, measureBeats } from './ticker'
 import type { MoveFunction } from '../../types'
 
 /**
- * Dance several moves at once. They should all take the same number of beats, apart from quick adjustments that
- * don't count any, such as facing the center.
+ * Dance several moves at once, under one title. They should all take the same number of beats, apart from quick
+ * adjustments that don't count any, such as facing the center.
  */
-export const simultaneously = (...moves: MoveFunction[]): MoveFunction =>
+export const simultaneously = (title: string, ...moves: MoveFunction[]): MoveFunction =>
   defineMove(
     moves.map((m) => m.name).join(' + '),
-    async () => {
+    () => headerManager.keepTitle(title, async () => {
       const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => move()) }))
       const counted = started.filter(({ beats }) => beats > 0)
       if (new Set(counted.map(({ beats }) => beats)).size > 1) danceMonitor.reportUnevenBeats(counted)
@@ -24,7 +25,7 @@ export const simultaneously = (...moves: MoveFunction[]): MoveFunction =>
         dancing.push(tickerTimeline.finished)
       }
       await Promise.all(dancing)
-    },
+    }),
     ...moves.flatMap((m) => [...getMoveTraits(m)]),
   )
 

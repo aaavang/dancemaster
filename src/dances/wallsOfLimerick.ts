@@ -26,10 +26,10 @@ export const wallsOfLimerick = new CeiliDance('Walls of Limerick')
   .withPart(
     'Dance with Opposite',
     new Moves([
-      simultaneously(leadsSidestepOneWayLeft, followsSidestepOneWayRight),
-      simultaneously(leadsTwoThreesToTheLeft, followsTwoThreesToTheRight),
-      simultaneously(leadsSidestepOneWayRight, followsSidestepOneWayLeft),
-      simultaneously(leadsTwoThreesToTheRight, followsTwoThreesToTheLeft),
+      simultaneously("Sidestep to Leads' Left", leadsSidestepOneWayLeft, followsSidestepOneWayRight),
+      simultaneously('Two Threes', leadsTwoThreesToTheLeft, followsTwoThreesToTheRight),
+      simultaneously("Sidestep to Leads' Right", leadsSidestepOneWayRight, followsSidestepOneWayLeft),
+      simultaneously('Two Threes', leadsTwoThreesToTheRight, followsTwoThreesToTheLeft),
     ], { bars: 8 }),
   )
   // Finish facing out, towards the next couple

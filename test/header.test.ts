@@ -21,20 +21,21 @@ describe('HeaderManager', () => {
     expect(el.innerHTML).toBe('Swing - 1')
   })
 
-  it('freeze() prevents text from changing', () => {
-    header.update('Original')
-    header.freeze()
-    header.update('New')
-    expect(el.innerHTML).toBe('Original - 1')
+  it('keepTitle() shows one title until the dancing is done, even with another inside it', async () => {
+    await header.keepTitle('Whole', async () => {
+      header.update('Part')
+      await header.keepTitle('Inner', async () => header.update('Inner part'))
+      header.update('Last part')
+      expect(el.innerHTML).toBe('Whole - 1')
+    })
+    header.update('Next')
+    expect(el.innerHTML).toBe('Next - 1')
   })
 
-  it('unfreeze() re-enables text changes', () => {
-    header.update('Original')
-    header.freeze()
-    header.update('Ignored')
-    header.unfreeze()
-    header.update('Updated')
-    expect(el.innerHTML).toBe('Updated - 1')
+  it('keepTitle() lets go of the title when a move fails', async () => {
+    await expect(header.keepTitle('Whole', () => Promise.reject(new Error('oops')))).rejects.toThrow('oops')
+    header.update('Next')
+    expect(el.innerHTML).toBe('Next - 1')
   })
 
   it('tick() increments beat counter and updates display', () => {

@@ -19,8 +19,8 @@ import {
   archesTopsRight,
 } from '../moves'
 
-const topsCrossWhileSidesMarkTime = simultaneously(topCouplesCrossOver, sidesTwoThreesToTheRight)
-const sidesCrossWhileTopsMarkTime = simultaneously(sideCouplesCrossOver, topsTwoThreesToTheRight)
+const topsCrossWhileSidesMarkTime = simultaneously('Tops Cross Over', topCouplesCrossOver, sidesTwoThreesToTheRight)
+const sidesCrossWhileTopsMarkTime = simultaneously('Sides Cross Over', sideCouplesCrossOver, topsTwoThreesToTheRight)
 
 export const sweetsOfMay = new FigureDance('The Sweets of May')
   .withFigure(

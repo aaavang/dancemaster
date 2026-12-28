@@ -15,7 +15,6 @@ export const archesTopsRight = async (): Promise<void> =>
 
 const archesCore = async (label: string, swapPairs: [GroupName, GroupName][]): Promise<void> => {
   headerManager.update(label)
-  headerManager.freeze()
   const state = getDanceMaster().state
 
   // Build groups by formation group name
@@ -190,6 +189,4 @@ const archesCore = async (label: string, swapPairs: [GroupName, GroupName][]): P
       rotate: true,
     }
   }), 4)
-
-  headerManager.unfreeze()
 }

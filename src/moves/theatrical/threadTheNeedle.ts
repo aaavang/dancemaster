@@ -80,7 +80,6 @@ const threadTheNeedleCore = async (
   loopDirection: LeftOrRight,
 ): Promise<void> => {
   headerManager.update(label)
-  headerManager.freeze()
   const state = getDanceMaster().state
   const numBeats = 16
 
@@ -148,8 +147,6 @@ const threadTheNeedleCore = async (
 
   timelines.forEach(t => t.play())
   await Promise.all(timelines.map(t => t.finished))
-
-  headerManager.unfreeze()
 }
 
 declareTraits([threadTheNeedleThroughTops, threadTheNeedleThroughSides], MoveTraits.SPINS)

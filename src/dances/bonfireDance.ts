@@ -59,7 +59,7 @@ export const bonfireDance = new CeiliDance('Bonfire Dance')
   .withPart(
     'The Rose (Leads)',
     new Moves([
-      simultaneously(followsFaceCenter, leadsAdvanceToInnerCircle),
+      simultaneously('Leads Advance to the Center', followsFaceCenter, leadsAdvanceToInnerCircle),
       leadsInnerQuarterCircleLeft,
       leadsTwoThreesToTheLeftWhileTurningAround,
       leadsInnerQuarterCircleLeft,

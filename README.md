@@ -67,8 +67,9 @@ call `getDanceMaster()` inside the move if you need it. `main.ts` registers it o
 Moves are for everyone unless you set `whosActive` to a role, some couples (`Couples.TOPS`), one dancer, or a list to
 combine them, such as `[Couples.TOPS, Role.FOLLOW]`.
 
-In a dance, `simultaneously(moveA, moveB)` does two moves at once, such as one for the leads and one for the follows.
-It works out the number of beats itself, so the moves should all be the same length.
+In a dance, `simultaneously('Title to Show', moveA, moveB)` does two moves at once, such as one for the leads and one
+for the follows. It works out the number of beats itself, so the moves should all be the same length.
+For a move that dances others one after another, wrap them in `headerManager.keepTitle('Title to Show', async () => {…})`.
 
 Say how much music a figure takes with `new Moves([...], { bars: 8 })`, and you'll be warned if its moves don't add up.
 There are 2 beats in a bar.

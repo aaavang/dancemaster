@@ -1,23 +1,27 @@
 export class HeaderManager {
   private count = 0
   private text = ''
-  private frozen = false
+  // How many moves are keeping their own title up, counting ones inside each other
+  private keepers = 0
   private readonly el: HTMLElement
 
   constructor(el: HTMLElement) {
     this.el = el
   }
 
-  freeze(): void {
-    this.frozen = true
-  }
-
-  unfreeze(): void {
-    this.frozen = false
+  /** Show one title for all of a move that is made of others, instead of the titles of its parts */
+  async keepTitle<T>(title: string, dance: () => Promise<T>): Promise<T> {
+    this.update(title)
+    this.keepers++
+    try {
+      return await dance()
+    } finally {
+      this.keepers--
+    }
   }
 
   update(text?: string): void {
-    if (text && !this.frozen) {
+    if (text && this.keepers === 0) {
       this.text = text
     }
     this.el.innerHTML = `${this.text} - ${(this.count % 8) + 1}`
@@ -38,7 +42,7 @@ export class HeaderManager {
 
   reset(): void {
     this.text = ''
-    this.unfreeze()
+    this.keepers = 0
     this.resetCount()
     this.clear()
   }
