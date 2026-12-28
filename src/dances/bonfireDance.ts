@@ -16,7 +16,6 @@ import {
   followsInnerQuarterCircleRight,
   followsTwoThreesToTheRightWhileTurningAround,
   followsTwoThreesToTheRight,
-  followsTurnAround,
   leadsInnerQuarterCircleLeft,
   leadsTwoThreesToTheLeftWhileTurningAround,
   leadsTwoThreesToTheLeft,

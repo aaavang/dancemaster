@@ -1,5 +1,5 @@
 import { MoveTraits, Positions, Turns, WarningKinds } from './enums'
-import type { TurnPlan } from './moves/turn'
+import type { TurnPlan } from './moves/core/turn'
 import type { Dancer, DanceWarning, LeftOrRight, MoveTrait, Point, Position, WarningKind } from './types'
 
 const DEGREE_TOLERANCE = 0.5

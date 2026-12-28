@@ -36,19 +36,32 @@ npm run preview
 
 ## Writing Moves
 
-All rotation goes through `makeTurnTimeline` / `turnDancer` in `src/moves/turn.ts`:
+Each move has its own file under `src/moves/`, next to its left/right and leads/follows variants. Build moves from the
+actions in `src/moves/core/actions.ts`, which are relative to each dancer:
 
 ```ts
-turnDancer(dancer, { turn: Turns.LEFT, degrees: 90, beats: 2 })
-turnDancer(dancer, { to: heading, turn: Turns.SHORTEST, beats: 2 })
-turnDancer(dancer, { turn: Turns.RIGHT, degrees: 360, beats: 4, fullTurn: true })
+export const advanceAndRetire = (danceMaster) =>
+  perform(
+    danceMaster,
+    [step(StepDirections.FORWARD, 50, { beats: 4 }), step(StepDirections.BACK, 50, { beats: 4 })],
+    { title: 'Advance and Retire' },
+  )
 ```
+
+- `step(direction, distance, …)` moves without turning
+- `turn(direction, degrees, …)` turns on the spot
+- `face(target, …)` turns the shortest way to face the partner, corner or center
+- `orbit(pivot, direction, degrees, …)` circles the partner, corner or set center, turning along the way
+- `together([…], […])` does two things at once, such as stepping while turning
+
+Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button. Moves that need
+something the actions can't do yet can rotate dancers with `turnDancer` from `src/moves/core/turn.ts`.
 
 LEFT and RIGHT are from the dancer's own point of view, and degrees are always positive.
 
 While a move runs, `danceMonitor` warns on screen and in the console about unexpected full spins, turns that go
 the wrong way, overlapping turns, and dancers who end up off their spot. If a move does one of these on purpose,
-declare it in `src/moves/traits.ts`.
+say so with `declareTraits` in its file.
 
 ## Tech Stack
 
@@ -74,17 +87,15 @@ src/
   dances.ts         Dance definitions (Three Tunes, Bonfire)
   style.css         Application styles
   moves/
-    index.ts        Barrel exports and Moves sequencer class
-    utils.ts        Position calculations, animation utils
-    turn.ts         All rotation: headings, turn planning, turn animation
-    traits.ts       Moves that spin or leave their spot on purpose
-    defineMove.ts   Names and traits for moves
-    facing.ts       Face partner, face center, turn around
-    partner.ts      Switch, swing, advance & retire, turn partner
-    circle.ts       Quarter circle, inner circle moves
-    house.ts        Quarter house moves
-    steps.ts        Sidestep, two-threes with direction variants
-    special.ts      Sound, clap, go home, mingle, randomize
+    core/           Actions, turns, positions, beat counting and running moves
+    facing/         Face partner, face center, turn around
+    steps/          Sidesteps and two-threes
+    partner/        Switch, pull by, swing, advance & retire, turn partner or corner
+    circle/         Quarter, halfway and inner circles
+    chain/          Full and half chains
+    house/          Quarter house, around the house, see saw, lead around
+    theatrical/     Claps, stamps, roly poly, arches, thread the needle
+    special/        Go home, mingle, randomize, cross over
 public/
   clap.mp3          Clap sound effect
 ```

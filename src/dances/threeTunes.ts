@@ -14,16 +14,11 @@ import {
     seeSaw,
     stampAndClap,
     rolyPoly,
-    reverseFullChain,
-    fullChainInBeats,
     archesTopsLeft,
     threadTheNeedleThroughTops,
     turnCornerHalfwayByTheRight,
-    pullByPartner,
     pullByCorner,
-    Directions,
-    faceCenter,
-    facePartner, aroundTheHouse, archesTopsRight, threadTheNeedleThroughSides, turnPartnerHalfwayByTheRight, fullChain,
+    aroundTheHouse, archesTopsRight, threadTheNeedleThroughSides, turnPartnerHalfwayByTheRight, fullChain,
     turnPartnerHalfwayByTheRightEndFacingCenter,
 } from '../moves'
 

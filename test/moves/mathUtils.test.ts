@@ -3,7 +3,7 @@ import {
   getInnerCirclePosition,
   positionManager,
   INNER_CIRCLE_OFFSET,
-} from '../../src/moves/utils'
+} from '../../src/moves/core/positions'
 import { Formations, Positions } from '../../src/enums'
 import { Dancer } from '../../src/dancer'
 

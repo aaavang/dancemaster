@@ -9,7 +9,7 @@ vi.mock('../../src/header', async (importOriginal) => {
 })
 
 import { switchWithPartner } from '../../src/moves/partner'
-import { positionManager } from '../../src/moves/utils'
+import { positionManager } from '../../src/moves/core/positions'
 import { DanceMaster } from '../../src/danceMaster'
 import { HeaderManager } from '../../src/header'
 import { Formations, Positions } from '../../src/enums'

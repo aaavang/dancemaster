@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { forwardOffset, headingBetween, planTurn, shortestTurn } from '../../src/moves/turn'
+import { forwardOffset, headingBetween, planTurn, shortestTurn } from '../../src/moves/core/turn'
 import { Turns } from '../../src/enums'
 
 describe('planTurn', () => {

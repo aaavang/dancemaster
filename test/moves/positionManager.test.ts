@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { PositionManager } from '../../src/moves/utils'
+import { PositionManager } from '../../src/moves/core/positions'
 import { Formations, Positions } from '../../src/enums'
 
 describe('PositionManager', () => {

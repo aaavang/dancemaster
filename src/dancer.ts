@@ -1,6 +1,6 @@
 import { FormationGroups, Positions } from './enums'
 import type { Formation, GroupName, Point, Pose, Position } from './types'
-import type { PositionManager } from './moves/utils'
+import type { PositionManager } from './moves/core/positions'
 
 export const DANCER_NAMES = [
   'Alex', 'Davin', 'Emmalee', 'Justin', 'Grace', 'Danielle', 'Sam', 'Katie',
