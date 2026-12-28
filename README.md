@@ -6,7 +6,7 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 
 - **Formations**: Eight Hand Square, Two Facing Two
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
-- **Dances**: The Three Tunes, Bonfire Dance
+- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May
 - **Interactive**: Click dancers to see their role and relationships
 
 ## Getting Started
@@ -63,8 +63,14 @@ If the actions depend on the dancer, such as the spot they are heading for, pass
 `src/moves/core/spots.ts` find spots. Moves don't take the dance master as a parameter:
 call `getDanceMaster()` inside the move if you need it. `main.ts` registers it once with `registerDanceMaster`.
 
+Moves are for everyone unless you set `whosActive` to a role, some couples (`Couples.TOPS`), one dancer, or a list to
+combine them, such as `[Couples.TOPS, Role.FOLLOW]`.
+
 In a dance, `simultaneously(moveA, moveB)` does two moves at once, such as one for the leads and one for the follows.
 It works out the number of beats itself, so the moves should all be the same length.
+
+Say how much music a figure takes with `new Moves([...], { bars: 8 })`, and you'll be warned if its moves don't add up.
+There are 2 beats in a bar.
 
 Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button. Moves that need
 something the actions can't do yet can rotate dancers with `turnDancer` from `src/moves/core/turn.ts`.
@@ -72,7 +78,8 @@ something the actions can't do yet can rotate dancers with `turnDancer` from `sr
 LEFT and RIGHT are from the dancer's own point of view, and degrees are always positive.
 
 While a move runs, `danceMonitor` warns on screen and in the console about unexpected full spins, turns that go
-the wrong way, overlapping turns, dancers who end up off their spot, and simultaneous moves of different lengths. If a move does one of these on purpose,
+the wrong way, overlapping turns, dancers who end up off their spot, simultaneous moves of different lengths, and figures
+that take the wrong amount of music. If a move does one of these on purpose,
 say so with `declareTraits` in its file.
 
 ## Tech Stack

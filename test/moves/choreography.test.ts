@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { measureRotation, play, setUpDance } from '../helpers/danceFloor'
-import { Formations, Positions, Relationships, Turns } from '../../src/enums'
+import { EndFacing, Formations, Positions, Relationships, Turns } from '../../src/enums'
 import * as M from '../../src/moves'
 import type { Formation, MoveFunction, Position } from '../../src/types'
 
@@ -78,6 +78,11 @@ describe('choreography', () => {
     ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 0],
     ['turnCornerHalfwayByTheRight', M.turnCornerHalfwayByTheRight, Positions.FIRST_SIDE_FOLLOW, 135, 135],
     ['swingPartner', M.swingPartner, LEAD, 90, 810],
+    ['swingToPartnersPlace', M.swingToPartnersPlace, FOLLOW, 270, 630],
+    ['linkRightArmsHalfway', M.linkRightArmsHalfway, FOLLOW, 270, 270],
+    ['turnPartnerOnceByTheRight', M.turnPartnerOnceByTheRight, LEAD, 0, 360],
+    ['turnCornerOnceByTheRight', M.turnCornerOnceByTheRight, LEAD, 90, 450],
+    ['topCouplesCrossOver', M.topCouplesCrossOver, Positions.SECOND_TOP_LEAD, 180, -180],
     ['quarterCircleLeft', M.quarterCircleLeft, Positions.FIRST_SIDE_LEAD, 90, 90],
     ['quarterCircleRight', M.quarterCircleRight, Positions.SECOND_SIDE_LEAD, 270, -90],
     ['circleLeftHalfway', M.circleLeftHalfway, Positions.SECOND_TOP_LEAD, 180, 180],
@@ -120,6 +125,10 @@ describe('choreography', () => {
   it.each<[string, MoveFunction, number]>([
     ['swinging', M.swingPartner, 145],
     ['going around the house', M.aroundTheHouse, 100],
+    ['the tops cross over', M.topCouplesCrossOver, 75],
+    ['the sides cross over', M.sideCouplesCrossOver, 75],
+    ['tops and sides take turns to advance', M.topsAndSidesAdvanceAndRetire, 85],
+    ['sidestepping past your partner', M.switchWithPartner, 75],
     ['circling inside the others', M.leadsInnerQuarterCircleLeft, 85],
     ['circling all the way around inside the others', M.followsFastInnerCircleLeft, 85],
   ])('keeps dancers apart while %s', async (_, move, distance) => {
@@ -171,6 +180,48 @@ describe('choreography', () => {
     const heading = M.headingBetween(frames[0].a, frames.at(-1)!.a)
     const { a, b } = frames[Math.floor(frames.length / 2)]
     expect(toTheRight(a, b, heading) * side).toBeGreaterThan(10)
+  })
+
+  it('sidesteps behind your partner going right, and in front of them going left', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    for (const isLeadBehind of [true, false]) {
+      const frames = await trackPair(dm, M.switchWithPartner, [LEAD, FOLLOW])
+      const { a, b } = frames[Math.floor(frames.length / 2)]
+      // The first tops stand at the top of the screen, so behind is further up
+      expect(isLeadBehind ? b.y - a.y : a.y - b.y).toBeGreaterThan(50)
+    }
+  })
+
+  it('crosses couples over with the leads passing left shoulders', async () => {
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.topCouplesCrossOver, [LEAD, Positions.SECOND_TOP_LEAD])
+    const passing = frames.find(({ a, b }) => a.y >= b.y)!
+    expect(toTheRight(passing.a, passing.b, 0)).toBeLessThan(-50)
+  })
+
+  it('knows who is opposite, and who is in the contrary couple', () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const pairs = (relationship: typeof Relationships.OPPOSITE | typeof Relationships.CONTRARY) =>
+      [LEAD, Positions.SECOND_TOP_LEAD, Positions.FIRST_SIDE_LEAD].map((lead) => {
+        const other = dm.getPositionNameFromRelationship(lead, relationship)
+        expect(dm.getPositionNameFromRelationship(other, relationship)).toBe(lead)
+        return other
+      })
+    expect(pairs(Relationships.OPPOSITE)).toEqual([
+      Positions.SECOND_TOP_FOLLOW, Positions.FIRST_TOP_FOLLOW, Positions.SECOND_SIDE_FOLLOW,
+    ])
+    expect(pairs(Relationships.CONTRARY)).toEqual([
+      Positions.SECOND_SIDE_FOLLOW, Positions.FIRST_SIDE_FOLLOW, Positions.SECOND_TOP_FOLLOW,
+    ])
+  })
+
+  it('turns dancers by the hand across the set', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    const turnOpposite = () =>
+      M.turnHalfway(Relationships.OPPOSITE, Turns.RIGHT, { title: 'Turn Opposite', endFacing: EndFacing.OPPOSITE })
+    await play(dm.performMove(turnOpposite))
+    const lead = dm.state.dancers[LEAD]
+    expect(lead.currentNamedPosition).toBe(Positions.SECOND_TOP_FOLLOW)
+    expect(M.normalizeHeading(lead.arrowAngle)).toBeCloseTo(180)
   })
 
   it.each<[string, MoveFunction, [Position, Position], boolean, number]>([

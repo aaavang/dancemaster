@@ -1,7 +1,8 @@
+import { BEATS_PER_BAR } from '../../enums'
 import { danceMonitor } from '../../danceMonitor'
 import { defineMove, getMoveTraits } from './defineMove'
 import { getDanceMaster } from './registry'
-import { makeTickerTimeline, measureBeats } from './ticker'
+import { getBeatsCounted, makeTickerTimeline, measureBeats } from './ticker'
 import type { MoveFunction } from '../../types'
 
 /**
@@ -29,16 +30,23 @@ export const simultaneously = (...moves: MoveFunction[]): MoveFunction =>
 
 export class Moves {
   moves: MoveFunction[]
+  /** How much music these moves should take */
+  bars?: number
 
-  constructor(moves: MoveFunction[] = []) {
+  constructor(moves: MoveFunction[] = [], { bars }: { bars?: number } = {}) {
     this.moves = moves
+    this.bars = bars
   }
 
   /** `label` says which dance or figure this is, for warnings */
   async do(label = ''): Promise<void> {
     const danceMaster = getDanceMaster()
+    const beatsBefore = getBeatsCounted()
     for (const [i, move] of this.moves.entries()) {
       await danceMaster.performMove(move, `${label} #${i + 1}`.trim())
     }
+    if (this.bars === undefined) return
+    const beats = getBeatsCounted() - beatsBefore
+    if (beats !== this.bars * BEATS_PER_BAR) danceMonitor.reportWrongLength(label, beats, this.bars)
   }
 }

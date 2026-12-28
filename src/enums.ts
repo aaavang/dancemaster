@@ -13,10 +13,24 @@ export const Role = {
   CENTER: 'CENTER',
 } as const
 
+/** Couples who dance a figure together, named for where their home is */
+export const Couples = {
+  TOPS: 'TOPS',
+  SIDES: 'SIDES',
+  FIRST_TOPS: 'FIRST_TOPS',
+  SECOND_TOPS: 'SECOND_TOPS',
+  FIRST_SIDES: 'FIRST_SIDES',
+  SECOND_SIDES: 'SECOND_SIDES',
+} as const
+
+/** Someone of the other role, as seen from a dancer's spot */
 export const Relationships = {
   PARTNER: 'PARTNER',
+  /** The nearest one who isn't your partner */
   CORNER: 'CORNER',
+  /** In the couple across the set */
   OPPOSITE: 'OPPOSITE',
+  /** In the neighbouring couple yours is paired with: first tops with second sides, second tops with first sides */
   CONTRARY: 'CONTRARY',
 } as const
 
@@ -24,6 +38,8 @@ export const EndFacing = {
   PARTNER: 'PARTNER',
   CENTER: 'CENTER',
   CORNER: 'CORNER',
+  OPPOSITE: 'OPPOSITE',
+  CONTRARY: 'CONTRARY',
   NO_CHANGE: 'NO_CHANGE',
   AWAY_FROM_CENTER: 'AWAY_FROM_CENTER'
 } as const
@@ -147,11 +163,13 @@ export const StepDirections = {
   RIGHT: 'RIGHT',
 } as const
 
-/** What dancers circle around. PARTNER and CORNER mean the point halfway between the two dancers. */
+/** What dancers circle around. Another dancer means the point halfway between the two of you. */
 export const Pivots = {
   SET_CENTER: 'SET_CENTER',
   PARTNER: 'PARTNER',
   CORNER: 'CORNER',
+  OPPOSITE: 'OPPOSITE',
+  CONTRARY: 'CONTRARY',
 } as const
 
 export const ActionKinds = {
@@ -188,6 +206,9 @@ export const WarningKinds = {
   OFF_SPOT: 'OFF_SPOT',
   SHARED_SPOT: 'SHARED_SPOT',
   UNEVEN_BEATS: 'UNEVEN_BEATS',
+  WRONG_LENGTH: 'WRONG_LENGTH',
 } as const
 
+/** How long a beat lasts, in milliseconds */
 export const BEATS = 500
+export const BEATS_PER_BAR = 2

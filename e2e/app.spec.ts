@@ -25,7 +25,8 @@ async function openApp(page: Page): Promise<string[]> {
 
 /** Fast-forward until the dancers have stood still for a while */
 async function untilStill(page: Page): Promise<void> {
-  const look = () => page.locator('#dance-floor').innerHTML()
+  // The header counts the beats, even while everyone claps on the spot
+  const look = async () => (await page.locator('#dance-floor').innerHTML()) + (await page.locator('#header').innerHTML())
   let before = await look()
   for (let seconds = 0; seconds < 300; seconds += 3) {
     await page.clock.runFor(3000)
@@ -63,7 +64,7 @@ test('loads with eight dancers and all the controls', async ({ page }) => {
   await expect(page.locator('#formations button')).toHaveText([
     'EIGHT_HAND_SQUARE', 'TWO_FACING_TWO', 'THREE_FACING_THREE',
   ])
-  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick'])
+  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May'])
   const categories = page.locator('.accordion-body')
   await expect(categories).toHaveCount(8)
   for (const category of await categories.all()) expect(await category.locator('button').count()).toBeGreaterThan(0)
@@ -118,8 +119,9 @@ test('swaps partners when a move button is clicked', async ({ page }) => {
 
 for (const [dance, lastMove] of [
   ['The Three Tunes', 'Roly Poly'],
-  ['Bonfire Dance', 'Turn Partner Halfway RIGHT'],
+  ['Bonfire Dance', 'Bow to New Partner'],
   ['Walls of Limerick', 'Dance Around'],
+  ['The Sweets of May', 'Two Threes'],
 ]) {
   test(`dances ${dance} to the end without warnings`, async ({ page }) => {
     test.setTimeout(90_000)

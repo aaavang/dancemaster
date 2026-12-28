@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { collectWarnings, setUpDance } from './helpers/danceFloor'
+import { collectWarnings, play, setUpDance } from './helpers/danceFloor'
 import { Formations, Positions, Turns, WarningKinds } from '../src/enums'
-import { defineMove, getDanceMaster, turnDancer } from '../src/moves'
+import { Moves, advanceAndRetire, defineMove, getDanceMaster, turnDancer } from '../src/moves'
+import { danceMonitor } from '../src/danceMonitor'
 import type { Dancer, MoveFunction } from '../src/types'
 
 const lead = (): Dancer => getDanceMaster().state.dancers[Positions.FIRST_TOP_LEAD]
@@ -9,6 +10,19 @@ const warningsFor = async (move: MoveFunction) =>
   collectWarnings(setUpDance(Formations.TWO_FACING_TWO), [move])
 
 describe('DanceMonitor', () => {
+  it('reports a figure that is the wrong length', async () => {
+    setUpDance(Formations.TWO_FACING_TWO)
+    const warnings: { kind: string; message: string }[] = []
+    const stop = danceMonitor.onWarning(({ kind, message }) => warnings.push({ kind, message }))
+    await play(new Moves([advanceAndRetire], { bars: 4 }).do('Good Figure'))
+    await play(new Moves([advanceAndRetire], { bars: 8 }).do('Short Figure'))
+    stop()
+    expect(warnings).toEqual([{
+      kind: WarningKinds.WRONG_LENGTH,
+      message: 'Short Figure: should take 8 bars (16 beats), but took 8 beats',
+    }])
+  })
+
   it('names the move, the dancer and the turn in a full spin', async () => {
     const warnings = await warningsFor(
       defineMove('badMove', () => turnDancer(lead(), { turn: Turns.LEFT, degrees: 360, beats: 1 })),

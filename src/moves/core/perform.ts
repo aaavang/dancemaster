@@ -1,5 +1,5 @@
 import anime from 'animejs'
-import { BEATS, EndFacing, Pivots, Positions, Relationships, Role } from '../../enums'
+import { BEATS, EndFacing, Pivots, Positions, Role } from '../../enums'
 import { headerManager } from '../../header'
 import { planActions } from './actions'
 import { isActive } from './isActive'
@@ -9,11 +9,11 @@ import { SPOT_TOLERANCE, relatedSpot, spotAt, spotOf } from './spots'
 import { makeTickerTimeline } from './ticker'
 import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
 import type { Action, ActionPlan, Surroundings } from './actions'
-import type { Dancer, Pivot, Point, Pose, RoleName } from '../../types'
+import type { Dancer, Pivot, Point, Pose, Relationship, WhosActive } from '../../types'
 
 interface PerformOptions {
   title: string
-  whosActive?: RoleName
+  whosActive?: WhosActive
   /** Count the beats in the header. Turn off for quick adjustments between counted moves. */
   countBeats?: boolean
   /** Extra animation to play alongside, such as sounds */
@@ -32,7 +32,7 @@ const distanceBetween = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 function surroundingsOf(dancer: Dancer, start: Pose): Surroundings {
   const { state } = getDanceMaster()
-  const spotPose = (relationship: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>
+  const spotPose = (relationship: Relationship) =>
     positionManager.get(state.formation, relatedSpot(dancer, relationship))
 
   const headingOf: Surroundings['headingOf'] = (target, from) => {
@@ -44,10 +44,8 @@ function surroundingsOf(dancer: Dancer, start: Pose): Surroundings {
         return headingBetween(from, positionManager.setCenter)
       case EndFacing.AWAY_FROM_CENTER:
         return headingBetween(positionManager.setCenter, from)
-      case EndFacing.PARTNER:
-        return headingBetween(from, spotPose(Relationships.PARTNER))
-      case EndFacing.CORNER:
-        return headingBetween(from, spotPose(Relationships.CORNER))
+      default:
+        return headingBetween(from, spotPose(target))
     }
   }
 

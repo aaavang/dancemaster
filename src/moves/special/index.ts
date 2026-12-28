@@ -1,3 +1,4 @@
+export * from './couplesCrossOver'
 export * from './crossOver'
 export * from './followsGoHome'
 export * from './goHome'

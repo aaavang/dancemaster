@@ -4,6 +4,7 @@ import type {
   Directions,
   Relationships,
   Role,
+  Couples,
   EndFacing,
   Turns,
   StepDirections,
@@ -19,6 +20,10 @@ export type Position = (typeof Positions)[keyof typeof Positions]
 export type Direction = (typeof Directions)[keyof typeof Directions]
 export type Relationship = (typeof Relationships)[keyof typeof Relationships]
 export type RoleName = (typeof Role)[keyof typeof Role]
+export type CouplesName = (typeof Couples)[keyof typeof Couples]
+type DancerSelector = RoleName | CouplesName | Position
+/** Who takes part in a move. A list means dancers who match all of it, such as the follows of the top couples. */
+export type WhosActive = DancerSelector | readonly DancerSelector[]
 export type EndFacingType = (typeof EndFacing)[keyof typeof EndFacing]
 export type Turn = (typeof Turns)[keyof typeof Turns]
 export type LeftOrRight = typeof Turns.LEFT | typeof Turns.RIGHT

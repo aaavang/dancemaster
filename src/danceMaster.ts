@@ -335,6 +335,12 @@ export class DanceMaster implements DanceMasterInstance {
             nextIndex = isLead ? positionIndex - 1 : positionIndex + 1
             break
           case Relationships.CONTRARY:
+            if (this.state.formation === Formations.EIGHT_HAND_SQUARE) {
+              // Each half of the layout is a pair of contrary couples
+              nextIndex = positionIndex < 4 ? 3 - positionIndex : 11 - positionIndex
+              break
+            }
+          // With only two couples, the contrary one is the one opposite
           case Relationships.OPPOSITE:
             nextIndex = isLead ? positionIndex - 3 : positionIndex + 3
             break

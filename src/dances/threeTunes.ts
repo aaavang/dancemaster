@@ -16,10 +16,8 @@ import {
     rolyPoly,
     archesTopsLeft,
     threadTheNeedleThroughTops,
-    turnCornerHalfwayByTheRight,
-    pullByCorner,
-    aroundTheHouse, archesTopsRight, threadTheNeedleThroughSides, turnPartnerHalfwayByTheRight, fullChain,
-    turnPartnerHalfwayByTheRightEndFacingCenter,
+    turnCornerOnceByTheRight,
+    aroundTheHouse, archesTopsRight, threadTheNeedleThroughSides, turnPartnerOnceByTheRight, fullChain,
 } from '../moves'
 
 export const threeTunes = new FigureDance('The Three Tunes')
@@ -36,7 +34,7 @@ export const threeTunes = new FigureDance('The Three Tunes')
       twoThreesToTheRight,
       quarterCircleLeft,
       twoThreesToTheLeft,
-    ]),
+    ], { bars: 16 }),
   )
   // Haste to the Wedding (Jig) - Figure 2: Rings
   .withFigure(
@@ -50,50 +48,47 @@ export const threeTunes = new FigureDance('The Three Tunes')
       clapTwice,
       fastSwitchWithPartner,
       switchWithPartner,
-    ]),
+    ], { bars: 16 }),
   )
   // Leslie's Hornpipe - Figure 1: Lead Around and Return
   .withFigure(
     'Lead Around and Return',
-    new Moves([leadAroundAndReturn]),
+    new Moves([leadAroundAndReturn], { bars: 16 }),
   )
   // Leslie's Hornpipe - Figure 2: Stamp and Clap
   .withFigure(
     'Stamp and Clap',
-    new Moves([stampAndClap, stampAndClap]),
+    new Moves([stampAndClap, stampAndClap], { bars: 16 }),
   )
   // The German Beau (Reel) - Figure 1: See Saw
   .withFigure(
     'See Saw',
-    new Moves([aroundTheHouse, seeSaw]),
+    new Moves([aroundTheHouse, seeSaw], { bars: 16 }),
   )
   // The German Beau (Reel) - Figure 2: Roly Poly
   .withFigure(
     'Roly Poly',
-    new Moves([rolyPoly]),
+    new Moves([rolyPoly], { bars: 24 }),
   )
   // === SECOND ROUND ===
   // Haste to the Wedding (Jig) - Figure 1: Hook and Chain
   .withFigure(
     'Hook and Chain',
     new Moves([
-      // Turn corner by the right (2 counts), pull by corner, then full chain
-      turnCornerHalfwayByTheRight,
-      pullByCorner,
+      turnCornerOnceByTheRight,
       fullChain,
-        turnPartnerHalfwayByTheRight,
-        turnPartnerHalfwayByTheRightEndFacingCenter,
-    ]),
+      turnPartnerOnceByTheRight,
+    ], { bars: 16 }),
   )
   // Leslie's Hornpipe - Figure 1: Arches
   .withFigure(
     'Arches',
-    new Moves([archesTopsRight, archesTopsLeft]),
+    new Moves([archesTopsRight, archesTopsLeft], { bars: 16 }),
   )
   // The German Beau (Reel) - Figure 1: Thread the Needle
   .withFigure(
     'Thread the Needle',
-    new Moves([threadTheNeedleThroughTops, threadTheNeedleThroughSides]),
+    new Moves([threadTheNeedleThroughTops, threadTheNeedleThroughSides], { bars: 16 }),
   )
   .withSteps((figureDance) => {
     return [

@@ -1,4 +1,4 @@
-import { MoveTraits, Positions, Turns, WarningKinds } from './enums'
+import { BEATS_PER_BAR, MoveTraits, Positions, Turns, WarningKinds } from './enums'
 import type { TurnPlan } from './moves/core/turn'
 import type { Dancer, DanceWarning, LeftOrRight, MoveTrait, Point, Position, WarningKind } from './types'
 
@@ -123,6 +123,16 @@ export class DanceMonitor {
         message: `${session.label}: should all take the same number of beats, but ${lengths}`,
       })
     }
+  }
+
+  /** A figure that takes more or less music than it should */
+  reportWrongLength(figure: string, beats: number, bars: number): void {
+    const label = figure || 'unnamed figure'
+    this.emit({
+      kind: WarningKinds.WRONG_LENGTH,
+      move: label,
+      message: `${label}: should take ${bars} bars (${bars * BEATS_PER_BAR} beats), but took ${beats} beats`,
+    })
   }
 
   endMove(session: MoveSession, getSpot: SpotLookup): void {

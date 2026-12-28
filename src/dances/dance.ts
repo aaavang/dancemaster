@@ -36,23 +36,25 @@ export class FigureDance extends Dance {
   }
 
   async do(): Promise<void> {
+    const named = Object.entries({ ...this.bodies, ...this.figures })
     const steps = this.steps(this)
     for (const step of steps) {
-      const figureName = Object.keys(this.figures).find((name) => this.figures[name] === step)
-      await step.do(figureName ? `${this.name} / ${figureName}` : this.name)
+      const [name] = named.find(([, moves]) => moves === step) ?? []
+      await step.do(name ? `${this.name} / ${name}` : this.name)
     }
   }
 }
 
 export class CeiliDance extends Dance {
-  moveSet: Moves | null = null
+  parts: { name: string; moves: Moves }[] = []
 
-  withMoves(moveSet: Moves): this {
-    this.moveSet = moveSet
+  /** Add the next part of the dance */
+  withPart(name: string, moves: Moves): this {
+    this.parts.push({ name, moves })
     return this
   }
 
   async do(): Promise<void> {
-    await this.moveSet!.do(this.name)
+    for (const { name, moves } of this.parts) await moves.do(`${this.name} / ${name}`)
   }
 }

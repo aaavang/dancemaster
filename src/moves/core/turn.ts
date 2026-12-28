@@ -1,5 +1,5 @@
 import anime from 'animejs'
-import { BEATS, EndFacing, Positions, Relationships, Turns } from '../../enums'
+import { BEATS, EndFacing, Positions, Turns } from '../../enums'
 import { danceMonitor } from '../../danceMonitor'
 import { positionManager } from './positions'
 import { getDanceMaster } from './registry'
@@ -90,22 +90,17 @@ export function headingForEndFacing(endFacing: EndFacingType, position: Position
   const danceMaster = getDanceMaster()
   const { formation } = danceMaster.state
   const spot = positionManager.get(formation, position)
-  const headingToRelation = (relationship: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>
-    headingBetween(
-      spot,
-      positionManager.get(formation, danceMaster.getPositionNameFromRelationship(position, relationship)),
-    )
   switch (endFacing) {
     case EndFacing.CENTER:
       return spot.rotation
     case EndFacing.AWAY_FROM_CENTER:
       return normalizeHeading(spot.rotation + 180)
-    case EndFacing.PARTNER:
-      return headingToRelation(Relationships.PARTNER)
-    case EndFacing.CORNER:
-      return headingToRelation(Relationships.CORNER)
     case EndFacing.NO_CHANGE:
       return null
+    default: {
+      const other = danceMaster.getPositionNameFromRelationship(position, endFacing)
+      return headingBetween(spot, positionManager.get(formation, other))
+    }
   }
 }
 

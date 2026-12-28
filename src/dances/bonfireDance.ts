@@ -1,62 +1,71 @@
-import {CeiliDance} from './dance'
+import { CeiliDance } from './dance'
 import {
   Moves,
   simultaneously,
-  advanceAndRetire,
+  slowAdvanceAndRetire,
   quarterCircleRight,
   twoThreesToTheRight,
   quarterCircleLeft,
   twoThreesToTheLeft,
   twoThreesToTheRightEndFacingPartner,
   sidestepRight,
-  turnPartnerHalfwayByTheRight,
-  turnPartnerHalfwayByTheLeft,
   sidestepLeft,
+  linkRightArmsHalfway,
+  linkLeftArmsHalfway,
   faceCenter,
+  followsFaceCenter,
+  followsAdvanceToInnerCircle,
   followsInnerQuarterCircleRight,
   followsTwoThreesToTheRightWhileTurningAround,
   followsTwoThreesToTheRight,
+  leadsAdvanceToInnerCircle,
   leadsInnerQuarterCircleLeft,
   leadsTwoThreesToTheLeftWhileTurningAround,
   leadsTwoThreesToTheLeft,
-  followsFaceCenter,
+  swingToPartnersPlace,
+  bowToNewPartner,
 } from '../moves'
 
-export const bonfireDance = new CeiliDance('Bonfire Dance').withMoves(
-  new Moves([
-    advanceAndRetire,
-    advanceAndRetire,
-    quarterCircleRight,
-    twoThreesToTheRight,
-    quarterCircleLeft,
-    twoThreesToTheLeft,
-    advanceAndRetire,
-    advanceAndRetire,
-    quarterCircleLeft,
-    twoThreesToTheLeft,
-    quarterCircleRight,
-    twoThreesToTheRightEndFacingPartner,
-
-    sidestepRight,
-    turnPartnerHalfwayByTheRight,
-    turnPartnerHalfwayByTheLeft,
-    sidestepLeft,
-    turnPartnerHalfwayByTheLeft,
-    turnPartnerHalfwayByTheRight,
-    faceCenter,
-    followsInnerQuarterCircleRight,
-    followsTwoThreesToTheRightWhileTurningAround,
-    followsInnerQuarterCircleRight,
-    followsTwoThreesToTheRight,
-    turnPartnerHalfwayByTheRight,
-    turnPartnerHalfwayByTheRight,
-    simultaneously(followsFaceCenter, leadsInnerQuarterCircleLeft),
-    leadsTwoThreesToTheLeftWhileTurningAround,
-    leadsInnerQuarterCircleLeft,
-    leadsTwoThreesToTheLeft,
-    turnPartnerHalfwayByTheRight,
-    turnPartnerHalfwayByTheRight,
-    turnPartnerHalfwayByTheRight,
-    turnPartnerHalfwayByTheRight,
-  ]),
-)
+export const bonfireDance = new CeiliDance('Bonfire Dance')
+  .withPart('Advance and Retire', new Moves([slowAdvanceAndRetire], { bars: 8 }))
+  .withPart(
+    'Rings',
+    new Moves([quarterCircleRight, twoThreesToTheRight, quarterCircleLeft, twoThreesToTheLeft], { bars: 8 }),
+  )
+  .withPart('Advance and Retire', new Moves([slowAdvanceAndRetire], { bars: 8 }))
+  .withPart(
+    'Rings',
+    new Moves(
+      [quarterCircleLeft, twoThreesToTheLeft, quarterCircleRight, twoThreesToTheRightEndFacingPartner],
+      { bars: 8 },
+    ),
+  )
+  .withPart('Sidestep In and Out', new Moves([sidestepRight], { bars: 4 }))
+  .withPart('Link Arms', new Moves([linkRightArmsHalfway, linkLeftArmsHalfway], { bars: 4 }))
+  .withPart('Sidestep In and Out', new Moves([sidestepLeft], { bars: 4 }))
+  .withPart('Link Arms', new Moves([linkLeftArmsHalfway, linkRightArmsHalfway, faceCenter], { bars: 4 }))
+  .withPart(
+    'The Rose (Follows)',
+    new Moves([
+      followsAdvanceToInnerCircle,
+      followsInnerQuarterCircleRight,
+      followsTwoThreesToTheRightWhileTurningAround,
+      followsInnerQuarterCircleRight,
+      followsTwoThreesToTheRight,
+      linkRightArmsHalfway,
+      linkRightArmsHalfway,
+    ], { bars: 16 }),
+  )
+  .withPart(
+    'The Rose (Leads)',
+    new Moves([
+      simultaneously(followsFaceCenter, leadsAdvanceToInnerCircle),
+      leadsInnerQuarterCircleLeft,
+      leadsTwoThreesToTheLeftWhileTurningAround,
+      leadsInnerQuarterCircleLeft,
+      leadsTwoThreesToTheLeft,
+      linkRightArmsHalfway,
+      linkRightArmsHalfway,
+    ], { bars: 16 }),
+  )
+  .withPart('Swing and Exchange Partners', new Moves([swingToPartnersPlace, bowToNewPartner], { bars: 8 }))

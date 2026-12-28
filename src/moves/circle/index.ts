@@ -1,3 +1,4 @@
+export * from './advanceToInnerCircle'
 export * from './circleHalfway'
 export * from './fastInnerCircle'
 export * from './innerQuarterCircle'
