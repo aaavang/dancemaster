@@ -51,8 +51,14 @@ export const advanceAndRetire = (danceMaster) =>
 - `step(direction, distance, …)` moves without turning
 - `turn(direction, degrees, …)` turns on the spot
 - `face(target, …)` turns the shortest way to face the partner, corner or center
-- `orbit(pivot, direction, degrees, …)` circles the partner, corner or set center, turning along the way
+- `orbit(pivot, direction, degrees, …)` circles the partner, corner or set center, turning along the way. It can also
+  finish on an exact point (`endAt`) or facing someone (`endFacing`)
+- `walkTo(point, …)` walks to a point without turning, and can `veer` left or right to pass someone
 - `together([…], […])` does two things at once, such as stepping while turning
+
+If the actions depend on the dancer, such as the spot they are heading for, pass a function instead of a list:
+`perform(danceMaster, (dancer) => […], …)`. Helpers such as `relatedSpot` and `spotAfterQuarters` in
+`src/moves/core/spots.ts` find spots.
 
 Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button. Moves that need
 something the actions can't do yet can rotate dancers with `turnDancer` from `src/moves/core/turn.ts`.

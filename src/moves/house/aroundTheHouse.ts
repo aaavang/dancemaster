@@ -1,16 +1,9 @@
-import { Directions, MoveTraits } from '../../enums'
-import { headerManager } from '../../header'
+import { MoveTraits, Turns } from '../../enums'
 import { declareTraits } from '../core/defineMove'
-import { quarterHouse } from './quarterHouse'
+import { houseAround } from './houseAround'
 import type { DanceMasterInstance } from '../../types'
 
-export const aroundTheHouse = async (danceMaster: DanceMasterInstance): Promise<void> => {
-  headerManager.update('Around the House')
-  headerManager.freeze()
-  for (let i = 0; i < 4; i++) {
-    await quarterHouse(danceMaster, Directions.RIGHT)
-  }
-  headerManager.unfreeze()
-}
+export const aroundTheHouse = (danceMaster: DanceMasterInstance): Promise<void> =>
+  houseAround(danceMaster, Turns.RIGHT, { title: 'Around the House', eighths: 8 })
 
 declareTraits([aroundTheHouse], MoveTraits.SPINS)

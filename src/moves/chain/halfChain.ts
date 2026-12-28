@@ -1,23 +1,14 @@
 import { DancerLayouts, EndFacing, MoveTraits } from '../../enums'
-import { headerManager } from '../../header'
 import { declareTraits } from '../core/defineMove'
 import { chain } from './chain'
 import type { DanceMasterInstance, EndFacingType } from '../../types'
 
-export const halfChain = async (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
-  headerManager.update('Half Chain')
-  headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation]
-  await chain(danceMaster, layout.length / 2, 2, false, endFacing)
-  headerManager.unfreeze()
-}
+const stepsHalfway = (danceMaster: DanceMasterInstance) => DancerLayouts[danceMaster.state.formation].length / 2
 
-export const reverseHalfChain = async (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> => {
-  headerManager.update('Reverse Half Chain')
-  headerManager.freeze()
-  const layout = DancerLayouts[danceMaster.state.formation]
-  await chain(danceMaster, layout.length / 2, 2, true, endFacing)
-  headerManager.unfreeze()
-}
+export const halfChain = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
+  chain(danceMaster, { title: 'Half Chain', numSteps: stepsHalfway(danceMaster), endFacing })
+
+export const reverseHalfChain = (danceMaster: DanceMasterInstance, endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
+  chain(danceMaster, { title: 'Reverse Half Chain', numSteps: stepsHalfway(danceMaster), reverse: true, endFacing })
 
 declareTraits([halfChain, reverseHalfChain], MoveTraits.SPINS)

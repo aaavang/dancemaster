@@ -1,24 +1,28 @@
-import { EndFacing, MoveTraits, Turns } from '../../enums'
-import { headerManager } from '../../header'
+import { EndFacing, MoveTraits, Pivots, Turns } from '../../enums'
+import { orbit } from '../core/actions'
 import { declareTraits } from '../core/defineMove'
-import { turnPartnerHalfway } from './turnPartnerHalfway'
+import { perform } from '../core/perform'
+import { positionManager } from '../core/positions'
+import { spotOf } from '../core/spots'
 import type { DanceMasterInstance, EndFacingType } from '../../types'
 
-export const swingPartner = async (
+export const swingPartner = (
   danceMaster: DanceMasterInstance,
   endFacing: EndFacingType = EndFacing.NO_CHANGE,
-): Promise<void> => {
-  headerManager.update('Swing Partner')
-  headerManager.freeze()
-  await turnPartnerHalfway(danceMaster, Turns.RIGHT)
-  await turnPartnerHalfway(danceMaster, Turns.RIGHT)
-  await turnPartnerHalfway(danceMaster, Turns.RIGHT)
-  await turnPartnerHalfway(danceMaster, Turns.RIGHT, endFacing)
-  headerManager.unfreeze()
-}
+): Promise<void> =>
+  perform(
+    danceMaster,
+    (dancer) => [
+      orbit(Pivots.PARTNER, Turns.RIGHT, 720, {
+        beats: 8,
+        endAt: positionManager.get(danceMaster.state.formation, spotOf(dancer)),
+        endFacing: endFacing === EndFacing.NO_CHANGE ? EndFacing.PARTNER : endFacing,
+      }),
+    ],
+    { title: 'Swing Partner' },
+  )
 
-export const swingPartnerEndFacingCenter = async (danceMaster: DanceMasterInstance): Promise<void> => {
-  return swingPartner(danceMaster, EndFacing.CENTER)
-}
+export const swingPartnerEndFacingCenter = (danceMaster: DanceMasterInstance): Promise<void> =>
+  swingPartner(danceMaster, EndFacing.CENTER)
 
 declareTraits([swingPartner, swingPartnerEndFacingCenter], MoveTraits.SPINS)

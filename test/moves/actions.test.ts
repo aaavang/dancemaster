@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { play, setUpDance } from '../helpers/danceFloor'
-import { EndFacing, Formations, Pivots, StepDirections, Turns } from '../../src/enums'
+import { EndFacing, Formations, Pivots, Positions, StepDirections, Turns } from '../../src/enums'
 import * as M from '../../src/moves'
 import type { Action, Surroundings } from '../../src/moves'
-import type { MoveFunction } from '../../src/types'
 
 const { FORWARD, BACK, LEFT, RIGHT } = StepDirections
 const around: Surroundings = { scale: 1, headingOf: () => 90, pivotPoint: () => ({ x: 0, y: 0 }) }
@@ -56,32 +55,73 @@ describe('planActions', () => {
     const go = [M.step(FORWARD, 10, { beats: 1 })]
     expect(() => endOf(0, [M.together(go, go)])).toThrow()
   })
+
+  it('drifts to the end point while orbiting', () => {
+    const end = endOf(0, [
+      M.orbit(Pivots.SET_CENTER, Turns.RIGHT, 90, { beats: 4, endAt: { x: 50, y: 10 } }),
+    ], { x: 0, y: -100 })
+    expect(end.x).toBeCloseTo(50)
+    expect(end.y).toBeCloseTo(10)
+  })
+
+  it.each([
+    ['adds to the orbit', 270, Turns.RIGHT, 270],
+    ['takes from the orbit', 90, Turns.RIGHT, 90],
+    ['cancels the orbit instead of doubling it', 0, Turns.RIGHT, 0],
+  ])('finishing on a heading %s', (_, endFacing, direction, degrees) => {
+    const plan = M.planActions({ x: 0, y: -100, rotation: 0 }, [
+      M.orbit(Pivots.SET_CENTER, direction, 180, { beats: 2, endFacing }),
+    ], around)
+    expect(plan.turns.reduce((total, t) => total + t.degrees, 0)).toBeCloseTo(degrees)
+    expect(M.normalizeHeading(plan.end.rotation)).toBeCloseTo(endFacing)
+  })
+
+  it('can orbit a point', () => {
+    const end = endOf(270, [M.orbit({ x: 100, y: 0 }, Turns.RIGHT, 90, { beats: 2 })])
+    expect(end.x).toBeCloseTo(100)
+    expect(end.y).toBeCloseTo(-100)
+  })
+
+  it('can turn the long way to face something', () => {
+    const plan = M.planActions({ x: 0, y: 0, rotation: 0 }, [
+      M.face(EndFacing.PARTNER, { beats: 1, direction: Turns.LEFT }),
+    ], around)
+    expect(plan.turns).toMatchObject([{ turn: Turns.LEFT, degrees: 270 }])
+  })
+
+  it.each([[undefined, 0], [Turns.LEFT, -20], [Turns.RIGHT, 20]])(
+    'walks to a point, veering %s from the direction of travel',
+    (veer, expected) => {
+      // Walking up the screen, so right is towards positive x
+      const plan = M.planActions({ x: 0, y: 0, rotation: 0 }, [
+        M.walkTo({ x: 0, y: -100 }, { beats: 2, veer, bulge: 0.2 }),
+      ], around)
+      const furthest = plan.path.map((p) => p.x).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a))
+      expect(furthest).toBeCloseTo(expected)
+      expect(plan.end).toMatchObject({ x: 0, y: -100, rotation: 0 })
+      expect(plan.turns).toEqual([])
+    },
+  )
 })
 
 describe('perform', () => {
-  // These figures are still written the old way, which makes them a good check on orbit
-  it.each<[string, MoveFunction, Action[]]>([
-    ['turning your partner by the right', M.turnPartnerHalfwayByTheRight, [
-      M.face(EndFacing.PARTNER, { beats: 1 }),
+  it('refuses to circle a partner after moving away from the starting spot', async () => {
+    const dm = setUpDance(Formations.EIGHT_HAND_SQUARE)
+    await expect(M.perform(dm, [
+      M.step(FORWARD, 50, { beats: 1 }),
       M.orbit(Pivots.PARTNER, Turns.RIGHT, 180, { beats: 2 }),
-    ]],
-    ['turning your corner by the left', M.turnCornerHalfwayByTheLeft, [
-      M.face(EndFacing.CORNER, { beats: 1 }),
-      M.orbit(Pivots.CORNER, Turns.LEFT, 180, { beats: 2 }),
-    ]],
-    ['a quarter circle left', M.quarterCircleLeft, [M.orbit(Pivots.SET_CENTER, Turns.RIGHT, 90, { beats: 4 })]],
-  ])('%s ends up the same as the existing move', async (_, move, actions) => {
-    const finish = async (toDance: MoveFunction) => {
-      const dm = setUpDance(Formations.EIGHT_HAND_SQUARE)
-      await play(dm.performMove(toDance))
-      return Object.fromEntries(Object.values(dm.state.dancers).map((dancer) => {
-        const { x, y } = dancer.getTranslation()
-        return [dancer.role, {
-          x: Math.round(x) + 0, y: Math.round(y) + 0,
-          heading: Math.round(dancer.arrowAngle) % 360, spot: dancer.currentNamedPosition,
-        }]
-      }))
-    }
-    expect(await finish((dm) => M.perform(dm, actions, { title: 'test' }))).toEqual(await finish(move))
+    ], { title: 'test' })).rejects.toThrow('start a new perform')
+  })
+
+  it('faces a partner from the spot a dancer has walked to', async () => {
+    const dm = setUpDance(Formations.EIGHT_HAND_SQUARE)
+    const lead = dm.state.dancers[Positions.FIRST_TOP_LEAD]
+    const spot = Positions.SECOND_SIDE_LEAD
+    await play(M.perform(dm, (dancer) => dancer !== lead ? [] : [
+      M.walkTo(M.positionManager.get(dm.state.formation, spot), { beats: 1 }),
+      M.face(EndFacing.PARTNER, { beats: 1 }),
+    ], { title: 'test' }))
+    expect(lead.currentNamedPosition).toBe(spot)
+    expect(M.normalizeHeading(lead.arrowAngle)).toBeCloseTo(M.headingToward(dm.state, lead, Positions.SECOND_SIDE_FOLLOW))
   })
 })

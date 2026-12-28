@@ -1,15 +1,14 @@
 import anime from 'animejs'
-import { BEATS, DancerLayouts, EndFacing, Pivots, Positions, Relationships, Role } from '../../enums'
+import { BEATS, EndFacing, Pivots, Positions, Relationships, Role } from '../../enums'
 import { headerManager } from '../../header'
 import { planActions } from './actions'
 import { isActive } from './isActive'
 import { positionManager } from './positions'
+import { SPOT_TOLERANCE, relatedSpot, spotAt, spotOf } from './spots'
 import { makeTickerTimeline } from './ticker'
 import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
-import type { Action, ActionPlan, FaceTarget, Surroundings } from './actions'
-import type { Dancer, DanceMasterInstance, Pivot, Point, Pose, Position, RoleName } from '../../types'
-
-const SPOT_TOLERANCE = 2
+import type { Action, ActionPlan, Surroundings } from './actions'
+import type { Dancer, DanceMasterInstance, Pivot, Point, Pose, RoleName } from '../../types'
 
 interface PerformOptions {
   title: string
@@ -28,65 +27,70 @@ function currentPose(danceMaster: DanceMasterInstance, dancer: Dancer): Pose {
   return { x: home.x + translation.x, y: home.y + translation.y, rotation: dancer.arrowAngle }
 }
 
-/** The spot a dancer is on, or their own one if they are wandering about */
-function spotOf(dancer: Dancer): Position {
-  return dancer.currentNamedPosition === Positions.OUT_OF_POSITION ? dancer.role : dancer.currentNamedPosition
-}
+const distanceBetween = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-function surroundingsOf(danceMaster: DanceMasterInstance, dancer: Dancer): Surroundings {
+function surroundingsOf(danceMaster: DanceMasterInstance, dancer: Dancer, start: Pose): Surroundings {
   const { state } = danceMaster
-  const relationSpot = (relationship: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>
-    danceMaster.getPositionNameFromRelationship(spotOf(dancer), relationship)
+  const spotPose = (relationship: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>
+    positionManager.get(state.formation, relatedSpot(danceMaster, dancer, relationship))
 
-  const headingOf = (target: FaceTarget, from: Pose): number => {
-    if (dancer.currentNamedPosition !== Positions.OUT_OF_POSITION) {
-      return headingForEndFacing(danceMaster, target, dancer.currentNamedPosition)!
-    }
+  const headingOf: Surroundings['headingOf'] = (target, from) => {
+    // Dancers who have walked to another spot face their partner or corner from there
+    const spot = spotAt(state.formation, from) ?? dancer.currentNamedPosition
+    if (spot !== Positions.OUT_OF_POSITION) return headingForEndFacing(danceMaster, target, spot)!
     switch (target) {
       case EndFacing.CENTER:
         return headingBetween(from, positionManager.setCenter)
       case EndFacing.AWAY_FROM_CENTER:
         return headingBetween(positionManager.setCenter, from)
       case EndFacing.PARTNER:
-        return headingBetween(from, positionManager.get(state.formation, relationSpot(Relationships.PARTNER)))
+        return headingBetween(from, spotPose(Relationships.PARTNER))
       case EndFacing.CORNER:
-        return headingBetween(from, positionManager.get(state.formation, relationSpot(Relationships.CORNER)))
+        return headingBetween(from, spotPose(Relationships.CORNER))
     }
   }
 
   const pivotPoint = (pivot: Pivot, from: Pose): Point => {
     if (pivot === Pivots.SET_CENTER) return positionManager.setCenter
-    const otherSpot = relationSpot(pivot === Pivots.PARTNER ? Relationships.PARTNER : Relationships.CORNER)
+    // Everyone is planned from where they stand now, so there is no telling where the other dancer will be later
+    if (distanceBetween(from, start) > SPOT_TOLERANCE) {
+      throw new Error(`to circle your ${pivot} after moving, start a new perform`)
+    }
+    const otherSpot = relatedSpot(danceMaster, dancer, pivot)
     const other = Object.values(state.dancers).find((d) => spotOf(d) === otherSpot)
-    if (!other) throw new Error(`${dancer.role} has nobody at ${otherSpot} to dance around`)
-    const otherPose = currentPose(danceMaster, other)
+    const otherPose = other ? currentPose(danceMaster, other) : spotPose(pivot)
     return { x: (from.x + otherPose.x) / 2, y: (from.y + otherPose.y) / 2 }
   }
 
   return { scale: positionManager.scaleFactor, headingOf, pivotPoint }
 }
 
-function makePathTimeline(dancer: Dancer, start: Pose, { path }: ActionPlan): anime.AnimeTimelineInstance {
+function makePathAnimation(dancer: Dancer, start: Pose, { path }: ActionPlan): anime.AnimeInstance {
   const translation = dancer.getTranslation()
-  const timeline = anime.timeline({ targets: dancer.elem, autoplay: false })
-  for (const { x, y, startBeat, beats, easing } of path) {
-    timeline.add(
-      {
-        translateX: translation.x + x - start.x,
-        translateY: translation.y + y - start.y,
-        duration: beats * BEATS,
-        easing,
-      },
-      startBeat * BEATS,
-    )
-  }
-  return timeline
+  // One animation with keyframes. A timeline gets slow to build with this many parts.
+  const keyframes = path.map(({ x, y, startBeat, beats, easing }, i) => {
+    const previousEnd = i > 0 ? path[i - 1].startBeat + path[i - 1].beats : 0
+    const timing = { duration: beats * BEATS, delay: Math.max(0, startBeat - previousEnd) * BEATS, easing }
+    return {
+      x: { value: translation.x + x - start.x, ...timing },
+      y: { value: translation.y + y - start.y, ...timing },
+    }
+  })
+  return anime({
+    targets: dancer.elem,
+    autoplay: false,
+    translateX: keyframes.map((frame) => frame.x),
+    translateY: keyframes.map((frame) => frame.y),
+  })
 }
 
-/** Dance a list of actions with every active dancer, each from their own point of view */
+/**
+ * Dance a list of actions with every active dancer, each from their own point of view.
+ * Pass a function when the actions need something specific to a dancer, such as the spot they are heading for.
+ */
 export async function perform(
   danceMaster: DanceMasterInstance,
-  actions: Action[],
+  actions: Action[] | ((dancer: Dancer) => Action[]),
   { title, whosActive = Role.ALL, countBeats = true, alongside = [], onFinish }: PerformOptions,
 ): Promise<void> {
   headerManager.update(title)
@@ -97,12 +101,13 @@ export async function perform(
     .filter((dancer) => isActive(dancer, whosActive))
     .map((dancer) => {
       const start = currentPose(danceMaster, dancer)
-      return { dancer, start, plan: planActions(start, actions, surroundingsOf(danceMaster, dancer)) }
+      const ownActions = typeof actions === 'function' ? actions(dancer) : actions
+      return { dancer, start, plan: planActions(start, ownActions, surroundingsOf(danceMaster, dancer, start)) }
     })
 
-  const timelines = [...alongside]
+  const timelines: anime.AnimeInstance[] = [...alongside]
   for (const { dancer, start, plan } of plans) {
-    if (plan.path.length > 0) timelines.push(makePathTimeline(dancer, start, plan))
+    if (plan.path.length > 0) timelines.push(makePathAnimation(dancer, start, plan))
     if (plan.turns.length > 0) timelines.push(makeTurnTimeline(dancer, plan.turns))
   }
   if (countBeats) timelines.push(makeTickerTimeline(Math.max(0, ...plans.map(({ plan }) => plan.beats))))
@@ -111,12 +116,8 @@ export async function perform(
   await Promise.all(timelines.map((timeline) => timeline.finished))
 
   for (const { dancer, start, plan } of plans) {
-    if (Math.hypot(plan.end.x - start.x, plan.end.y - start.y) > SPOT_TOLERANCE) {
-      const spot = DancerLayouts[state.formation].find((name) => {
-        const { x, y } = positionManager.get(state.formation, name)
-        return Math.hypot(plan.end.x - x, plan.end.y - y) <= SPOT_TOLERANCE
-      })
-      if (spot) dancer.currentNamedPosition = spot
+    if (distanceBetween(plan.end, start) > SPOT_TOLERANCE) {
+      dancer.currentNamedPosition = spotAt(state.formation, plan.end) ?? dancer.currentNamedPosition
     }
     onFinish?.(dancer)
   }

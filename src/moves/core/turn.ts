@@ -60,6 +60,9 @@ export interface TurnPlan {
 // Headings come from atan2, so "the same angle" can be off by a rounding error
 const EPSILON = 0.01
 
+export const oppositeTurn = (direction: LeftOrRight): LeftOrRight =>
+  direction === Turns.RIGHT ? Turns.LEFT : Turns.RIGHT
+
 export function normalizeHeading(degrees: number): number {
   const heading = ((degrees % 360) + 360) % 360
   return 360 - heading < EPSILON ? 0 : heading
@@ -143,7 +146,7 @@ export function planTurn(from: number, spec: TurnSpec): TurnPlan {
     direction = spec.turn
     degrees = normalizeHeading(direction === Turns.RIGHT ? spec.to - from : from - spec.to)
     if (spec.maxDegrees !== undefined && degrees > spec.maxDegrees + EPSILON) {
-      direction = direction === Turns.RIGHT ? Turns.LEFT : Turns.RIGHT
+      direction = oppositeTurn(direction)
       degrees = 360 - degrees
       reversed = true
     }

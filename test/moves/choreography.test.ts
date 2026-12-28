@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { measureRotation, play, setUpDance } from '../helpers/danceFloor'
-import { Formations, Positions } from '../../src/enums'
+import { Formations, Positions, Relationships, Turns } from '../../src/enums'
 import * as M from '../../src/moves'
+import type { MoveFunction, Position } from '../../src/types'
 
 const { EIGHT_HAND_SQUARE } = Formations
 const LEAD = Positions.FIRST_TOP_LEAD
@@ -65,5 +66,181 @@ describe('choreography', () => {
     await play(dm.performMove(M.switchWithPartner))
     await play(dm.performMove(M.leadAround))
     for (const dancer of Object.values(dm.state.dancers)) expect(dancer.currentNamedPosition).toBe(dancer.role)
+  })
+
+  // Where the first top lead finishes, starting from home facing the center
+  it.each<[string, MoveFunction, Position, number, number]>([
+    ['turnPartnerHalfwayByTheRight', M.turnPartnerHalfwayByTheRight, FOLLOW, 270, 270],
+    ['turnPartnerHalfwayByTheLeft', M.turnPartnerHalfwayByTheLeft, FOLLOW, 270, -90],
+    ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 0],
+    ['turnCornerHalfwayByTheRight', M.turnCornerHalfwayByTheRight, Positions.FIRST_SIDE_FOLLOW, 135, 135],
+    ['swingPartner', M.swingPartner, LEAD, 90, 810],
+    ['quarterCircleLeft', M.quarterCircleLeft, Positions.FIRST_SIDE_LEAD, 90, 90],
+    ['quarterCircleRight', M.quarterCircleRight, Positions.SECOND_SIDE_LEAD, 270, -90],
+    ['circleLeftHalfway', M.circleLeftHalfway, Positions.SECOND_TOP_LEAD, 180, 180],
+    ['leadsFastInnerCircleLeft', M.leadsFastInnerCircleLeft, LEAD, 0, 360],
+    ['quarterHouseRight', M.quarterHouseRight, Positions.SECOND_SIDE_LEAD, 0, 360],
+    ['aroundTheHouse', M.aroundTheHouse, LEAD, 90, 1170],
+    ['seeSaw', M.seeSaw, LEAD, 0, -1080],
+    ['halfChain', M.halfChain, Positions.SECOND_TOP_LEAD, 270, -90],
+  ])('%s', async (_, move, spot, heading, turned) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const net = await measureRotation(dm, move)
+    const lead = dm.state.dancers[LEAD]
+    const [home, end] = [LEAD, spot].map((name) => M.positionManager.get(EIGHT_HAND_SQUARE, name))
+    expect(lead.currentNamedPosition).toBe(spot)
+    expect(lead.getTranslation().x).toBeCloseTo(end.x - home.x)
+    expect(lead.getTranslation().y).toBeCloseTo(end.y - home.y)
+    expect(M.normalizeHeading(lead.arrowAngle)).toBeCloseTo(heading)
+    expect(net[LEAD]).toBe(turned)
+  })
+
+  /** The closest any two dancers get to each other during a move, in pixels */
+  const closestApproach = async (dm: ReturnType<typeof setUpDance>, move: MoveFunction) => {
+    const dancers = Object.values(dm.state.dancers)
+    let closest = Infinity
+    await play(dm.performMove(move), () => {
+      const points = dancers.map((dancer) => {
+        const home = M.positionManager.get(dm.state.formation, dancer.role)
+        const { x, y } = dancer.getTranslation()
+        return { x: home.x + x, y: home.y + y }
+      })
+      points.forEach((a, i) => points.slice(i + 1).forEach((b) => {
+        closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y))
+      }))
+    })
+    return closest
+  }
+
+  it.each<[string, MoveFunction, number]>([
+    ['swinging', M.swingPartner, 145],
+    ['going around the house', M.aroundTheHouse, 100],
+    ['circling inside the others', M.leadsInnerQuarterCircleLeft, 85],
+    ['circling all the way around inside the others', M.followsFastInnerCircleLeft, 85],
+  ])('keeps dancers apart while %s', async (_, move, distance) => {
+    expect(await closestApproach(setUpDance(EIGHT_HAND_SQUARE), move)).toBeGreaterThan(distance)
+  })
+
+  it.each<[string, MoveFunction, Position, Position]>([
+    ['right', M.quarterHouseRight, LEAD, FOLLOW],
+    ['left', M.quarterHouseLeft, FOLLOW, LEAD],
+  ])('swings one partner at a time past the other in a quarter house %s', async (_, move, first, second) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const at = (role: Position) => dm.state.dancers[role].getTranslation()
+    const path: { first: { x: number; y: number }; second: { x: number; y: number } }[] = []
+    await play(dm.performMove(move), () => path.push({ first: at(first), second: at(second) }))
+    const isMoving = (role: 'first' | 'second', i: number) =>
+      Math.hypot(path[i][role].x - path[i - 1][role].x, path[i][role].y - path[i - 1][role].y) > 0.01
+    const steps = path.slice(1).map((_, i) => ({ first: isMoving('first', i + 1), second: isMoving('second', i + 1) }))
+    // At most the one frame where they swap over
+    expect(steps.filter((step) => step.first && step.second).length).toBeLessThanOrEqual(1)
+    expect(steps.findIndex((step) => step.first)).toBeLessThan(steps.findIndex((step) => step.second))
+    expect(steps.filter((step) => step.first).length).toBeGreaterThan(30)
+    expect(steps.filter((step) => step.second).length).toBeGreaterThan(30)
+  })
+
+  /** Where two dancers are on the floor in every frame of a move, and which way the first one faces */
+  const trackPair = async (dm: ReturnType<typeof setUpDance>, move: MoveFunction, roles: [Position, Position]) => {
+    const [a, b] = roles.map((role) => dm.state.dancers[role])
+    const at = (dancer: typeof a) => {
+      const home = M.positionManager.get(dm.state.formation, dancer.role)
+      const { x, y } = dancer.getTranslation()
+      return { x: home.x + x, y: home.y + y }
+    }
+    const frames: { a: { x: number; y: number }; b: { x: number; y: number }; angle: number }[] = []
+    await play(dm.performMove(move), () => frames.push({ a: at(a), b: at(b), angle: a.arrowAngle }))
+    return frames
+  }
+  /** How far one point is to the right of another, for someone looking along a heading */
+  const toTheRight = (from: { x: number; y: number }, to: { x: number; y: number }, heading: number) => {
+    const right = M.forwardOffset(heading + 90, 1)
+    return (to.x - from.x) * right.x + (to.y - from.y) * right.y
+  }
+
+  it.each<[string, MoveFunction, Position, number]>([
+    ['right shoulders with your partner', M.pullByPartner, FOLLOW, 1],
+    ['right shoulders with your corner', M.pullByCorner, Positions.FIRST_SIDE_FOLLOW, 1],
+    ['left shoulders by the left', (dm) => M.pullByPartner(dm, Turns.LEFT), FOLLOW, -1],
+  ])('pulls by passing %s', async (_, move, other, side) => {
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), move, [LEAD, other])
+    const heading = M.headingBetween(frames[0].a, frames.at(-1)!.a)
+    const { a, b } = frames[Math.floor(frames.length / 2)]
+    expect(toTheRight(a, b, heading) * side).toBeGreaterThan(10)
+  })
+
+  it.each<[string, MoveFunction, [Position, Position], boolean, number]>([
+    ['left shoulder from the right-hand place', M.followsCrossOver, [FOLLOW, Positions.SECOND_TOP_FOLLOW], false, -1],
+    ['right shoulder from the left-hand place', M.leadsCrossOver, [LEAD, Positions.SECOND_TOP_LEAD], false, 1],
+    ['right shoulder when a follow is in the left-hand place', M.followsCrossOver, [FOLLOW, Positions.SECOND_TOP_FOLLOW], true, 1],
+    ['left shoulder when a lead is in the right-hand place', M.leadsCrossOver, [LEAD, Positions.SECOND_TOP_LEAD], true, -1],
+  ])('crosses over leading with the %s', async (_, move, pair, isSwapped, side) => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    if (isSwapped) await play(dm.performMove(M.switchWithPartner))
+    const frames = await trackPair(dm, move, pair)
+    const { a, b, angle } = frames[Math.floor(frames.length / 2)]
+    // The leading shoulder points where the dancer is going
+    expect(toTheRight(frames[0].a, frames.at(-1)!.a, angle) * side).toBeGreaterThan(200)
+    // and the other dancer is in front of them, not behind
+    const ahead = M.forwardOffset(angle, 1)
+    expect((b.x - a.x) * ahead.x + (b.y - a.y) * ahead.y).toBeGreaterThan(10)
+  })
+
+  it.each([Formations.EIGHT_HAND_SQUARE, Formations.TWO_FACING_TWO])(
+    'progresses with 7/8 of an around the house and a slide in %s',
+    async (formation) => {
+      const record = async (move: MoveFunction) => {
+        const dm = setUpDance(formation)
+        const lead = dm.state.dancers[LEAD]
+        const path: { x: number; y: number }[] = []
+        await play(dm.performMove(move), () => path.push(lead.getTranslation()))
+        return { dm, path }
+      }
+      const { path: house } = await record(M.aroundTheHouse)
+      const { dm, path } = await record(M.aroundTheHouseToProgress)
+      const shared = Math.floor((house.length * 7) / 8) - 5
+      for (let i = 0; i < shared; i += 10) {
+        expect(path[i].x).toBeCloseTo(house[i].x)
+        expect(path[i].y).toBeCloseTo(house[i].y)
+      }
+      for (const dancer of Object.values(dm.state.dancers)) {
+        const partnerSpot = dm.getPositionNameFromRelationship(dancer.role, Relationships.PARTNER)
+        expect(dancer.currentNamedPosition).toBe(partnerSpot)
+        expect(M.normalizeHeading(dancer.arrowAngle)).toBeCloseTo(
+          M.normalizeHeading(M.positionManager.get(formation, partnerSpot).rotation + 180),
+        )
+      }
+    },
+  )
+
+  it('slides the leads into place without turning them when progressing', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    await play(dm.performMove(M.followsCrossOver))
+    await play(dm.performMove(M.leadsCrossOver))
+    const leads = [LEAD, Positions.SECOND_TOP_LEAD].map((role) => dm.state.dancers[role])
+    const frames: { angle: number; x: number }[][] = []
+    await play(dm.performMove(M.aroundTheHouseToProgress), () =>
+      frames.push(leads.map((lead) => ({ angle: lead.arrowAngle, x: lead.getTranslation().x }))))
+    // The last 2 of 16 beats, leaving out the final tidying of angles back into 0-360
+    const slide = frames.slice(Math.ceil((frames.length * 7) / 8) + 2, -3)
+    leads.forEach((_, i) => {
+      expect(Math.abs(slide.at(-1)![i].x - slide[0][i].x)).toBeGreaterThan(100)
+      for (const frame of slide) expect(frame[i].angle).toBeCloseTo(slide[0][i].angle)
+    })
+  })
+
+  it('keeps couples turning together when progressing after crossing over', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    await play(dm.performMove(M.followsCrossOver))
+    await play(dm.performMove(M.leadsCrossOver))
+    expect(await closestApproach(dm, M.aroundTheHouseToProgress)).toBeGreaterThan(30)
+    for (const dancer of Object.values(dm.state.dancers)) {
+      expect(dancer.currentNamedPosition).toBe(dm.getPositionNameFromRelationship(dancer.role, Relationships.OPPOSITE))
+    }
+  })
+
+  it('circles in a two facing two set', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    await play(dm.performMove(M.circleLeftHalfway))
+    expect(dm.state.dancers[LEAD].currentNamedPosition).toBe(Positions.SECOND_TOP_LEAD)
   })
 })
