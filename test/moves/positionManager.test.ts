@@ -51,10 +51,10 @@ describe('PositionManager', () => {
     const sf = pm.scaleFactor
     const f = Formations.TWO_FACING_TWO
     const positions = {
-      [Positions.FIRST_TOP_FOLLOW]:  { dx: -125, dy: -150, rotation: 0 },
-      [Positions.FIRST_TOP_LEAD]:    { dx: 25,   dy: -150, rotation: 0 },
-      [Positions.SECOND_TOP_FOLLOW]: { dx: 25,   dy: 50,   rotation: 180 },
-      [Positions.SECOND_TOP_LEAD]:   { dx: -125, dy: 50,   rotation: 180 },
+      [Positions.FIRST_TOP_FOLLOW]:  { dx: -125, dy: -225, rotation: 0 },
+      [Positions.FIRST_TOP_LEAD]:    { dx: 25,   dy: -225, rotation: 0 },
+      [Positions.SECOND_TOP_FOLLOW]: { dx: 25,   dy: 125,  rotation: 180 },
+      [Positions.SECOND_TOP_LEAD]:   { dx: -125, dy: 125,  rotation: 180 },
     }
 
     for (const [posName, expected] of Object.entries(positions)) {

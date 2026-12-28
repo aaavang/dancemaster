@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { measureRotation, play, setUpDance } from '../helpers/danceFloor'
 import { Formations, Positions, Relationships, Turns } from '../../src/enums'
 import * as M from '../../src/moves'
-import type { MoveFunction, Position } from '../../src/types'
+import type { Formation, MoveFunction, Position } from '../../src/types'
 
 const { EIGHT_HAND_SQUARE } = Formations
 const LEAD = Positions.FIRST_TOP_LEAD
@@ -61,10 +61,13 @@ describe('choreography', () => {
     expect(net.filter((degrees) => degrees !== 0)).toEqual(Array(6).fill(expected))
   })
 
-  it('knows dancers are home after leading around', async () => {
+  it.each<[string, MoveFunction]>([
+    ['leading around', M.leadAround],
+    ['leading around and returning', M.leadAroundAndReturn],
+  ])('knows dancers are home after %s', async (_, move) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     await play(dm.performMove(M.switchWithPartner))
-    await play(dm.performMove(M.leadAround))
+    await play(dm.performMove(move))
     for (const dancer of Object.values(dm.state.dancers)) expect(dancer.currentNamedPosition).toBe(dancer.role)
   })
 
@@ -82,6 +85,8 @@ describe('choreography', () => {
     ['quarterHouseRight', M.quarterHouseRight, Positions.SECOND_SIDE_LEAD, 0, 360],
     ['aroundTheHouse', M.aroundTheHouse, LEAD, 90, 1170],
     ['seeSaw', M.seeSaw, LEAD, 0, -1080],
+    ['leadAround', M.leadAround, LEAD, 0, -360],
+    ['leadAroundAndReturn', M.leadAroundAndReturn, LEAD, 0, 360],
     ['halfChain', M.halfChain, Positions.SECOND_TOP_LEAD, 270, -90],
   ])('%s', async (_, move, spot, heading, turned) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
@@ -228,11 +233,36 @@ describe('choreography', () => {
     })
   })
 
+  it.each<[string, MoveFunction, Formation, boolean]>([
+    ['leading around', M.leadAround, Formations.EIGHT_HAND_SQUARE, false],
+    ['leading around', M.leadAround, Formations.EIGHT_HAND_SQUARE, true],
+    ['leading around', M.leadAround, Formations.TWO_FACING_TWO, false],
+    ['leading around and returning', M.leadAroundAndReturn, Formations.EIGHT_HAND_SQUARE, false],
+    ['leading around and returning', M.leadAroundAndReturn, Formations.EIGHT_HAND_SQUARE, true],
+    ['leading around and returning', M.leadAroundAndReturn, Formations.TWO_FACING_TWO, false],
+  ])('brings partners together while %s, then spaces them out again (%#)', async (_, move, formation, isSwitched) => {
+    const dm = setUpDance(formation)
+    if (isSwitched) await play(dm.performMove(M.switchWithPartner))
+    const distances = (await trackPair(dm, move, [LEAD, FOLLOW])).map(({ a, b }) => Math.hypot(a.x - b.x, a.y - b.y))
+    expect(distances[0]).toBeGreaterThan(145)
+    expect(distances.at(-1)).toBeCloseTo(150)
+    // Never closer than while walking, and no change from when they are lined up until they go home
+    expect(Math.min(...distances)).toBeGreaterThan(98)
+    const beats = move === M.leadAround ? 16 : 32
+    const walking = distances.slice(Math.ceil((distances.length * 2.2) / beats), Math.floor((distances.length * (beats - 4.2)) / beats))
+    for (const distance of walking) expect(Math.abs(distance - 100)).toBeLessThan(2)
+  })
+
+  it('keeps couples clear of each other around the house in a two facing two set', async () => {
+    // Two 75px squares can't touch at this distance, whichever way they are turned
+    expect(await closestApproach(setUpDance(Formations.TWO_FACING_TWO), M.aroundTheHouse)).toBeGreaterThan(75 * Math.SQRT2)
+  })
+
   it('keeps couples turning together when progressing after crossing over', async () => {
     const dm = setUpDance(Formations.TWO_FACING_TWO)
     await play(dm.performMove(M.followsCrossOver))
     await play(dm.performMove(M.leadsCrossOver))
-    expect(await closestApproach(dm, M.aroundTheHouseToProgress)).toBeGreaterThan(30)
+    expect(await closestApproach(dm, M.aroundTheHouseToProgress)).toBeGreaterThan(75 * Math.SQRT2)
     for (const dancer of Object.values(dm.state.dancers)) {
       expect(dancer.currentNamedPosition).toBe(dm.getPositionNameFromRelationship(dancer.role, Relationships.OPPOSITE))
     }

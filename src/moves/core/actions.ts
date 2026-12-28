@@ -47,6 +47,8 @@ interface OrbitOptions {
   endFacing?: FaceTarget
   /** Drift in or out along the way, to finish exactly here */
   endAt?: Point
+  /** Move the pivot around something else meanwhile, so a couple can travel around the set while turning */
+  carried?: { pivot: Pivot; turn: LeftOrRight; degrees: number }
 }
 
 interface WalkToAction {
@@ -154,19 +156,29 @@ export function rotateAround(point: Point, pivot: Point, direction: LeftOrRight,
 /** Where an orbiting dancer is after each fraction (0 to 1) of the way round */
 function planOrbit(
   from: Point,
+  { turn: direction, degrees, options: { endAt, carried } }: OrbitAction,
   pivot: Point,
-  { turn: direction, degrees, options: { endAt } }: OrbitAction,
+  pivotPoint: (pivot: Pivot) => Point,
 ): (progress: number) => Point {
+  const pivotOffset = (progress: number): Point => {
+    if (!carried) return { x: 0, y: 0 }
+    const moved = rotateAround(pivot, pivotPoint(carried.pivot), carried.turn, carried.degrees * progress)
+    return { x: moved.x - pivot.x, y: moved.y - pivot.y }
+  }
+
   // Undo the orbit from the end point, to find how far to drift as seen by someone turning along with it
   let drift = { x: 0, y: 0 }
   if (endAt) {
-    const target = rotateAround(endAt, pivot, oppositeTurn(direction), degrees)
+    const offset = pivotOffset(1)
+    const target = rotateAround({ x: endAt.x - offset.x, y: endAt.y - offset.y }, pivot, oppositeTurn(direction), degrees)
     drift = { x: target.x - from.x, y: target.y - from.y }
   }
 
   return (progress) => {
     const drifted = { x: from.x + drift.x * progress, y: from.y + drift.y * progress }
-    return rotateAround(drifted, pivot, direction, degrees * progress)
+    const turned = rotateAround(drifted, pivot, direction, degrees * progress)
+    const offset = pivotOffset(progress)
+    return { x: turned.x + offset.x, y: turned.y + offset.y }
   }
 }
 
@@ -242,11 +254,13 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         beat += action.beats
         break
       case ActionKinds.ORBIT: {
-        const { beats, endFacing } = action.options
+        const { beats, endFacing, carried } = action.options
         const from = pose
-        const pivot = typeof action.pivot === 'string' ? around.pivotPoint(action.pivot, from) : action.pivot
-        const segments = Math.max(1, Math.ceil(action.degrees / DEGREES_PER_ORBIT_SEGMENT))
-        addCurve(planOrbit(from, pivot, action), segments, beats)
+        const pivotPoint = (pivot: Pivot) => around.pivotPoint(pivot, from)
+        const pivot = typeof action.pivot === 'string' ? pivotPoint(action.pivot) : action.pivot
+        const totalDegrees = action.degrees + (carried?.degrees ?? 0)
+        const segments = Math.max(1, Math.ceil(totalDegrees / DEGREES_PER_ORBIT_SEGMENT))
+        addCurve(planOrbit(from, action, pivot, pivotPoint), segments, beats)
         addTurn(planOrbitTurn(from.rotation, action, endFacing === undefined ? undefined : headingOf(endFacing, pose)))
         beat += beats
         break

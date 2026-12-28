@@ -1,5 +1,6 @@
 export * from './aroundTheHouse'
 export * from './aroundTheHouseToProgress'
 export * from './leadAround'
+export * from './leadAroundAndReturn'
 export * from './quarterHouse'
 export * from './seeSaw'

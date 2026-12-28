@@ -10,7 +10,7 @@ import {
     fastSwitchWithPartner,
     switchWithPartner,
     leadsFastInnerCircleLeft,
-    leadAround,
+    leadAroundAndReturn,
     seeSaw,
     stampAndClap,
     rolyPoly,
@@ -52,10 +52,10 @@ export const threeTunes = new FigureDance('The Three Tunes')
       switchWithPartner,
     ]),
   )
-  // Leslie's Hornpipe - Figure 1: Lead Around
+  // Leslie's Hornpipe - Figure 1: Lead Around and Return
   .withFigure(
-    'Lead Around',
-    new Moves([leadAround]),
+    'Lead Around and Return',
+    new Moves([leadAroundAndReturn]),
   )
   // Leslie's Hornpipe - Figure 2: Stamp and Clap
   .withFigure(
@@ -101,8 +101,8 @@ export const threeTunes = new FigureDance('The Three Tunes')
       // Jig: Sides + Rings
       figureDance.figures['Circle Right/Left'],
       figureDance.figures['Rings'],
-      // Hornpipe: Lead Around + Stamp and Clap
-      figureDance.figures['Lead Around'],
+      // Hornpipe: Lead Around and Return + Stamp and Clap
+      figureDance.figures['Lead Around and Return'],
       figureDance.figures['Stamp and Clap'],
       // // Reel: See Saw + Roly Poly
       figureDance.figures['See Saw'],

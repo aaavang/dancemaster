@@ -76,6 +76,21 @@ describe('planActions', () => {
     expect(M.normalizeHeading(plan.end.rotation)).toBeCloseTo(endFacing)
   })
 
+  it('can carry the pivot around something else', () => {
+    // The pivot starts at (0, -100) and is carried a quarter of the way around (0, 0)
+    const pivotPoint: Surroundings['pivotPoint'] = (pivot) =>
+      pivot === Pivots.PARTNER ? { x: 0, y: -100 } : { x: 0, y: 0 }
+    const { end } = M.planActions({ x: 20, y: -100, rotation: 90 }, [
+      M.orbit(Pivots.PARTNER, Turns.RIGHT, 180, {
+        beats: 4,
+        carried: { pivot: Pivots.SET_CENTER, turn: Turns.RIGHT, degrees: 90 },
+      }),
+    ], { ...around, pivotPoint })
+    expect(end.x).toBeCloseTo(80)
+    expect(end.y).toBeCloseTo(0)
+    expect(end.rotation).toBe(270)
+  })
+
   it('can orbit a point', () => {
     const end = endOf(270, [M.orbit({ x: 100, y: 0 }, Turns.RIGHT, 90, { beats: 2 })])
     expect(end.x).toBeCloseTo(100)

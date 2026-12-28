@@ -100,41 +100,41 @@ export class PositionManager {
       [Formations.TWO_FACING_TWO]: {
         [Positions.FIRST_TOP_FOLLOW]: {
           x: center.x - 125 * sf,
-          y: center.y - 150 * sf,
+          y: center.y - 225 * sf,
           rotation: 0,
         },
         [Positions.FIRST_TOP_LEAD]: {
           x: center.x + 25 * sf,
-          y: center.y - 150 * sf,
+          y: center.y - 225 * sf,
           rotation: 0,
         },
         [Positions.SECOND_TOP_FOLLOW]: {
           x: center.x + 25 * sf,
-          y: center.y + 50 * sf,
+          y: center.y + 125 * sf,
           rotation: 180,
         },
         [Positions.SECOND_TOP_LEAD]: {
           x: center.x - 125 * sf,
-          y: center.y + 50 * sf,
+          y: center.y + 125 * sf,
           rotation: 180,
         },
         [Positions.FIRST_SIDE_LEAD]: {
-          x: center.x + 50 * sf,
+          x: center.x + 125 * sf,
           y: center.y + 25 * sf,
           rotation: 90,
         },
         [Positions.FIRST_SIDE_FOLLOW]: {
-          x: center.x + 50 * sf,
+          x: center.x + 125 * sf,
           y: center.y - 125 * sf,
           rotation: 90,
         },
         [Positions.SECOND_SIDE_LEAD]: {
-          x: center.x - 150 * sf,
+          x: center.x - 225 * sf,
           y: center.y - 125 * sf,
           rotation: 270,
         },
         [Positions.SECOND_SIDE_FOLLOW]: {
-          x: center.x - 150 * sf,
+          x: center.x - 225 * sf,
           y: center.y + 25 * sf,
           rotation: 270,
         },
