@@ -7,11 +7,13 @@ export { threeTunes } from './threeTunes'
 export { bonfireDance } from './bonfireDance'
 export { wallsOfLimerick } from './wallsOfLimerick'
 export { sweetsOfMay } from './sweetsOfMay'
+export { stPatricksDay } from './stPatricksDay'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
 import { wallsOfLimerick } from './wallsOfLimerick'
 import { sweetsOfMay } from './sweetsOfMay'
+import { stPatricksDay } from './stPatricksDay'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -33,5 +35,10 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: 'The Sweets of May',
     formation: Formations.EIGHT_HAND_SQUARE,
     executor: sweetsOfMay,
+  },
+  "St. Patrick's Day": {
+    name: "St. Patrick's Day",
+    formation: Formations.EIGHT_HAND_SQUARE,
+    executor: stPatricksDay,
   },
 }

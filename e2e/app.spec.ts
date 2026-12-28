@@ -28,7 +28,7 @@ async function untilStill(page: Page): Promise<void> {
   // The header counts the beats, even while everyone claps on the spot
   const look = async () => (await page.locator('#dance-floor').innerHTML()) + (await page.locator('#header').innerHTML())
   let before = await look()
-  for (let seconds = 0; seconds < 300; seconds += 3) {
+  for (let seconds = 0; seconds < 600; seconds += 3) {
     await page.clock.runFor(3000)
     const after = await look()
     if (after === before) return
@@ -64,7 +64,7 @@ test('loads with eight dancers and all the controls', async ({ page }) => {
   await expect(page.locator('#formations button')).toHaveText([
     'EIGHT_HAND_SQUARE', 'TWO_FACING_TWO', 'THREE_FACING_THREE',
   ])
-  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May'])
+  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May', "St. Patrick's Day"])
   const categories = page.locator('.accordion-body')
   await expect(categories).toHaveCount(8)
   for (const category of await categories.all()) expect(await category.locator('button').count()).toBeGreaterThan(0)
@@ -122,9 +122,10 @@ for (const [dance, lastMove] of [
   ['Bonfire Dance', 'Bow to New Partner'],
   ['Walls of Limerick', 'Dance Around'],
   ['The Sweets of May', 'Two Threes'],
+  ["St. Patrick's Day", 'Lead Around and Swing Home'],
 ]) {
   test(`dances ${dance} to the end without warnings`, async ({ page }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(150_000)
     const problems = await openApp(page)
     await page.getByRole('button', { name: dance }).click()
     await untilStill(page)

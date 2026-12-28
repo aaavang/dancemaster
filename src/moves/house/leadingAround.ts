@@ -13,7 +13,7 @@ const JOINING_DEGREES = 60
 const WALKING_DISTANCE = 100
 
 /** The point halfway between a dancer's place and their partner's */
-function middleOfCouple(dancer: Dancer): Point {
+export function middleOfCouple(dancer: Dancer): Point {
   const { formation } = getDanceMaster().state
   const place = positionManager.get(formation, spotOf(dancer))
   const partnerPlace = positionManager.get(formation, relatedSpot(dancer, Relationships.PARTNER))

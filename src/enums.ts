@@ -178,6 +178,7 @@ export const ActionKinds = {
   FACE: 'FACE',
   ORBIT: 'ORBIT',
   WALK_TO: 'WALK_TO',
+  SWING_ALONG: 'SWING_ALONG',
   TOGETHER: 'TOGETHER',
 } as const
 

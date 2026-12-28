@@ -1,10 +1,10 @@
 import anime from 'animejs'
 
-export function addPulse(timeline: anime.AnimeTimelineInstance, targetId: string): void {
+export function addPulse(timeline: anime.AnimeTimelineInstance, targetId: string, scale = 1.2): void {
   timeline
     .add({
       targets: targetId,
-      scale: 1.2,
+      scale,
       direction: 'alternate',
       easing: 'easeOutElastic(1, .6)',
     })

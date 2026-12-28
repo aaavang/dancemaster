@@ -64,6 +64,13 @@ interface WalkToAction {
   bulge: number
 }
 
+interface SwingAlongAction {
+  kind: typeof ActionKinds.SWING_ALONG
+  middleAt: (progress: number) => Point
+  turn: LeftOrRight
+  options: { beats: number; fullTurns: number; endAt: Point; endFacing?: FaceTarget }
+}
+
 interface TogetherAction {
   kind: typeof ActionKinds.TOGETHER
   tracks: Action[][]
@@ -75,6 +82,7 @@ export type Action =
   | FaceAction
   | OrbitAction
   | WalkToAction
+  | SwingAlongAction
   | TogetherAction
 
 /** Move in a straight line without turning. Distances are in full-size pixels and shrink on small screens. */
@@ -120,6 +128,17 @@ export const walkTo = (
   { beats, veer, bulge = 0.1 }: { beats: number; veer?: LeftOrRight; bulge?: number },
 ): Action => ({ kind: ActionKinds.WALK_TO, point: { x, y }, beats, veer, bulge })
 
+/**
+ * Swing around with someone, face to face, while the two of you travel. `middleAt` is where the point between you is
+ * after part (0 to 1) of the way. You go around each other `fullTurns` times, and then as far as it takes to reach
+ * `endAt`.
+ */
+export const swingAlong = (
+  middleAt: (progress: number) => Point,
+  direction: LeftOrRight,
+  options: SwingAlongAction['options'],
+): Action => ({ kind: ActionKinds.SWING_ALONG, middleAt, turn: direction, options })
+
 /** Do several lists of actions at once, such as stepping while turning. Steps ignore the turning. */
 export const together = (...tracks: Action[][]): Action => ({ kind: ActionKinds.TOGETHER, tracks })
 
@@ -153,6 +172,10 @@ const STEP_ANGLES: Record<StepDirection, number> = {
 // Curves are drawn as short straight lines
 const DEGREES_PER_ORBIT_SEGMENT = 15
 const SEGMENTS_PER_CURVED_WALK = 8
+
+// How close partners hold each other when they swing along, and how long they take to get there
+const SWING_RADIUS = 45
+const COMING_TOGETHER_BEATS = 1.5
 
 export function rotateAround(point: Point, pivot: Point, direction: LeftOrRight, degrees: number): Point {
   const radians = ((direction === Turns.RIGHT ? degrees : -degrees) * Math.PI) / 180
@@ -363,6 +386,31 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         const { point, veer, bulge, beats } = action
         const from = pose
         addCurve((progress) => pointAlongWalk(from, point, { veer, bulge }, progress), veer ? SEGMENTS_PER_CURVED_WALK : 1, beats)
+        beat += beats
+        break
+      }
+      case ActionKinds.SWING_ALONG: {
+        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing } } = action
+        const [startMiddle, endMiddle] = [middleAt(0), middleAt(1)]
+        const startHeading = headingBetween(startMiddle, pose)
+        const endHeading = headingBetween(endMiddle, endAt)
+        const sweep = 360 * fullTurns + normalizeHeading(
+          direction === Turns.RIGHT ? endHeading - startHeading : startHeading - endHeading,
+        )
+        const startRadius = Math.hypot(pose.x - startMiddle.x, pose.y - startMiddle.y)
+        const endRadius = Math.hypot(endAt.x - endMiddle.x, endAt.y - endMiddle.y)
+        const pointAt = (progress: number): Point => {
+          const middle = middleAt(progress)
+          // Come together at the start and spread out again at the end
+          const closeness = Math.min(1, (beats * Math.min(progress, 1 - progress)) / COMING_TOGETHER_BEATS)
+          const homeRadius = progress < 0.5 ? startRadius : endRadius
+          const radius = homeRadius + (SWING_RADIUS * around.scale - homeRadius) * closeness
+          const turned = direction === Turns.RIGHT ? sweep * progress : -sweep * progress
+          const offset = forwardOffset(startHeading + turned, radius)
+          return { x: middle.x + offset.x, y: middle.y + offset.y }
+        }
+        addCurve(pointAt, Math.ceil(sweep / DEGREES_PER_ORBIT_SEGMENT), beats)
+        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing })
         beat += beats
         break
       }

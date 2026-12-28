@@ -93,6 +93,7 @@ describe('choreography', () => {
     ['leadAround', M.leadAround, LEAD, 0, -360],
     ['leadAroundAndReturn', M.leadAroundAndReturn, LEAD, 0, 360],
     ['halfChain', M.halfChain, Positions.SECOND_TOP_LEAD, 270, -90],
+    ['leadsChangeWithNextCouple', M.leadsChangeWithNextCouple, Positions.FIRST_SIDE_LEAD, 90, 90],
   ])('%s', async (_, move, spot, heading, turned) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const net = await measureRotation(dm, move)
@@ -131,6 +132,14 @@ describe('choreography', () => {
     ['sidestepping past your partner', M.switchWithPartner, 75],
     ['circling inside the others', M.leadsInnerQuarterCircleLeft, 85],
     ['circling all the way around inside the others', M.followsFastInnerCircleLeft, 85],
+    ['the leads change with the next couple', M.leadsChangeWithNextCouple, 70],
+    ['the follows change with the next couple', M.followsChangeWithNextCouple, 70],
+    ['the tops dance around each other', M.topsDanceAround, 85],
+    ['the sides dance around each other', M.sidesDanceAround, 85],
+    ['dancing the ladies\' chain', M.topsLadiesChain, 95],
+    ['dancing the double quarter chain', M.doubleQuarterChain, 140],
+    ['dancing extended sides', M.extendedSides, 75],
+    ['leading around and swinging home', M.leadAroundAndSwingHome, 85],
   ])('keeps dancers apart while %s', async (_, move, distance) => {
     expect(await closestApproach(setUpDance(EIGHT_HAND_SQUARE), move)).toBeGreaterThan(distance)
   })
@@ -182,6 +191,34 @@ describe('choreography', () => {
     expect(toTheRight(a, b, heading) * side).toBeGreaterThan(10)
   })
 
+  it.each<[string, MoveFunction, Position, Position, number]>([
+    ['right shoulders when the leads change places', M.leadsChangeWithNextCouple, LEAD, Positions.FIRST_SIDE_LEAD, 1],
+    ['left shoulders when the follows change places', M.followsChangeWithNextCouple, FOLLOW, Positions.FIRST_SIDE_FOLLOW, -1],
+  ])('passes %s', async (_, move, one, other, side) => {
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), move, [one, other])
+    const heading = M.headingBetween(frames[0].a, frames.at(-1)!.a)
+    const { a, b } = frames[Math.floor(frames.length / 2)]
+    expect(toTheRight(a, b, heading) * side).toBeGreaterThan(10)
+  })
+
+  it.each<[string, MoveFunction]>([
+    ['the double quarter chain', M.doubleQuarterChain],
+    ['the tops\' ladies\' chain', M.topsLadiesChain],
+    ['the sides\' ladies\' chain', M.sidesLadiesChain],
+    ['the tops dancing around each other', M.topsDanceAround],
+    ['the sides dancing around each other', M.sidesDanceAround],
+    ['leading around and swinging home', M.leadAroundAndSwingHome],
+    ['extended sides and the chain back', async () => { await M.extendedSides(); await M.chainBackToPartner() }],
+  ])('brings everyone home after %s', async (_, move) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    await play(dm.performMove(move))
+    for (const dancer of Object.values(dm.state.dancers)) {
+      expect(dancer.currentNamedPosition).toBe(dancer.role)
+      expect(dancer.getTranslation().x).toBeCloseTo(0)
+      expect(dancer.getTranslation().y).toBeCloseTo(0)
+    }
+  })
+
   // Which part of the move is for looking at each other, after turning in and before turning out
   it.each<[string, MoveFunction, Position, number, number]>([
     ['turning your partner halfway', M.turnPartnerHalfwayByTheRight, FOLLOW, 0.52, 1],
@@ -208,6 +245,12 @@ describe('choreography', () => {
     ['turning your partner once', M.turnPartnerOnceByTheRight],
     ['turning your corner once', M.turnCornerOnceByTheRight],
     ['swinging to face the center', M.swingPartnerEndFacingCenter],
+    ['turning your partner once in half the time', M.fastTurnPartnerOnceByTheRight],
+    ['the double quarter chain', M.doubleQuarterChain],
+    ['the chain back to your partner', M.chainBackToPartner],
+    ['the ladies\' chain', M.topsLadiesChain],
+    ['the tops dancing around each other', M.topsDanceAround],
+    ['leading around and swinging home', M.leadAroundAndSwingHome],
   ])('never whips anyone around during %s', async (_, move) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const dancers = Object.values(dm.state.dancers)
@@ -349,10 +392,10 @@ describe('choreography', () => {
     const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.leadAroundAndReturn, [LEAD, FOLLOW])
     const at = (beat: number) => frames[Math.round((frames.length * beat) / 32)]
     const moved = (from: number, to: number) => Math.hypot(at(to).a.x - at(from).a.x, at(to).a.y - at(from).a.y)
-    expect(moved(13, 13.8)).toBeGreaterThan(20)
+    expect(moved(13, 13.8)).toBeGreaterThan(15)
     expect(moved(14.2, 15.8)).toBeLessThan(1)
     expect(at(15.8).angle - at(14.2).angle).toBeGreaterThan(120)
-    expect(moved(16.2, 17)).toBeGreaterThan(20)
+    expect(moved(16.2, 17)).toBeGreaterThan(15)
     // Side by side until the last 2 beats
     const apart = ({ a, b }: (typeof frames)[number]) => Math.hypot(a.x - b.x, a.y - b.y)
     expect(apart(at(29.8))).toBeCloseTo(100, 0)

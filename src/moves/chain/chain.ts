@@ -4,8 +4,8 @@ import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
-import { headingBetween, headingForEndFacing } from '../core/turn'
-import type { EndFacingType, Position } from '../../types'
+import { headingBetween, headingForEndFacing, oppositeTurn } from '../core/turn'
+import type { EndFacingType, LeftOrRight, Position } from '../../types'
 
 const BULGE = 0.25
 
@@ -14,11 +14,20 @@ interface ChainOptions {
   numSteps: number
   beatsPerStep?: number
   reverse?: boolean
+  /** Which hand to give the first dancer you meet */
+  firstHand?: LeftOrRight
   endFacing: EndFacingType
 }
 
 /** Leads and follows go opposite ways around the set, giving right and left hands in turn to everyone they meet */
-export const chain = ({ title, numSteps, beatsPerStep = 2, reverse = false, endFacing }: ChainOptions): Promise<void> =>
+export const chain = ({
+  title,
+  numSteps,
+  beatsPerStep = 2,
+  reverse = false,
+  firstHand = Turns.RIGHT,
+  endFacing,
+}: ChainOptions): Promise<void> =>
   perform(
     (dancer) => {
       const danceMaster = getDanceMaster()
@@ -32,7 +41,7 @@ export const chain = ({ title, numSteps, beatsPerStep = 2, reverse = false, endF
 
       // Giving the right hand means going past on the left
       const walks = points.map((point, i) =>
-        walkTo(point, { beats: beatsPerStep, veer: i % 2 === 0 ? Turns.LEFT : Turns.RIGHT, bulge: BULGE }),
+        walkTo(point, { beats: beatsPerStep, veer: i % 2 === 0 ? oppositeTurn(firstHand) : firstHand, bulge: BULGE }),
       )
       // Look at the next person during every step, then settle on the end facing
       const headings = points.slice(0, -1).map((point, i) => headingBetween(point, points[i + 1]))
