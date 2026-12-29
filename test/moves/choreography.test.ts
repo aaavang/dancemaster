@@ -379,6 +379,22 @@ describe('choreography', () => {
     }
   })
 
+  it('has leads go straight across and back in circle and cross, and roll on into dancing around', async () => {
+    const at = (spot: Position) => M.positionManager.get(EIGHT_HAND_SQUARE, spot)
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.firstTopsCircleAndCross, [LEAD, FOLLOW])
+    const beat = (n: number) => Math.round((frames.length * n) / 48)
+    const across = at(Positions.SECOND_TOP_LEAD)
+    for (const { a } of frames.slice(beat(16) + 3, beat(20) - 3)) expect(Math.abs(a.x - at(LEAD).x)).toBeLessThan(10)
+    // From the opposite lead's place, already looking at their partner
+    for (const { a, angle } of frames.slice(beat(24) + 3, beat(28) - 3)) {
+      expect(Math.abs(a.x - across.x)).toBeLessThan(10)
+      expect(M.shortestTurn(angle, M.headingBetween(across, at(FOLLOW))).degrees).toBeLessThan(5)
+    }
+    const turning = frames.slice(beat(28) + 3, beat(40))
+    // Without stopping for more than the frame where the dance around takes over
+    for (let i = 3; i < turning.length; i++) expect(turning[i].angle).toBeGreaterThan(turning[i - 3].angle)
+  })
+
   it('has the opposite couple stand still until the leading couple have gone around them in circle and cross', async () => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const [lead, follow, ...opposites] = [

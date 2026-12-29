@@ -1,26 +1,22 @@
 import { EndFacing, Formations, MoveTraits, Relationships, Role, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { face, together, travel, walkTo } from '../core/actions'
+import { face, together, travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
-import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { dancerOn, pointSeenFrom, spotAcross, spotOf } from '../core/spots'
 import { headingBetween } from '../core/turn'
-import { turnWith } from '../partner/turnWith'
-import type { Action, FaceTarget } from '../core/actions'
-import type { Dancer, LeftOrRight, Point, Position } from '../../types'
+import { goStraightAcross, placeOf, turnEachOther } from './straightAcross'
+import type { Action } from '../core/actions'
+import type { Dancer, Position } from '../../types'
 
 // Everything here is in full-size pixels from the middle of the set, as seen from the lead's place he starts from.
 // That's at `ahead` -200, `right` -75, and the follow straight across from there is at `ahead` 200, `right` -75.
-const IN_FRONT_OF_FOLLOW = { ahead: 110, right: -75 }
 /** Three quarters of the way around the corner, with the lead on his way home */
 const CORNER_TURNED = { lead: { ahead: 155, right: -120 }, follow: { ahead: 155, right: -30 } }
 /** Where the lead meets his partner, as seen from home */
 const MEETING_PARTNER = { lead: { ahead: -126, right: 11 }, follow: { ahead: -190, right: 75 } }
-
-const CROSSING_BEATS = 4
 
 /** Everyone a lead dances with, and the places he goes to */
 interface Part {
@@ -36,8 +32,6 @@ interface Part {
   besideOpposite: Position
   besideContrary: Position
 }
-
-const placeOf = (spot: Position): Point => positionManager.get(getDanceMaster().state.formation, spot)
 
 const partOf = (lead: Dancer): Part => {
   const danceMaster = getDanceMaster()
@@ -59,38 +53,6 @@ const partOf = (lead: Dancer): Part => {
   }
 }
 
-interface Ending {
-  at: Point
-  facing: FaceTarget
-}
-
-/** A lead and a follow turn each other from wherever they are */
-const turnEachOther = (
-  [lead, follow]: [Dancer, Dancer],
-  hand: LeftOrRight,
-  { beats, degrees, leadEnds, followEnds, lookOnwardsAfter }: {
-    beats: number
-    degrees: number
-    leadEnds: Ending
-    followEnds: Ending
-    lookOnwardsAfter?: number
-  },
-): [Dancer, Action[]][] => {
-  const turnFor = (dancer: Dancer, other: Dancer, ending: Ending, otherEnding: Ending): [Dancer, Action[]] => [
-    dancer,
-    [turnWith(dancer, other, hand, {
-      beats, degrees, endAt: ending.at, otherEndAt: otherEnding.at, endFacing: ending.facing, lookOnwardsAfter,
-    })],
-  ]
-  return [turnFor(lead, follow, leadEnds, followEnds), turnFor(follow, lead, followEnds, leadEnds)]
-}
-
-const goStraightAcross = (parts: Part[], from: (part: Part) => Position): Promise<void> =>
-  performParts(parts.map((part) => [
-    part.lead,
-    [walkTo(pointSeenFrom(from(part), IN_FRONT_OF_FOLLOW), { beats: CROSSING_BEATS, bulge: 0 })],
-  ]))
-
 /**
  * Five quarters by the left, into the opposite lead's place. After three quarters everyone looks at who they turn next:
  * the leads at their contrary, and the follows at the lead who is coming to them.
@@ -98,13 +60,13 @@ const goStraightAcross = (parts: Part[], from: (part: Part) => Position): Promis
 const turnOpposite = (parts: Part[]): Promise<void> =>
   performParts(parts.flatMap(({ lead, opposite, contrary, besideOpposite }) => {
     const [leadAt, followAt] = [placeOf(besideOpposite), placeOf(spotOf(opposite))]
+    const lookOnwardsAfter = 270
     const nextLead = parts.find((part) => part.contrary === opposite)!
     return turnEachOther([lead, opposite], Turns.LEFT, {
       beats: 6,
       degrees: 450,
-      lookOnwardsAfter: 270,
-      leadEnds: { at: leadAt, facing: headingBetween(leadAt, placeOf(spotOf(contrary))) },
-      followEnds: { at: followAt, facing: headingBetween(followAt, placeOf(nextLead.besideOpposite)) },
+      leadEnds: { at: leadAt, facing: headingBetween(leadAt, placeOf(spotOf(contrary))), lookOnwardsAfter },
+      followEnds: { at: followAt, facing: headingBetween(followAt, placeOf(nextLead.besideOpposite)), lookOnwardsAfter },
     })
   }))
 
@@ -160,10 +122,10 @@ const turnPartnerIntoPlace = (parts: Part[]): Promise<void> =>
 export const skipAcrossTogether = (): Promise<void> =>
   headerManager.keepTitle('Skip Across', async () => {
     const parts = Object.values(getDanceMaster().state.dancers).filter((dancer) => isActive(dancer, Role.LEAD)).map(partOf)
-    await goStraightAcross(parts, ({ home }) => home)
+    await goStraightAcross(parts.map(({ lead, opposite }) => [lead, opposite]))
     await turnOpposite(parts)
     await turnContraryIntoPlace(parts)
-    await goStraightAcross(parts, ({ besideContrary }) => besideContrary)
+    await goStraightAcross(parts.map(({ lead, corner }) => [lead, corner]))
     await turnCorner(parts)
     await goToPartner(parts)
     await turnPartnerIntoPlace(parts)

@@ -1,32 +1,22 @@
-import { Couples, EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits, Relationships, Role, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { face, orbit, rotateAround, together, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { SQUARE_SETS } from '../core/formationSets'
+import { isActive } from '../core/isActive'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { spotOf } from '../core/spots'
+import { dancerOn, relatedSpot, spotAcross, spotOf } from '../core/spots'
 import { headingBetween } from '../core/turn'
 import { sidesDanceAround, topsDanceAround } from '../house/couplesDanceAround'
-import { turnByHand } from '../partner/turnByHand'
 import { turnWith } from '../partner/turnWith'
-import {
-  sideLeadsCrossByTheLeft,
-  sideLeadsCrossByTheRight,
-  topLeadsCrossByTheLeft,
-  topLeadsCrossByTheRight,
-} from './leadsCross'
+import { goStraightAcross, placeOf, turnEachOther } from './straightAcross'
 import type { Action } from '../core/actions'
 import type { LeadingCouple } from '../core/cast'
-import type { Dancer, LeftOrRight, Point } from '../../types'
+import type { Dancer, Point } from '../../types'
 
 type Group = typeof Couples.TOPS | typeof Couples.SIDES
-
-const CROSSINGS = {
-  [Couples.TOPS]: { left: topLeadsCrossByTheLeft, right: topLeadsCrossByTheRight, around: topsDanceAround },
-  [Couples.SIDES]: { left: sideLeadsCrossByTheLeft, right: sideLeadsCrossByTheRight, around: sidesDanceAround },
-}
 
 /** Where someone is in full-size pixels, as seen by the leading couple. `ahead` is from the opposite couple's line. */
 interface FloorPoint {
@@ -131,20 +121,19 @@ const rightHandsAcross = (star: Star): Promise<void> => {
 
 /** The leading couple turn each other by the right all the way home, and the others step back into place */
 const turnHome = ({ lead, follow, oppositeLead, oppositeFollow }: Star): Promise<void> => {
-  const placeOf = (dancer: Dancer) => positionManager.get(getDanceMaster().state.formation, dancer.role)
   const turnPartner = (dancer: Dancer, partner: Dancer): [Dancer, Action[]] => [dancer, [
     turnWith(dancer, partner, Turns.RIGHT, {
       beats: TURNING_HOME_BEATS,
       degrees: 360,
-      endAt: placeOf(dancer),
-      otherEndAt: placeOf(partner),
+      endAt: placeOf(dancer.role),
+      otherEndAt: placeOf(partner.role),
       endFacing: EndFacing.CENTER,
     }),
   ]]
   const stepBack = (dancer: Dancer): [Dancer, Action[]] => [dancer, [
     together(
-      [travel([placeOf(dancer)], { beats: 2, keepFacing: true })],
-      [face(placeOf(dancer).rotation, { beats: 2 })],
+      [travel([placeOf(dancer.role)], { beats: 2, keepFacing: true })],
+      [face(placeOf(dancer.role).rotation, { beats: 2 })],
     ),
   ]]
   return performParts([
@@ -156,30 +145,50 @@ const turnHome = ({ lead, follow, oppositeLead, oppositeFollow }: Star): Promise
 }
 
 /**
+ * Both leads go straight across and turn the opposite follow by the left into the opposite lead's place. Then they go
+ * straight across to their partner, and turn them by the right into place.
+ */
+const crossAndBack = async (group: Group): Promise<void> => {
+  const { dancers } = getDanceMaster().state
+  const parts = Object.values(dancers).filter((dancer) => isActive(dancer, [group, Role.LEAD])).map((lead) => {
+    const [home, across] = [spotOf(lead), spotAcross(lead)]
+    const partner = dancerOn(relatedSpot(lead, Relationships.PARTNER))
+    return { lead, partner, home, across, opposite: dancerOn(relatedSpot(dancerOn(across), Relationships.PARTNER)) }
+  })
+  await goStraightAcross(parts.map(({ lead, opposite }) => [lead, opposite]))
+  await performParts(parts.flatMap(({ lead, opposite, across }) =>
+    turnEachOther([lead, opposite], Turns.LEFT, {
+      beats: 4,
+      degrees: 450,
+      // He looks across at his partner before they are all the way around
+      leadEnds: { at: placeOf(across), facing: EndFacing.CENTER, lookOnwardsAfter: 270 },
+      followEnds: { at: placeOf(spotOf(opposite)), facing: EndFacing.CENTER, lookOnwardsAfter: 360 },
+    })))
+  await goStraightAcross(parts.map(({ lead, partner }) => [lead, partner]))
+  await performParts(parts.flatMap(({ lead, partner, home }) =>
+    // They stay face to face, to dance around next
+    turnEachOther([lead, partner], Turns.RIGHT, {
+      beats: 4,
+      degrees: 270,
+      leadEnds: { at: placeOf(home) },
+      followEnds: { at: placeOf(spotOf(partner)) },
+    })))
+}
+
+/**
  * One couple goes between the opposite couple and around them while they stand still, all four dance around with right
- * hands across, and the leading couple turn each other home. The leads cross to turn the opposite follow, come back to
- * their partner, and the couples dance around each other.
+ * hands across, and the leading couple turn each other home. The leads go straight across to the opposite follow and
+ * turn her into the opposite lead's place, go straight across to their partner and turn them into place, and the
+ * couples dance around each other.
  */
 const circleAndCross = (couple: LeadingCouple, group: Group, title: string): Promise<void> =>
   headerManager.keepTitle(title, async () => {
-    const { left, right, around } = CROSSINGS[group]
-    const turnFollow = (hand: LeftOrRight) =>
-      turnByHand(Relationships.PARTNER, hand, {
-        title: '',
-        halves: 2,
-        beats: 4,
-        endFacing: EndFacing.CENTER,
-        whosActive: group,
-      })
     const star = planStar(couple)
     await goThroughAndAround(star)
     await rightHandsAcross(star)
     await turnHome(star)
-    await left()
-    await turnFollow(Turns.LEFT)
-    await right()
-    await turnFollow(Turns.RIGHT)
-    await around()
+    await crossAndBack(group)
+    await (group === Couples.TOPS ? topsDanceAround() : sidesDanceAround())
   })
 
 export const firstTopsCircleAndCross = (): Promise<void> =>
