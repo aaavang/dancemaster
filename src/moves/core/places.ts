@@ -100,12 +100,12 @@ const fourFacingFour: Places = {
 
 /** Two trios facing each other. Left and right are the dancers' own. */
 const threeFacingThree: Places = {
-  [Positions.TOP_LEFT]: { x: 130, y: -150, rotation: DOWN },
+  [Positions.TOP_LEFT]: { x: 155, y: -150, rotation: DOWN },
   [Positions.TOP_CENTER]: { x: 0, y: -150, rotation: DOWN },
-  [Positions.TOP_RIGHT]: { x: -130, y: -150, rotation: DOWN },
-  [Positions.BOTTOM_LEFT]: { x: -130, y: 150, rotation: UP },
+  [Positions.TOP_RIGHT]: { x: -155, y: -150, rotation: DOWN },
+  [Positions.BOTTOM_LEFT]: { x: -155, y: 150, rotation: UP },
   [Positions.BOTTOM_CENTER]: { x: 0, y: 150, rotation: UP },
-  [Positions.BOTTOM_RIGHT]: { x: 130, y: 150, rotation: UP },
+  [Positions.BOTTOM_RIGHT]: { x: 155, y: 150, rotation: UP },
 }
 
 export const PLACES: Record<Formation, Places> = {

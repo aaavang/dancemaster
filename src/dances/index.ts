@@ -26,6 +26,10 @@ export { haymakersJig } from './haymakersJig'
 export { bridgeOfAthlone } from './bridgeOfAthlone'
 export { wavesOfTory } from './wavesOfTory'
 export { gatesOfDerry } from './gatesOfDerry'
+export { harvestTimeJig } from './harvestTimeJig'
+export { fairyReel } from './fairyReel'
+export { rakesOfMallow } from './rakesOfMallow'
+export { siegeOfEnnis } from './siegeOfEnnis'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
@@ -50,6 +54,10 @@ import { haymakersJig } from './haymakersJig'
 import { bridgeOfAthlone } from './bridgeOfAthlone'
 import { wavesOfTory } from './wavesOfTory'
 import { gatesOfDerry } from './gatesOfDerry'
+import { harvestTimeJig } from './harvestTimeJig'
+import { fairyReel } from './fairyReel'
+import { rakesOfMallow } from './rakesOfMallow'
+import { siegeOfEnnis } from './siegeOfEnnis'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -166,5 +174,25 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: 'Gates of Derry',
     formation: Formations.ALTERNATING_LINES,
     executor: gatesOfDerry,
+  },
+  'Harvest-Time Jig': {
+    name: 'Harvest-Time Jig',
+    formation: Formations.THREE_FACING_THREE,
+    executor: harvestTimeJig,
+  },
+  'Fairy Reel': {
+    name: 'Fairy Reel',
+    formation: Formations.THREE_FACING_THREE,
+    executor: fairyReel,
+  },
+  'Rakes of Mallow': {
+    name: 'Rakes of Mallow',
+    formation: Formations.THREE_FACING_THREE,
+    executor: rakesOfMallow,
+  },
+  'Siege of Ennis': {
+    name: 'Siege of Ennis',
+    formation: Formations.FOUR_FACING_FOUR,
+    executor: siegeOfEnnis,
   },
 }

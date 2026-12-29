@@ -6,7 +6,7 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 
 - **Formations**: Squares, two facing two, trios, four facing four, long lines of two to six couples, and rings of three to eight couples
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
-- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage, Siege of Carrick, Antrim Reel, An Rince Mór, Rince Fada, Haste to the Wedding, Glencar Reel, Haymakers' Jig, Bridge of Athlone, Waves of Tory, Gates of Derry
+- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage, Siege of Carrick, Antrim Reel, An Rince Mór, Rince Fada, Haste to the Wedding, Glencar Reel, Haymakers' Jig, Bridge of Athlone, Waves of Tory, Gates of Derry, Harvest-Time Jig, Fairy Reel, Rakes of Mallow, Siege of Ennis
 - **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor
 - **Interactive**: Click dancers to see their role and relationships
 
@@ -127,6 +127,8 @@ src/
     house/          Quarter house, around the house, see saw, lead around
     theatrical/     Claps, stamps, roly poly, arches, thread the needle
     lines/          Moves for long dances, where partners face each other in two lines
+    trios/          Moves for two trios facing each other
+    fours/          Moves for two lines of four facing each other
     special/        Go home, mingle, randomize, cross over
 public/
   clap.mp3          Clap sound effect

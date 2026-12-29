@@ -30,12 +30,17 @@ const BARS_IN_THE_BOOK: Record<string, number> = {
   'Bridge of Athlone': 72,
   'Waves of Tory': 96,
   'Gates of Derry': 80,
+  'Harvest-Time Jig': 64,
+  'Fairy Reel': 96,
+  'Rakes of Mallow': 40,
+  'Siege of Ennis': 32,
 }
 
 /** Dances that go on with someone new the next time through */
 const PROGRESSIVE = [
   'Bonfire Dance', 'Walls of Limerick', 'Siege of Carrick', 'Antrim Reel', 'Rince Fada', 'Haste to the Wedding', "Haymakers' Jig",
-  'Bridge of Athlone', 'Waves of Tory', 'Gates of Derry',
+  'Bridge of Athlone', 'Waves of Tory', 'Gates of Derry', 'Harvest-Time Jig', 'Fairy Reel',
+  'Rakes of Mallow', 'Siege of Ennis',
 ]
 const ENDS_AT_HOME = Object.keys(BARS_IN_THE_BOOK).filter((name) => !PROGRESSIVE.includes(name))
 
