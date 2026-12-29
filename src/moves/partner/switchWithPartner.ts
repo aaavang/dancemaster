@@ -3,20 +3,23 @@ import { face, together, walkTo } from '../core/actions'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { relatedSpot } from '../core/spots'
+import { relatedSpot, spotOf } from '../core/spots'
 import type { Dancer, Relationship } from '../../types'
 import type { Action } from '../core/actions'
 
 // Enough for the two dancers to clear each other
 const BULGE = 0.27
+const LEAST_PASSING_DISTANCE = 40
 
 /**
  * Sidestep past someone into their place. Whoever goes to their right passes behind, and whoever goes to their
  * left passes in front.
  */
 const sidestepPast = (dancer: Dancer, other: Relationship, beats: number): Action => {
-  const place = positionManager.get(getDanceMaster().state.formation, relatedSpot(dancer, other))
-  return walkTo(place, { beats, veer: Turns.RIGHT, bulge: BULGE })
+  const { formation } = getDanceMaster().state
+  const [from, to] = [spotOf(dancer), relatedSpot(dancer, other)].map((spot) => positionManager.get(formation, spot))
+  const least = (LEAST_PASSING_DISTANCE * positionManager.scaleFactor) / Math.hypot(to.x - from.x, to.y - from.y)
+  return walkTo(to, { beats, veer: Turns.RIGHT, bulge: Math.max(BULGE, least) })
 }
 
 export const switchWithPartner = (numBeats = 4): Promise<void> =>

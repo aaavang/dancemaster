@@ -34,6 +34,8 @@ const BARS_IN_THE_BOOK: Record<string, number> = {
   'Fairy Reel': 96,
   'Rakes of Mallow': 40,
   'Siege of Ennis': 32,
+  'Duke Reel': 232,
+  "Lannigan's Ball": 112,
 }
 
 /** Dances that go on with someone new the next time through */

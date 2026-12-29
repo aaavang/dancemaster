@@ -250,6 +250,23 @@ import {
   foursPassThrough,
   sidestepOneWayRight,
   sidestepOneWayLeft,
+  swingAroundTheRing,
+  firstCoupleFigureOfEight,
+  secondCoupleFigureOfEight,
+  thirdCoupleFigureOfEight,
+  firstAndSecondCoupleChain,
+  secondAndThirdCoupleChain,
+  thirdAndFirstCoupleChain,
+  linkRightArmsWithPartnerOnce,
+  linkLeftArmsWithCornerOnce,
+  longRingClockwise,
+  longRingAnticlockwise,
+  followsRingAndTurnPartner,
+  leadsRingAndTurnPartner,
+  flirtation,
+  stackUp,
+  riseAndGrindEndFacingPartner,
+  riseAndGrindEndFacingCenter,
 } from './moves'
 import type { MoveFunction } from './types'
 
@@ -265,6 +282,7 @@ export const categoryLabels: Record<string, string> = {
   'moves-lines': 'Long Dances',
   'moves-trios': 'Trios',
   'moves-fours': 'Four Facing Four',
+  'moves-rings': 'Round Dances',
 }
 
 /** Every move that has a button, grouped by the panel section it appears in */
@@ -373,6 +391,8 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'linkLeftArmsWithPartnerOnce', func: linkLeftArmsWithPartnerOnce },
     { name: 'longSwingCorner', func: longSwingCorner },
     { name: 'longSwingPartner', func: longSwingPartner },
+    { name: 'linkRightArmsWithPartnerOnce', func: linkRightArmsWithPartnerOnce },
+    { name: 'linkLeftArmsWithCornerOnce', func: linkLeftArmsWithCornerOnce },
   ],
   'moves-circle': [
     { name: 'quarterCircleLeft', func: quarterCircleLeft },
@@ -479,6 +499,8 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'followsAdvanceWithStomps', func: followsAdvanceWithStomps },
     { name: 'ringTheBell', func: defineMove('ringTheBell', () => ringTheBell(4)) },
     { name: 'stampClapAndChangePlaces', func: stampClapAndChangePlaces },
+    { name: 'riseAndGrindEndFacingPartner', func: riseAndGrindEndFacingPartner },
+    { name: 'riseAndGrindEndFacingCenter', func: riseAndGrindEndFacingCenter },
   ],
   'moves-lines': [
     { name: 'risingStepOnTheDiagonal', func: risingStepOnTheDiagonal },
@@ -539,5 +561,20 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'couplesSidestepAcross', func: couplesSidestepAcross },
     { name: 'foursHandsAcross', func: foursHandsAcross },
     { name: 'foursPassThrough', func: foursPassThrough },
+  ],
+  'moves-rings': [
+    { name: 'swingAroundTheRing', func: swingAroundTheRing },
+    { name: 'firstCoupleFigureOfEight', func: firstCoupleFigureOfEight },
+    { name: 'secondCoupleFigureOfEight', func: secondCoupleFigureOfEight },
+    { name: 'thirdCoupleFigureOfEight', func: thirdCoupleFigureOfEight },
+    { name: 'firstAndSecondCoupleChain', func: firstAndSecondCoupleChain },
+    { name: 'secondAndThirdCoupleChain', func: secondAndThirdCoupleChain },
+    { name: 'thirdAndFirstCoupleChain', func: thirdAndFirstCoupleChain },
+    { name: 'longRingClockwise', func: longRingClockwise },
+    { name: 'longRingAnticlockwise', func: longRingAnticlockwise },
+    { name: 'followsRingAndTurnPartner', func: followsRingAndTurnPartner },
+    { name: 'leadsRingAndTurnPartner', func: leadsRingAndTurnPartner },
+    { name: 'flirtation', func: flirtation },
+    { name: 'stackUp', func: stackUp },
   ],
 }

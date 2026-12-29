@@ -1,0 +1,23 @@
+import { EndFacing } from '../../enums'
+import { headerManager } from '../../header'
+import { face, wait } from '../core/actions'
+import { perform } from '../core/perform'
+import { getDanceMaster } from '../core/registry'
+import { risingStepHops } from './risingStep'
+import type { FaceTarget } from '../core/actions'
+
+const [HOPPING_BEATS, TURNING_BEATS] = [14, 2]
+
+/** Dance the jig's rising step for 8 bars, and turn to someone else at the end */
+const riseAndGrind = (endFacing: FaceTarget): Promise<void> =>
+  headerManager.keepTitle('Rise and Grind', async () => {
+    const dancers = Object.values(getDanceMaster().state.dancers)
+    await perform([wait(HOPPING_BEATS)], {
+      title: '',
+      alongside: dancers.map((dancer) => risingStepHops(dancer, HOPPING_BEATS)),
+    })
+    await perform([face(endFacing, { beats: TURNING_BEATS })], { title: '' })
+  })
+
+export const riseAndGrindEndFacingPartner = () => riseAndGrind(EndFacing.PARTNER)
+export const riseAndGrindEndFacingCenter = () => riseAndGrind(EndFacing.CENTER)

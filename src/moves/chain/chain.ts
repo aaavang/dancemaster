@@ -8,6 +8,8 @@ import { headingBetween, headingForEndFacing, oppositeTurn } from '../core/turn'
 import type { EndFacingType, LeftOrRight, Position } from '../../types'
 
 const BULGE = 0.25
+// In full-size pixels, for rings where dancers stand close together
+const LEAST_PASSING_DISTANCE = 40
 
 interface ChainOptions {
   title: string
@@ -40,9 +42,12 @@ export const chain = ({
       const points = spots.map((spot) => positionManager.get(danceMaster.state.formation, spot))
 
       // Giving the right hand means going past on the left
-      const walks = points.map((point, i) =>
-        walkTo(point, { beats: beatsPerStep, veer: i % 2 === 0 ? oppositeTurn(firstHand) : firstHand, bulge: BULGE }),
-      )
+      const walks = points.map((point, i) => {
+        const from = points[i - 1] ?? positionManager.get(danceMaster.state.formation, spotOf(dancer))
+        const distance = Math.hypot(point.x - from.x, point.y - from.y)
+        const bulge = Math.max(BULGE, (LEAST_PASSING_DISTANCE * positionManager.scaleFactor) / distance)
+        return walkTo(point, { beats: beatsPerStep, veer: i % 2 === 0 ? oppositeTurn(firstHand) : firstHand, bulge })
+      })
       // Look at the next person during every step, then settle on the end facing
       const headings = points.slice(0, -1).map((point, i) => headingBetween(point, points[i + 1]))
       const endHeading = headingForEndFacing(endFacing, spots[numSteps - 1])

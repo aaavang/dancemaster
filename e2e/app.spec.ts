@@ -64,7 +64,7 @@ test('loads with eight dancers and all the controls', async ({ page }) => {
   await expect(page.locator('#formations button')).toHaveText([
     'EIGHT_HAND_SQUARE', 'TWO_FACING_TWO', 'THREE_FACING_THREE',
   ])
-  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May', "St. Patrick's Day", 'Eight-Hand Reel', 'Morris Reel', 'The Cross Reel', 'High-Cauled Cap', 'Eight-Hand Jig', 'Four-Hand Reel', 'Humours of Bandon', 'Trip to the Cottage', 'Siege of Carrick', 'Antrim Reel', 'An Rince Mór', 'Rince Fada', 'Haste to the Wedding', 'Glencar Reel', "Haymakers' Jig", 'Bridge of Athlone', 'Waves of Tory', 'Gates of Derry', 'Harvest-Time Jig', 'Fairy Reel', 'Rakes of Mallow', 'Siege of Ennis'])
+  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May', "St. Patrick's Day", 'Eight-Hand Reel', 'Morris Reel', 'The Cross Reel', 'High-Cauled Cap', 'Eight-Hand Jig', 'Four-Hand Reel', 'Humours of Bandon', 'Trip to the Cottage', 'Siege of Carrick', 'Antrim Reel', 'An Rince Mór', 'Rince Fada', 'Haste to the Wedding', 'Glencar Reel', "Haymakers' Jig", 'Bridge of Athlone', 'Waves of Tory', 'Gates of Derry', 'Harvest-Time Jig', 'Fairy Reel', 'Rakes of Mallow', 'Siege of Ennis', 'Duke Reel', "Lannigan's Ball"])
   const categories = page.locator('.accordion-body')
   await expect(categories).toHaveCount(8)
   for (const category of await categories.all()) expect(await category.locator('button').count()).toBeGreaterThan(0)
@@ -145,6 +145,8 @@ for (const [dance, lastMove] of [
   ['Fairy Reel', 'Advance, Retire and Pass Through'],
   ['Rakes of Mallow', 'Swing Out to the Next Trio'],
   ['Siege of Ennis', 'Advance, Retire and Pass Through'],
+  ['Duke Reel', 'Swing Around'],
+  ["Lannigan's Ball", 'Ring Anticlockwise'],
 ]) {
   test(`dances ${dance} to the end without warnings`, async ({ page }) => {
     test.setTimeout(150_000)

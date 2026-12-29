@@ -17,4 +17,18 @@ export const linkRightArmsWithCornerOnce = (): Promise<void> =>
 export const linkLeftArmsWithPartnerOnce = (): Promise<void> =>
   linkArmsOnce(Relationships.PARTNER, Turns.LEFT, { beats: 4, endFacing: EndFacing.CORNER })
 
-declareTraits([linkRightArmsOnce, linkRightArmsWithCornerOnce, linkLeftArmsWithPartnerOnce], MoveTraits.SPINS)
+export const linkRightArmsWithPartnerOnce = (): Promise<void> =>
+  linkArmsOnce(Relationships.PARTNER, Turns.RIGHT, { beats: 4, endFacing: EndFacing.CORNER })
+export const linkLeftArmsWithCornerOnce = (): Promise<void> =>
+  linkArmsOnce(Relationships.CORNER, Turns.LEFT, { beats: 4, endFacing: EndFacing.PARTNER })
+
+declareTraits(
+  [
+    linkRightArmsOnce,
+    linkRightArmsWithCornerOnce,
+    linkLeftArmsWithPartnerOnce,
+    linkRightArmsWithPartnerOnce,
+    linkLeftArmsWithCornerOnce,
+  ],
+  MoveTraits.SPINS,
+)
