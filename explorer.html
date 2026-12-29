@@ -13,6 +13,10 @@
         <input type="search" id="explorer-search" placeholder="Search moves..." aria-label="Search moves" autocomplete="off" />
     </header>
     <div id="move-list"></div>
+    <section id="move-text" aria-label="About this move">
+        <div id="move-description"></div>
+        <code id="move-path"></code>
+    </section>
 </nav>
 <main>
     <div id="toolbar">
@@ -33,11 +37,15 @@
         <label>Formation <select id="formation"></select></label>
         <label><input type="checkbox" id="repeat" checked /> Repeat</label>
         <label><input type="checkbox" id="show-paths" checked /> Show paths</label>
+        <label><input type="checkbox" id="show-source" /> Show source</label>
     </div>
-    <div id="stage">
-        <svg id="trails" aria-hidden="true"></svg>
-        <div id="dance-floor"></div>
-        <div id="header"></div>
+    <div id="floor-and-source">
+        <div id="stage">
+            <svg id="trails" aria-hidden="true"></svg>
+            <div id="dance-floor"></div>
+            <div id="header"></div>
+        </div>
+        <pre id="move-source" tabindex="0" aria-label="Source of this move" hidden></pre>
     </div>
 </main>
 <div id="dance-warnings" role="status" hidden>

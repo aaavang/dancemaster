@@ -77,6 +77,25 @@ test('switches moves part way through, pauses, slows down and stops repeating', 
   await expect(page.locator('#dance-warnings')).toBeHidden()
 })
 
+test('shows what a move is meant to do, and its source', async ({ page }) => {
+  await openExplorer(page, '?move=firstTopsCircleAndCross')
+  await expect(page.locator('#move-description')).toContainText('One couple goes between the opposite couple')
+  await expect(page.locator('#move-path')).toHaveText('src/moves/special/circleAndCross.ts')
+  await expect(page.locator('#move-source')).toBeHidden()
+
+  const middle = async () => (await page.locator('#stage').boundingBox())!.width / 2
+  const before = await middle()
+  await page.getByLabel('Show source').check()
+  await expect(page.locator('#move-source')).toContainText('export const firstTopsCircleAndCross')
+  expect(await middle()).toBeLessThan(before)
+  await expect(page.locator('.dancer:visible')).toHaveCount(8)
+
+  await page.getByRole('button', { name: 'sides', exact: true }).click()
+  await expect(page.locator('#move-description')).toContainText('Sidestep past your partner and back')
+  await page.reload()
+  await expect(page.locator('#move-source')).toContainText('export const sides')
+})
+
 test('only offers the formations a move can be danced in', async ({ page }) => {
   await openExplorer(page, '?move=topsAdvanceAndRetire&formation=THREE_COUPLE_RING')
   const options = page.locator('#formation option')

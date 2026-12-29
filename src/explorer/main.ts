@@ -8,11 +8,13 @@ import { categoryLabels, moveCategories } from '../moveCatalog'
 import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
 import { pauseAnimations, resumeAnimations, setPlaybackSpeed } from '../playback'
 import { setupWarningsPanel } from '../warningsPanel'
+import { getMoveText } from './moveText'
 import { Trails } from './trails'
 import type { Formation, MoveFunction } from '../types'
 
 const FORMATIONS: Formation[] = Object.values(Formations)
 const REPEAT_DELAY_MS = 1000
+const SHOW_SOURCE_KEY = 'explorer-show-source'
 
 const Playing = { YES: 'YES', PAUSED: 'PAUSED', FINISHED: 'FINISHED' } as const
 const PLAY_LABELS = { [Playing.YES]: 'Pause', [Playing.PAUSED]: 'Resume', [Playing.FINISHED]: 'Play' }
@@ -25,8 +27,13 @@ const formationSelect = find<HTMLSelectElement>('#formation')
 const speedSelect = find<HTMLSelectElement>('#speed')
 const repeat = find<HTMLInputElement>('#repeat')
 const showPaths = find<HTMLInputElement>('#show-paths')
+const showSource = find<HTMLInputElement>('#show-source')
+const sourceText = find<HTMLElement>('#move-source')
 const playButton = find<HTMLButtonElement>('#play')
 const info = find<HTMLElement>('#move-info')
+
+showSource.checked = localStorage.getItem(SHOW_SOURCE_KEY) === 'true'
+sourceText.hidden = !showSource.checked
 
 const fitToStage = () => positionManager.recalculate(stage.clientWidth, stage.clientHeight)
 fitToStage()
@@ -86,6 +93,20 @@ async function playFromHome(): Promise<void> {
   else setPlaying(Playing.FINISHED)
 }
 
+/** What the move is meant to do, and how it does it */
+function showText(name: string): void {
+  const text = getMoveText(name)
+  const paragraphs = (text?.description ?? []).map((description) => {
+    const paragraph = document.createElement('p')
+    paragraph.textContent = description
+    return paragraph
+  })
+  find('#move-description').replaceChildren(...paragraphs)
+  find('#move-path').textContent = text?.path ?? ''
+  sourceText.textContent = text?.source ?? ''
+  sourceText.scrollTop = 0
+}
+
 function select(name: string): void {
   buttons.get(selected)?.removeAttribute('aria-current')
   selected = name
@@ -94,6 +115,7 @@ function select(name: string): void {
   button.scrollIntoView({ block: 'nearest' })
   find('#move-title').textContent = name
   info.textContent = ''
+  showText(name)
   const formations = getMoveFormations(moves.get(name)!) ?? FORMATIONS
   formationSelect.replaceChildren(...formations.map((formation) => new Option(formation)))
   formationSelect.value = formations.includes(chosenFormation) ? chosenFormation : formations[0]
@@ -157,10 +179,16 @@ speedSelect.addEventListener('change', () => setPlaybackSpeed(Number(speedSelect
 showPaths.addEventListener('change', () => stage.classList.toggle('hide-paths', !showPaths.checked))
 playButton.addEventListener('click', togglePlaying)
 find('#restart').addEventListener('click', () => void playFromHome())
-window.addEventListener('resize', () => {
+const refit = () => {
   fitToStage()
   void playFromHome()
+}
+showSource.addEventListener('change', () => {
+  sourceText.hidden = !showSource.checked
+  localStorage.setItem(SHOW_SOURCE_KEY, String(showSource.checked))
+  refit()
 })
+window.addEventListener('resize', refit)
 
 const params = new URLSearchParams(window.location.search)
 const wantedFormation = FORMATIONS.find((formation) => formation === params.get('formation'))
