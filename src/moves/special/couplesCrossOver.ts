@@ -1,9 +1,9 @@
-import { Couples, Directions, Turns } from '../../enums'
+import { Couples, Turns } from '../../enums'
 import { orbit, together, turn, walkTo } from '../core/actions'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { spotAfterQuarters, spotOf } from '../core/spots'
+import { spotAcross, spotOf } from '../core/spots'
 import { forwardOffset } from '../core/turn'
 import type { Point, WhosActive } from '../../types'
 
@@ -24,7 +24,7 @@ const couplesCrossOver = (whosActive: WhosActive, title: string): Promise<void> 
       const danceMaster = getDanceMaster()
       const { formation } = danceMaster.state
       const { rotation } = positionManager.get(formation, spotOf(dancer))
-      const end = positionManager.get(formation, spotAfterQuarters(dancer, Directions.RIGHT, 2))
+      const end = positionManager.get(formation, spotAcross(dancer))
 
       /** A point past the middle of the set and to the right, as seen from where this dancer starts */
       const beyondCenter = (aheadBy: number, sideways: number): Point => {

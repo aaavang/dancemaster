@@ -32,6 +32,7 @@ export { rakesOfMallow } from './rakesOfMallow'
 export { siegeOfEnnis } from './siegeOfEnnis'
 export { dukeReel } from './dukeReel'
 export { lannigansBall } from './lannigansBall'
+export { sixteenHandReel } from './sixteenHandReel'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
@@ -62,6 +63,7 @@ import { rakesOfMallow } from './rakesOfMallow'
 import { siegeOfEnnis } from './siegeOfEnnis'
 import { dukeReel } from './dukeReel'
 import { lannigansBall } from './lannigansBall'
+import { sixteenHandReel } from './sixteenHandReel'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -208,5 +210,10 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: "Lannigan's Ball",
     formation: Formations.SIX_COUPLE_RING,
     executor: lannigansBall,
+  },
+  'Sixteen-Hand Reel': {
+    name: 'Sixteen-Hand Reel',
+    formation: Formations.EIGHT_COUPLE_RING,
+    executor: sixteenHandReel,
   },
 }

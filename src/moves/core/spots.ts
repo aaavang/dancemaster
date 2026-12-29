@@ -1,4 +1,4 @@
-import { DancerLayouts, Positions } from '../../enums'
+import { DancerLayouts, Directions, Positions } from '../../enums'
 import { positionManager } from './positions'
 import { forwardOffset } from './turn'
 import { getDanceMaster } from './registry'
@@ -42,6 +42,10 @@ export function pointSeenFrom(spot: Position, { ahead, right }: { ahead: number;
 export function relatedSpot(dancer: Dancer, relationship: Relationship): Position {
   return getDanceMaster().getPositionNameFromRelationship(spotOf(dancer), relationship)
 }
+
+/** The same place in the couple across the set */
+export const spotAcross = (dancer: Dancer): Position =>
+  spotAfterQuarters(dancer, Directions.RIGHT, DancerLayouts[getDanceMaster().state.formation].length / 4)
 
 /** The spot a dancer reaches by progressing around the set, one couple's place for every quarter */
 export function spotAfterQuarters(dancer: Dancer, direction: Direction, quarters: number): Position {

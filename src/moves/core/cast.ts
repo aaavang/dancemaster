@@ -7,7 +7,7 @@ import type { Action } from './actions'
 import type { Dancer, Point, Position } from '../../types'
 
 /** A couple who lead a figure */
-export type LeadingCouple = Exclude<keyof typeof Couples, 'TOPS' | 'SIDES'>
+export type LeadingCouple = Exclude<keyof typeof Couples, 'TOPS' | 'SIDES' | 'NEXT_TOPS' | 'NEXT_SIDES'>
 
 /** Four dancers in a figure for one couple and the couple opposite, and the floor as the leading couple sees it */
 export interface Cast {

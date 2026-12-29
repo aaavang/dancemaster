@@ -1,13 +1,13 @@
-import { Couples, EndFacing, MoveTraits, Turns } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits, Turns } from '../../enums'
 import { swingAlong } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
 import { titleFor } from '../core/title'
-import { forwardOffset } from '../core/turn'
+import { forwardOffset, headingBetween } from '../core/turn'
 import { middleOfCouple } from './leadingAround'
 import { makeRoom } from './makeRoom'
 import type { Group } from '../core/title'
@@ -26,7 +26,7 @@ const couplesDanceAround = (couples: Group): Promise<void> =>
       const start = middleOfCouple(dancer)
       const back = { x: start.x - setCenter.x, y: start.y - setCenter.y }
       // Facing the center, anticlockwise is to your right
-      const right = forwardOffset(home.rotation + 90, PASSING_DISTANCE * scaleFactor)
+      const right = forwardOffset(headingBetween(start, setCenter) + 90, PASSING_DISTANCE * scaleFactor)
       const middleAt = (progress: number) => {
         const angle = 2 * Math.PI * progress
         return {
@@ -43,5 +43,8 @@ const couplesDanceAround = (couples: Group): Promise<void> =>
 
 export const topsDanceAround = (): Promise<void> => couplesDanceAround(Couples.TOPS)
 export const sidesDanceAround = (): Promise<void> => couplesDanceAround(Couples.SIDES)
+export const nextTopsDanceAround = (): Promise<void> => couplesDanceAround(Couples.NEXT_TOPS)
+export const nextSidesDanceAround = (): Promise<void> => couplesDanceAround(Couples.NEXT_SIDES)
 
-declareTraits([topsDanceAround, sidesDanceAround], MoveTraits.SPINS)
+declareTraits([topsDanceAround, sidesDanceAround, nextTopsDanceAround, nextSidesDanceAround], MoveTraits.SPINS)
+declareFormation([nextTopsDanceAround, nextSidesDanceAround], Formations.EIGHT_COUPLE_RING)

@@ -32,6 +32,9 @@ export const Couples = {
   SECOND_TOPS: 'SECOND_TOPS',
   FIRST_SIDES: 'FIRST_SIDES',
   SECOND_SIDES: 'SECOND_SIDES',
+  /** With eight couples, the ones on the right of the tops and of the sides. The book calls them second tops and sides. */
+  NEXT_TOPS: 'NEXT_TOPS',
+  NEXT_SIDES: 'NEXT_SIDES',
 } as const
 
 /** Someone of the other role, as seen from a dancer's spot */

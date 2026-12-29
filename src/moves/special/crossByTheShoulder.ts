@@ -1,9 +1,9 @@
-import { Directions, StepDirections } from '../../enums'
+import { StepDirections } from '../../enums'
 import { travel } from '../core/actions'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { pointSeenFrom, spotAfterQuarters, spotOf } from '../core/spots'
+import { pointSeenFrom, spotAcross, spotOf } from '../core/spots'
 import type { FaceTarget } from '../core/actions'
 import type { LeftOrRight, WhosActive } from '../../types'
 
@@ -23,7 +23,7 @@ export const crossByTheShoulder = (
   perform(
     (dancer) => {
       const right = shoulder === StepDirections.RIGHT ? -passingDistance : passingDistance
-      const end = positionManager.get(getDanceMaster().state.formation, spotAfterQuarters(dancer, Directions.RIGHT, 2))
+      const end = positionManager.get(getDanceMaster().state.formation, spotAcross(dancer))
       return [travel([pointSeenFrom(spotOf(dancer), { ahead: 0, right }), end], { beats: 4, endFacing })]
     },
     { title, whosActive },

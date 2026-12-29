@@ -6,10 +6,14 @@ import type { EndFacingType } from '../../types'
 
 const stepsHalfway = () => DancerLayouts[getDanceMaster().state.formation].length / 2
 
+/** In a big set, with a bar and a half for everyone you meet */
+export const slowHalfChain = (): Promise<void> =>
+  chain({ title: 'Half Chain', numSteps: stepsHalfway(), beatsPerStep: 3, endFacing: EndFacing.PARTNER })
+
 export const halfChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
   chain({ title: 'Half Chain', numSteps: stepsHalfway(), endFacing })
 
 export const reverseHalfChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
   chain({ title: 'Reverse Half Chain', numSteps: stepsHalfway(), reverse: true, endFacing })
 
-declareTraits([halfChain, reverseHalfChain], MoveTraits.SPINS)
+declareTraits([slowHalfChain, halfChain, reverseHalfChain], MoveTraits.SPINS)

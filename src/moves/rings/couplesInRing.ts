@@ -1,7 +1,10 @@
+import { DancerLayouts, StepDirections } from '../../enums'
 import { placeOf } from '../core/floor'
 import { positionManager } from '../core/positions'
+import { getDanceMaster } from '../core/registry'
+import { dancerOn } from '../core/spots'
 import { headingBetween } from '../core/turn'
-import type { Dancer, Point } from '../../types'
+import type { Dancer, LeftOrRight, Point } from '../../types'
 
 export interface Couple {
   lead: Dancer
@@ -48,3 +51,18 @@ export const viewOf = (couple: Couple): CoupleView => {
 
 /** Someone's heading from the middle of the set, in their place */
 export const headingInRing = (dancer: Dancer): number => headingBetween(positionManager.setCenter, placeOf(dancer))
+
+/** Everyone in pairs of neighbouring couples, for the tops and sides together with the couple on their right or left */
+export const pairsOfCouples = (coupleOn: LeftOrRight): [Couple, Couple][] => {
+  const layout = DancerLayouts[getDanceMaster().state.formation]
+  const couples = Array.from({ length: layout.length / 2 }, (_, i): Couple => ({
+    lead: dancerOn(layout[2 * i]),
+    follow: dancerOn(layout[2 * i + 1]),
+  }))
+  // The layout goes anticlockwise, which is to the right, and starts with a top couple
+  const first = coupleOn === StepDirections.RIGHT ? 0 : 1
+  return Array.from({ length: couples.length / 2 }, (_, i) => [
+    couples[2 * i + first],
+    couples[(2 * i + first + 1) % couples.length],
+  ])
+}

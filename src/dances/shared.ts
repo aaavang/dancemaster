@@ -14,6 +14,7 @@ import {
   twoThreesToTheLeft,
   twoThreesToTheRight,
 } from '../moves'
+import type { MoveFunction } from '../types'
 
 /**
  * Figures that the eight-hand dances in the book have in common. They say "as in the Eight-Hand Reel", or the
@@ -41,7 +42,7 @@ const circleRightAndLeft = [quarterCircleRight, twoThreesToTheRight, quarterCirc
 const circleLeftAndRight = [quarterCircleLeft, twoThreesToTheLeft, quarterCircleRight, twoThreesToTheRight]
 
 /** Everyone in a ring: in and out twice, around one way and back, the same again the other way, and swing */
-export const finishFigure = () =>
+export const finishFigure = (swing: MoveFunction = aroundTheHouseEndFacingCenter) =>
   new Moves([
     advanceAndRetire,
     advanceAndRetire,
@@ -49,5 +50,5 @@ export const finishFigure = () =>
     advanceAndRetire,
     advanceAndRetire,
     ...circleLeftAndRight,
-    aroundTheHouseEndFacingCenter,
+    swing,
   ], { bars: 40 })
