@@ -206,12 +206,14 @@ export function makeTurnTimeline(
   turns: TurnSpec | TurnSpec[],
   onComplete?: () => void,
 ): anime.AnimeTimelineInstance {
+  const starts: (() => void)[] = []
   const timeline = anime.timeline({
     targets: dancer.arrowElem,
     easing: 'linear',
     autoplay: false,
     complete: () => {
-      // Rounding can leave the last turn a hair short of its end
+      // Rounding can leave the last turn a hair short of its end, or even without a start if it was very short
+      starts.forEach((start) => start())
       danceMonitor.turnFinished(dancer)
       onComplete?.()
     },
@@ -229,11 +231,20 @@ export function makeTurnTimeline(
   markSnaps(timedTurns)
 
   for (const { plan, startBeat, endBeat } of timedTurns) {
+    // anime.js says that something began a frame late, which can be after it's over
+    let hasStarted = false
+    const start = () => {
+      if (hasStarted) return
+      hasStarted = true
+      danceMonitor.turnStarted(dancer, plan)
+    }
+    starts.push(start)
     timeline.add({
       rotate: plan.to,
       duration: (endBeat - startBeat) * BEATS,
-      begin: () => danceMonitor.turnStarted(dancer, plan),
+      begin: start,
       complete: () => {
+        start()
         dancer.currentPose.rotation = plan.to
         danceMonitor.turnFinished(dancer)
       },

@@ -41,13 +41,13 @@ export function setUpDance(formation: Formation) {
 }
 
 /** Run animation frames until the promise settles */
-export async function play<T>(dancing: Promise<T>, onFrame?: () => void): Promise<T> {
+export async function play<T>(dancing: Promise<T>, onFrame?: () => void, frameMs = FRAME_MS): Promise<T> {
   let settled = false
   let idleFrames = 0
   const watch = dancing.finally(() => { settled = true })
   watch.catch(() => {})
   while (!settled) {
-    now += FRAME_MS
+    now += frameMs
     const due = frames
     frames = []
     due.forEach((callback) => callback(now))
@@ -63,11 +63,12 @@ export async function play<T>(dancing: Promise<T>, onFrame?: () => void): Promis
 export async function collectWarnings(
   danceMaster: InstanceType<typeof DanceMaster>,
   moves: MoveFunction[],
+  frameMs = FRAME_MS,
 ): Promise<{ kind: string; message: string }[]> {
   const warnings: { kind: string; message: string }[] = []
   const stop = danceMonitor.onWarning(({ kind, message }) => warnings.push({ kind, message }))
   try {
-    for (const move of moves) await play(danceMaster.performMove(move))
+    for (const move of moves) await play(danceMaster.performMove(move), undefined, frameMs)
   } finally {
     stop()
   }
