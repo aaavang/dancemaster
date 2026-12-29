@@ -60,7 +60,7 @@ const passUnderTheArch = async ([archPlace, otherPlace]: readonly [number, numbe
   const [inward, outward] = [headingBetween(archHome, archMiddle), headingBetween(archMiddle, archHome)]
   const turnHalfway = (endAt: Point): Action[] => [
     wait(2.5),
-    swingAlong(() => archMiddle, Turns.RIGHT, { beats: 3, fullTurns: 0, endAt, endFacing: inward }),
+    swingAlong(() => archMiddle, Turns.RIGHT, { beats: 3, fullTurns: 0, endAt, endFacing: inward, byHand: true }),
     wait(2.5),
   ]
   await performParts([

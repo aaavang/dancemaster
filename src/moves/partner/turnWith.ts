@@ -30,6 +30,6 @@ export const turnWith = (
   return swingAlong(
     (progress) => ({ x: start.x + (end.x - start.x) * progress, y: start.y + (end.y - start.y) * progress }),
     hand,
-    { beats, fullTurns: Math.max(0, Math.round((degrees - leastDegrees) / 360)), endAt, endFacing },
+    { beats, fullTurns: Math.max(0, Math.round((degrees - leastDegrees) / 360)), endAt, endFacing, byHand: true },
   )
 }

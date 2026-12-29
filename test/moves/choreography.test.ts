@@ -77,8 +77,8 @@ describe('choreography', () => {
     ['turnPartnerHalfwayByTheLeft', M.turnPartnerHalfwayByTheLeft, FOLLOW, 270, -90],
     ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 360],
     ['turnCornerHalfwayByTheRight', M.turnCornerHalfwayByTheRight, Positions.FIRST_SIDE_FOLLOW, 135, 135],
-    ['swingPartner', M.swingPartner, LEAD, 90, 450],
-    ['swingToPartnersPlace', M.swingToPartnersPlace, FOLLOW, 270, 270],
+    ['swingPartner', M.swingPartner, LEAD, 90, 810],
+    ['swingToPartnersPlace', M.swingToPartnersPlace, FOLLOW, 270, 630],
     ['linkRightArmsHalfway', M.linkRightArmsHalfway, FOLLOW, 270, 270],
     ['turnPartnerOnceByTheRight', M.turnPartnerOnceByTheRight, LEAD, 0, 360],
     ['turnCornerOnceByTheRight', M.turnCornerOnceByTheRight, LEAD, 90, 90],
@@ -262,9 +262,9 @@ describe('choreography', () => {
     ['turning your partner once', M.turnPartnerOnceByTheRight, FOLLOW, 0.2, 0.5],
     ['turning your corner once', M.turnCornerOnceByTheRight, Positions.FIRST_SIDE_FOLLOW, 0.2, 0.5],
     ['linking arms', M.linkLeftArmsHalfway, FOLLOW, 0.77, 1],
-    ['swinging', M.swingPartner, FOLLOW, 0.2, 1],
-    ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.2, 0.75],
-    ['swinging to each other\'s places', M.swingToPartnersPlace, FOLLOW, 0.2, 1],
+    ['swinging', M.swingPartner, FOLLOW, 0.26, 1],
+    ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.26, 0.75],
+    ['swinging to each other\'s places', M.swingToPartnersPlace, FOLLOW, 0.26, 1],
     ['going around the house', M.aroundTheHouse, FOLLOW, 0.13, 1],
     ['going around the house the other way', M.seeSaw, FOLLOW, 0.13, 0.87],
   ])('keeps dancers face to face while %s', async (_, move, other, from, until) => {
@@ -279,16 +279,31 @@ describe('choreography', () => {
   })
 
   it.each<[string, MoveFunction]>([
+    ['swinging', M.swingPartner],
+    ['swinging to each other\'s places', M.swingToPartnersPlace],
+    ['the tops dancing around each other', M.topsDanceAround],
+    ['going around the house', M.aroundTheHouse],
+  ])('turns leads towards their partner at the start of %s', async (_, move) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const lead = dm.state.dancers[LEAD]
+    const angles: number[] = []
+    await play(dm.performMove(move), () => angles.push(lead.arrowAngle))
+    // They start facing the center, with their partner on their right. This is the first beat.
+    for (let i = 1; i < 20; i++) expect(angles[i]).toBeGreaterThan(angles[i - 1])
+  })
+
+  it.each<[string, MoveFunction, number?]>([
     ['turning your partner once', M.turnPartnerOnceByTheRight],
     ['turning your corner once', M.turnCornerOnceByTheRight],
-    ['swinging to face the center', M.swingPartnerEndFacingCenter],
+    // Leads turn to their right to face their partner, and keep going that way to swing
+    ['swinging to face the center', M.swingPartnerEndFacingCenter, 140],
     ['turning your partner once in half the time', M.fastTurnPartnerOnceByTheRight],
     ['the double quarter chain', M.doubleQuarterChain],
     ['the chain back to your partner', M.chainBackToPartner],
     ['the ladies\' chain', M.topsLadiesChain],
     ['the tops dancing around each other', M.topsDanceAround],
     ['leading around and swinging home', M.leadAroundAndSwingHome],
-  ])('never whips anyone around during %s', async (_, move) => {
+  ])('never whips anyone around during %s', async (_, move, limit = 120) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const dancers = Object.values(dm.state.dancers)
     const frames: number[][] = []
@@ -300,7 +315,7 @@ describe('choreography', () => {
         fastest = Math.max(fastest, M.shortestTurn(frames[i - 4][d], frames[i][d]).degrees)
       })
     }
-    expect(fastest * 5).toBeLessThan(120)
+    expect(fastest * 5).toBeLessThan(limit)
   })
 
   it('sidesteps behind your partner going right, and in front of them going left', async () => {

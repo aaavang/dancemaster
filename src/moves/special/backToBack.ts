@@ -75,7 +75,7 @@ const leadActions = (dancer: Dancer): Action[] => {
   return [
     enterRing(dancer, partner, plan),
     ...twoThreesSteps(StepDirections.LEFT),
-    orbit(contrary, Turns.LEFT, plan.degrees, { beats: 4, endAt: plan.leaveFrom, faceToFace: true }),
+    orbit(contrary, Turns.LEFT, plan.degrees, { beats: 4, endAt: plan.leaveFrom, faceToFace: true, byHand: true }),
     travel([home], { beats: 4, endFacing: EndFacing.CENTER }),
   ]
 }

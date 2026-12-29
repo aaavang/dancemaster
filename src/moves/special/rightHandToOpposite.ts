@@ -24,7 +24,7 @@ const leadsTurnInTheMiddle = (couples: Group): Promise<void> =>
       const inTheMiddle = pointSeenFrom(spotOf(dancer), { ahead: 0, right: -TURNING_DISTANCE })
       return [
         travel([inTheMiddle], { beats: 1.5, endFacing: headingBetween(inTheMiddle, positionManager.setCenter) }),
-        orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 3, faceToFace: true }),
+        orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 3, faceToFace: true, byHand: true }),
         travel([positionManager.get(getDanceMaster().state.formation, opposite)], {
           beats: 1.5,
           endFacing: EndFacing.PARTNER,
