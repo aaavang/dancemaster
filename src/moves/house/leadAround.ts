@@ -1,5 +1,6 @@
 import { MoveTraits } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { leadOnceAround, lineUpAtHome } from './leadingAround'
 
@@ -8,3 +9,5 @@ export const leadAround = (): Promise<void> =>
   perform((dancer) => [...leadOnceAround(dancer), lineUpAtHome(dancer)], { title: 'Lead Around' })
 
 declareTraits([leadAround], MoveTraits.SPINS)
+
+declareFormation([leadAround], ...PARTNERS_SIDE_BY_SIDE)

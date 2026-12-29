@@ -1,5 +1,6 @@
 import { Directions, MoveTraits, Role } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { innerCircle } from './innerCircle'
 import type { RoleName } from '../../types'
 
@@ -16,3 +17,5 @@ export const leadsAdvanceToInnerCircle = (): Promise<void> => advanceToInnerCirc
 export const followsAdvanceToInnerCircle = (): Promise<void> => advanceToInnerCircle(Role.FOLLOW)
 
 declareTraits([leadsAdvanceToInnerCircle, followsAdvanceToInnerCircle], MoveTraits.LEAVES_SPOT)
+
+declareFormation([followsAdvanceToInnerCircle, leadsAdvanceToInnerCircle], ...SQUARE_SETS)

@@ -1,6 +1,6 @@
-import { Directions, EndFacing, MoveTraits, Role } from '../../enums'
+import { Directions, EndFacing, Formations, MoveTraits, Role } from '../../enums'
 import { travel } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -55,3 +55,5 @@ export const leadsInterlace = (): Promise<void> => interlace(Role.LEAD)
 export const followsInterlace = (): Promise<void> => interlace(Role.FOLLOW)
 
 declareTraits([leadsInterlaceAndOn, leadsInterlace, followsInterlace], MoveTraits.SPINS)
+
+declareFormation([leadsInterlace, followsInterlace, leadsInterlaceAndOn], Formations.EIGHT_HAND_SQUARE)

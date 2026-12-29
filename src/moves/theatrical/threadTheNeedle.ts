@@ -1,7 +1,7 @@
 import anime from 'animejs'
-import { BEATS, MoveTraits, Positions, Turns } from '../../enums'
+import { BEATS, Formations, MoveTraits, Positions, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
@@ -150,3 +150,5 @@ const threadTheNeedleCore = async (
 }
 
 declareTraits([threadTheNeedleThroughTops, threadTheNeedleThroughSides], MoveTraits.SPINS)
+
+declareFormation([threadTheNeedleThroughSides, threadTheNeedleThroughTops], Formations.EIGHT_HAND_SQUARE)

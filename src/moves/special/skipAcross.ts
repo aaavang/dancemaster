@@ -1,6 +1,6 @@
-import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
+import { EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { turnByHand } from '../partner/turnByHand'
 import { twoThreesToTheRight } from '../steps/twoThrees'
 import { leadsPassOnToTheLeft, leadsPassOnToTheRight } from './leadsPassOn'
@@ -36,3 +36,5 @@ export const skipAcross = (): Promise<void> =>
   })
 
 declareTraits([skipAcross], MoveTraits.SPINS)
+
+declareFormation([skipAcross], Formations.EIGHT_HAND_SQUARE)

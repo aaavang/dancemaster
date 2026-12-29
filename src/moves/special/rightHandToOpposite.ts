@@ -2,6 +2,7 @@ import { Couples, EndFacing, Formations, MoveTraits, Pivots, Relationships, Role
 import { headerManager } from '../../header'
 import { orbit, travel } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { WITH_SIDES, WITH_TOPS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -62,3 +63,6 @@ declareTraits(
   MoveTraits.SPINS,
 )
 declareFormation([nextTopsRightHandToOpposite, nextSidesRightHandToOpposite], Formations.EIGHT_COUPLE_RING)
+
+declareFormation([topsRightHandToOpposite], ...WITH_TOPS)
+declareFormation([sidesRightHandToOpposite], ...WITH_SIDES)

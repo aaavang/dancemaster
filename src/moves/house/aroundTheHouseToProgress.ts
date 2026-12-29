@@ -1,6 +1,7 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
 import { face, together, walkTo } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -31,3 +32,5 @@ export const aroundTheHouseToProgress = (): Promise<void> =>
   )
 
 declareTraits([aroundTheHouseToProgress], MoveTraits.SPINS)
+
+declareFormation([aroundTheHouseToProgress], ...SQUARE_SETS)

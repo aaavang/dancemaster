@@ -1,4 +1,6 @@
-import { Couples, EndFacing, Role, StepDirections } from '../../enums'
+import { Couples, EndFacing, Formations, Role, StepDirections } from '../../enums'
+import { declareFormation } from '../core/defineMove'
+import { WITH_SIDES, WITH_TOPS } from '../core/formationSets'
 import { crossByTheShoulder } from './crossByTheShoulder'
 import type { LeftOrRight, WhosActive } from '../../types'
 
@@ -33,3 +35,12 @@ export const sideLeadsCrossByTheRight = (): Promise<void> =>
   leadsCross(StepDirections.RIGHT, { title: 'Side Leads Cross by the Right', whosActive: [Couples.SIDES, Role.LEAD] })
 export const sideLeadsCrossByTheLeft = (): Promise<void> =>
   leadsCross(StepDirections.LEFT, { title: 'Side Leads Cross by the Left', whosActive: [Couples.SIDES, Role.LEAD] })
+
+declareFormation([topLeadsCrossByTheRight, topLeadsCrossByTheLeft], ...WITH_TOPS)
+declareFormation([sideLeadsCrossByTheRight, sideLeadsCrossByTheLeft], ...WITH_SIDES)
+declareFormation(
+  [leadsCrossByTheRight],
+  Formations.EIGHT_HAND_SQUARE,
+  Formations.TWO_FACING_TWO,
+  Formations.THREE_COUPLE_RING,
+)

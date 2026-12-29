@@ -1,4 +1,6 @@
 import { headerManager } from '../../header'
+import { declareFormation } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { switchWithPartner } from '../partner/switchWithPartner'
 import { twoThreesToTheRight } from '../steps/twoThrees'
 import { clapThrice } from './clapThrice'
@@ -16,3 +18,5 @@ export const stampClapAndChangePlaces = (): Promise<void> =>
       await twoThreesToTheRight()
     }
   })
+
+declareFormation([stampClapAndChangePlaces], ...PARTNERS_SIDE_BY_SIDE)

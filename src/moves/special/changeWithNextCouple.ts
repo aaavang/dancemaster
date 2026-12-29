@@ -1,5 +1,7 @@
 import { Directions, Formations, Role, Turns } from '../../enums'
 import { face, together, walkTo } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -51,3 +53,5 @@ const changeWithNextCouple = (whosActive: RoleName): Promise<void> =>
 
 export const leadsChangeWithNextCouple = (): Promise<void> => changeWithNextCouple(Role.LEAD)
 export const followsChangeWithNextCouple = (): Promise<void> => changeWithNextCouple(Role.FOLLOW)
+
+declareFormation([followsChangeWithNextCouple, leadsChangeWithNextCouple], ...SQUARE_SETS)

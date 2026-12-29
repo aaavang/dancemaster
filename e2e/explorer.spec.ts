@@ -77,6 +77,18 @@ test('switches moves part way through, pauses, slows down and stops repeating', 
   await expect(page.locator('#dance-warnings')).toBeHidden()
 })
 
+test('only offers the formations a move can be danced in', async ({ page }) => {
+  await openExplorer(page, '?move=topsAdvanceAndRetire&formation=THREE_COUPLE_RING')
+  const options = page.locator('#formation option')
+  await expect(options).toHaveText(['EIGHT_HAND_SQUARE', 'TWO_FACING_TWO', 'EIGHT_COUPLE_RING'])
+  await expect(page.locator('#formation')).toHaveValue('EIGHT_HAND_SQUARE')
+  await page.getByRole('button', { name: 'advanceAndRetire', exact: true }).click()
+  await expect(options).toHaveCount(12)
+  await expect(page.locator('#formation')).toHaveValue('THREE_COUPLE_RING')
+  await page.getByRole('button', { name: 'leadsCrossOver', exact: true }).click()
+  await expect(options).toHaveText(['TWO_FACING_TWO'])
+})
+
 test('picks the formation for a move that only has one, and goes back afterwards', async ({ page }) => {
   await openExplorer(page, '?move=square')
   await expect(page.locator('#formation')).toHaveValue('TWO_FACING_TWO')

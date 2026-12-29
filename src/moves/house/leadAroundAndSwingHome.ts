@@ -1,6 +1,7 @@
 import { EndFacing, MoveTraits, Pivots, Turns } from '../../enums'
 import { orbit, rotateAround, swingAlong, turn } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -34,3 +35,5 @@ export const leadAroundAndSwingHome = (): Promise<void> =>
   )
 
 declareTraits([leadAroundAndSwingHome], MoveTraits.SPINS)
+
+declareFormation([leadAroundAndSwingHome], ...PARTNERS_SIDE_BY_SIDE)

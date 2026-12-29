@@ -1,6 +1,7 @@
 import { EndFacing, MoveTraits, Pivots, Turns } from '../../enums'
 import { orbit } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { ROOM_TO_TURN_PARTNER } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -23,3 +24,5 @@ export const swingPartner = (endFacing: EndFacingType = EndFacing.NO_CHANGE): Pr
 export const swingPartnerEndFacingCenter = (): Promise<void> => swingPartner(EndFacing.CENTER)
 
 declareTraits([swingPartner, swingPartnerEndFacingCenter], MoveTraits.SPINS)
+
+declareFormation([swingPartner], ...ROOM_TO_TURN_PARTNER)

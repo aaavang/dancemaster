@@ -1,5 +1,6 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { ROOM_TO_TURN_PARTNER } from '../core/formationSets'
 import { turnHalfway } from './turnHalfway'
 import type { EndFacingType, LeftOrRight } from '../../types'
 
@@ -24,4 +25,14 @@ export const turnPartnerHalfwayByTheLeftEndFacingCenter = (): Promise<void> =>
 declareTraits(
   [turnPartnerHalfwayByTheRightEndFacingCenter, turnPartnerHalfwayByTheLeftEndFacingCenter],
   MoveTraits.SPINS,
+)
+
+declareFormation(
+  [
+    turnPartnerHalfwayByTheRight,
+    turnPartnerHalfwayByTheRightEndFacingCenter,
+    turnPartnerHalfwayByTheLeft,
+    turnPartnerHalfwayByTheLeftEndFacingCenter,
+  ],
+  ...ROOM_TO_TURN_PARTNER,
 )

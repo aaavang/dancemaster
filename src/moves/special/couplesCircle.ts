@@ -1,5 +1,7 @@
-import { Couples } from '../../enums'
+import { Couples, Formations } from '../../enums'
 import { travel } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
@@ -42,3 +44,6 @@ const couplesCircle = (couples: typeof Couples.TOPS | typeof Couples.SIDES, titl
 
 export const topsCircleBackToBack = (): Promise<void> => couplesCircle(Couples.TOPS, 'Tops Circle Back to Back')
 export const sidesCircleBackToBack = (): Promise<void> => couplesCircle(Couples.SIDES, 'Sides Circle Back to Back')
+
+declareFormation([topsCircleBackToBack], ...SQUARE_SETS)
+declareFormation([sidesCircleBackToBack], Formations.EIGHT_HAND_SQUARE)

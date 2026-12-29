@@ -1,7 +1,7 @@
-import { Couples, EndFacing, MoveTraits, Positions, Relationships, Turns } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits, Positions, Relationships, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { face, together, travel, walkTo, wait } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -133,3 +133,5 @@ export const swingIntoLine = (): Promise<void> =>
   })
 
 declareTraits([swingIntoLine], MoveTraits.SPINS)
+
+declareFormation([swingIntoLine], Formations.EIGHT_HAND_SQUARE)

@@ -1,5 +1,6 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { ROOM_TO_TURN_CORNER, ROOM_TO_TURN_PARTNER } from '../core/formationSets'
 import { turnByHand } from './turnByHand'
 
 /** Swing someone in place for 8 bars */
@@ -17,3 +18,6 @@ export const longSwingPartner = (): Promise<void> =>
   longSwing(Relationships.PARTNER, 'Swing Partner', EndFacing.CORNER)
 
 declareTraits([longSwingCorner, longSwingPartner], MoveTraits.SPINS)
+
+declareFormation([longSwingPartner], ...ROOM_TO_TURN_PARTNER)
+declareFormation([longSwingCorner], ...ROOM_TO_TURN_CORNER)

@@ -1,6 +1,7 @@
-import { EndFacing, MoveTraits, Pivots, Role, Turns } from '../../enums'
+import { EndFacing, Formations, MoveTraits, Pivots, Role, Turns } from '../../enums'
 import { orbit, rotateAround, travel } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -44,3 +45,12 @@ export const followsWheelWithPartner = (): Promise<void> => wheel(Role.FOLLOW, '
 export const leadsWheelWithPartner = (): Promise<void> => wheel(Role.LEAD, 'Leads Lead Partners Around')
 
 declareTraits([followsWheelWithPartner, leadsWheelWithPartner], MoveTraits.SPINS)
+
+declareFormation([followsWheelWithPartner], ...SQUARE_SETS)
+declareFormation(
+  [leadsWheelWithPartner],
+  Formations.EIGHT_HAND_SQUARE,
+  Formations.TWO_FACING_TWO,
+  Formations.THREE_COUPLE_RING,
+  Formations.SIX_COUPLE_RING,
+)

@@ -1,5 +1,6 @@
-import { Directions, EndFacing, Role } from '../../enums'
+import { Directions, EndFacing, Formations, Role } from '../../enums'
 import { travel } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -22,3 +23,5 @@ const leadsPassOn = (direction: Direction, title: string): Promise<void> =>
 
 export const leadsPassOnToTheRight = (): Promise<void> => leadsPassOn(Directions.RIGHT, 'Leads Pass On to the Right')
 export const leadsPassOnToTheLeft = (): Promise<void> => leadsPassOn(Directions.LEFT, 'Leads Pass On to the Left')
+
+declareFormation([leadsPassOnToTheLeft, leadsPassOnToTheRight], Formations.EIGHT_HAND_SQUARE)

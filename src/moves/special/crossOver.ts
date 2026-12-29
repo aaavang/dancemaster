@@ -1,5 +1,7 @@
-import { Couples, EndFacing, Role, Turns } from '../../enums'
+import { Couples, EndFacing, Formations, Role, Turns } from '../../enums'
 import { face, turn, walkTo } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { WITH_SIDES, WITH_TOPS } from '../core/formationSets'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
@@ -45,3 +47,7 @@ export const topLeadsCrossOver = (): Promise<void> =>
   crossOver([Couples.TOPS, Role.LEAD], 'Top Leads Cross Over', SQUARE_BULGE)
 export const sideLeadsCrossOver = (): Promise<void> =>
   crossOver([Couples.SIDES, Role.LEAD], 'Side Leads Cross Over', SQUARE_BULGE)
+
+declareFormation([topLeadsCrossOver], ...WITH_TOPS)
+declareFormation([sideLeadsCrossOver], ...WITH_SIDES)
+declareFormation([followsCrossOver, leadsCrossOver], Formations.TWO_FACING_TWO)

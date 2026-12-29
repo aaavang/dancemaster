@@ -1,5 +1,7 @@
-import { Couples, Turns } from '../../enums'
+import { Couples, Formations, Turns } from '../../enums'
 import { orbit, together, turn, walkTo } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -53,3 +55,6 @@ const couplesCrossOver = (whosActive: WhosActive, title: string): Promise<void> 
 
 export const topCouplesCrossOver = (): Promise<void> => couplesCrossOver(Couples.TOPS, 'Tops Cross Over')
 export const sideCouplesCrossOver = (): Promise<void> => couplesCrossOver(Couples.SIDES, 'Sides Cross Over')
+
+declareFormation([topCouplesCrossOver], ...SQUARE_SETS)
+declareFormation([sideCouplesCrossOver], Formations.EIGHT_HAND_SQUARE)

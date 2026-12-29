@@ -1,6 +1,7 @@
 import { Couples, Formations } from '../../enums'
 import { declareFormation } from '../core/defineMove'
 import { drift, placeOf } from '../core/floor'
+import { WITH_SIDES, WITH_TOPS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { titleFor } from '../core/title'
@@ -34,3 +35,6 @@ export const nextTopsAdvanceAndRetire = (): Promise<void> => couplesAdvanceAndRe
 export const nextSidesAdvanceAndRetire = (): Promise<void> => couplesAdvanceAndRetire(Couples.NEXT_SIDES)
 
 declareFormation([nextTopsAdvanceAndRetire, nextSidesAdvanceAndRetire], Formations.EIGHT_COUPLE_RING)
+
+declareFormation([topsAdvanceAndRetire], ...WITH_TOPS)
+declareFormation([sidesAdvanceAndRetire], ...WITH_SIDES)

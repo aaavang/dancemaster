@@ -1,6 +1,8 @@
 import { EndFacing } from '../../enums'
 import { headerManager } from '../../header'
 import { face, wait } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { getDanceMaster } from '../core/registry'
 import { risingStepHops } from './risingStep'
@@ -21,3 +23,5 @@ const riseAndGrind = (endFacing: FaceTarget): Promise<void> =>
 
 export const riseAndGrindEndFacingPartner = () => riseAndGrind(EndFacing.PARTNER)
 export const riseAndGrindEndFacingCenter = () => riseAndGrind(EndFacing.CENTER)
+
+declareFormation([riseAndGrindEndFacingPartner], ...PARTNERS_SIDE_BY_SIDE)

@@ -1,6 +1,7 @@
 import anime from 'animejs'
-import { BEATS, Role, StepDirections } from '../../enums'
+import { BEATS, Formations, Role, StepDirections } from '../../enums'
 import { step } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { getDanceMaster } from '../core/registry'
@@ -46,3 +47,17 @@ const advanceWithStomps = (whosActive: RoleName): Promise<void> => {
 
 export const leadsAdvanceWithStomps = (): Promise<void> => advanceWithStomps(Role.LEAD)
 export const followsAdvanceWithStomps = (): Promise<void> => advanceWithStomps(Role.FOLLOW)
+
+declareFormation(
+  [leadsAdvanceWithStomps, followsAdvanceWithStomps],
+  Formations.EIGHT_HAND_SQUARE,
+  Formations.TWO_FACING_TWO,
+  Formations.FOUR_FACING_FOUR,
+  Formations.TWO_COUPLE_LINES,
+  Formations.THREE_COUPLE_LINES,
+  Formations.FIVE_COUPLE_LINES,
+  Formations.SIX_COUPLE_LINES,
+  Formations.ALTERNATING_LINES,
+  Formations.SIX_COUPLE_RING,
+  Formations.EIGHT_COUPLE_RING,
+)

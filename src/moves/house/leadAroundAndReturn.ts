@@ -1,6 +1,7 @@
 import { MoveTraits, Pivots, Turns } from '../../enums'
 import { orbit, turn } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { leadOnceAround, lineUpAtHome } from './leadingAround'
 
@@ -17,3 +18,5 @@ export const leadAroundAndReturn = (): Promise<void> =>
   )
 
 declareTraits([leadAroundAndReturn], MoveTraits.SPINS)
+
+declareFormation([leadAroundAndReturn], ...PARTNERS_SIDE_BY_SIDE)

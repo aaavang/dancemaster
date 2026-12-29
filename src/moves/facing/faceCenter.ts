@@ -1,5 +1,7 @@
 import { EndFacing, Role } from '../../enums'
 import { face } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { WITH_COUPLES } from '../core/formationSets'
 import { perform } from '../core/perform'
 import type { RoleName } from '../../types'
 
@@ -18,3 +20,5 @@ const faceCenterAs = (whosActive: RoleName): Promise<void> =>
 export const faceCenter = (): Promise<void> => faceCenterAs(Role.ALL)
 export const leadsFaceCenter = (): Promise<void> => faceCenterAs(Role.LEAD)
 export const followsFaceCenter = (): Promise<void> => faceCenterAs(Role.FOLLOW)
+
+declareFormation([leadsFaceCenter, followsFaceCenter], ...WITH_COUPLES)

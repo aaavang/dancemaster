@@ -1,8 +1,9 @@
-import { Couples, MoveTraits, Pivots, StepDirections, Turns } from '../../enums'
+import { Couples, Formations, MoveTraits, Pivots, StepDirections, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { face, orbit, together, travel, turn, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { headingBetween } from '../core/turn'
@@ -184,3 +185,6 @@ declareTraits(
   [firstTopsArchesAndRing, secondTopsArchesAndRing, firstSidesArchesAndRing, secondSidesArchesAndRing],
   MoveTraits.SPINS,
 )
+
+declareFormation([firstTopsArchesAndRing, secondTopsArchesAndRing], ...SQUARE_SETS)
+declareFormation([firstSidesArchesAndRing, secondSidesArchesAndRing], Formations.EIGHT_HAND_SQUARE)

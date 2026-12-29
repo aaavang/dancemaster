@@ -1,4 +1,6 @@
 import { Directions } from '../../enums'
+import { declareFormation } from '../core/defineMove'
+import { ROOM_TO_TURN_CORNER } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { circleAround } from './circling'
 import type { Direction } from '../../types'
@@ -11,3 +13,5 @@ const circleHalfway = (direction: Direction): Promise<void> =>
 
 export const circleLeftHalfway = (): Promise<void> => circleHalfway(Directions.LEFT)
 export const circleRightHalfway = (): Promise<void> => circleHalfway(Directions.RIGHT)
+
+declareFormation([circleLeftHalfway, circleRightHalfway], ...ROOM_TO_TURN_CORNER)

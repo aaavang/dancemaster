@@ -1,6 +1,7 @@
 import { Couples, EndFacing, Formations, MoveTraits, Turns } from '../../enums'
 import { swingAlong } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { WITH_SIDES, WITH_TOPS } from '../core/formationSets'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
@@ -48,3 +49,6 @@ export const nextSidesDanceAround = (): Promise<void> => couplesDanceAround(Coup
 
 declareTraits([topsDanceAround, sidesDanceAround, nextTopsDanceAround, nextSidesDanceAround], MoveTraits.SPINS)
 declareFormation([nextTopsDanceAround, nextSidesDanceAround], Formations.EIGHT_COUPLE_RING)
+
+declareFormation([topsDanceAround], ...WITH_TOPS)
+declareFormation([sidesDanceAround], ...WITH_SIDES)

@@ -1,6 +1,7 @@
 import { EndFacing, MoveTraits, Relationships, Role, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { ROOM_TO_TURN_CORNER } from '../core/formationSets'
 import { simultaneously } from '../core/sequence'
 import { turnByHand } from '../partner/turnByHand'
 import { risingStep } from '../theatrical/risingStep'
@@ -31,3 +32,5 @@ export const setAllRound = (): Promise<void> =>
   })
 
 declareTraits([setAllRound], MoveTraits.SPINS)
+
+declareFormation([setAllRound], ...ROOM_TO_TURN_CORNER)

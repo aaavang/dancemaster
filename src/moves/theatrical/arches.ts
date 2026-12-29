@@ -1,6 +1,7 @@
 import anime from 'animejs'
-import { BEATS, DancerLayouts, FormationGroups, Group, Turns } from '../../enums'
+import { BEATS, DancerLayouts, FormationGroups, Formations, Group, Turns } from '../../enums'
 import { headerManager } from '../../header'
+import { declareFormation } from '../core/defineMove'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
@@ -190,3 +191,5 @@ const archesCore = async (label: string, swapPairs: [GroupName, GroupName][]): P
     }
   }), 4)
 }
+
+declareFormation([archesTopsLeft, archesTopsRight], Formations.EIGHT_HAND_SQUARE)

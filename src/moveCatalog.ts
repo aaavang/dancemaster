@@ -1,5 +1,7 @@
 import { MoveTraits } from './enums'
 import {
+  PARTNERS_SIDE_BY_SIDE,
+  declareFormation,
   defineMove,
   goHome,
   mingle,
@@ -301,6 +303,9 @@ export const categoryLabels: Record<string, string> = {
 }
 
 /** Every move that has a button, grouped by the panel section it appears in */
+const longFullChain = defineMove('fullChainInBeats(30)', () => fullChainInBeats(30), MoveTraits.SPINS)
+declareFormation([longFullChain], ...PARTNERS_SIDE_BY_SIDE)
+
 export const moveCategories: Record<string, Array<{ name: string; func: MoveFunction }>> = {
   'moves-special': [
     { name: 'goHome', func: goHome },
@@ -440,7 +445,7 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
   ],
   'moves-chain': [
     { name: 'fullChain', func: fullChain },
-    { name: 'fullChainInBeats(30)', func: defineMove('fullChainInBeats(30)', () => fullChainInBeats(30), MoveTraits.SPINS) },
+    { name: 'fullChainInBeats(30)', func: longFullChain },
     { name: 'halfChain', func: halfChain },
     { name: 'reverseHalfChain', func: reverseHalfChain },
     { name: 'reverseFullChain', func: reverseFullChain },

@@ -43,7 +43,7 @@ const trails = new Trails(find<SVGSVGElement>('#trails'), danceMaster)
 const buttons = new Map<string, HTMLButtonElement>()
 const moves = new Map<string, MoveFunction>()
 let selected = ''
-/** What to go back to after a move that needs a formation of its own */
+/** What to go back to after a move that can't be danced in it */
 let chosenFormation: Formation = Formations.EIGHT_HAND_SQUARE
 let playing: keyof typeof Playing = Playing.FINISHED
 // Goes up every time something starts from the beginning, so anything left over from before knows to give up
@@ -94,11 +94,10 @@ function select(name: string): void {
   button.scrollIntoView({ block: 'nearest' })
   find('#move-title').textContent = name
   info.textContent = ''
-  const formations = getMoveFormations(moves.get(name)!)
-  const isPossible = (formation: string) => !formations || formations.some((possible) => possible === formation)
-  for (const option of formationSelect.options) option.disabled = !isPossible(option.value)
-  formationSelect.value = isPossible(chosenFormation) ? chosenFormation : formations![0]
-  formationSelect.disabled = formations?.length === 1
+  const formations = getMoveFormations(moves.get(name)!) ?? FORMATIONS
+  formationSelect.replaceChildren(...formations.map((formation) => new Option(formation)))
+  formationSelect.value = formations.includes(chosenFormation) ? chosenFormation : formations[0]
+  formationSelect.disabled = formations.length === 1
   startOver()
 }
 
@@ -150,7 +149,6 @@ search.addEventListener('input', () => {
   }
 })
 
-for (const formation of FORMATIONS) formationSelect.add(new Option(formation))
 formationSelect.addEventListener('change', () => {
   chosenFormation = formationSelect.value as Formation
   startOver()

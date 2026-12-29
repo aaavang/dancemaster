@@ -1,6 +1,7 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { turnByHand } from '../partner/turnByHand'
 import { fastTurnPartnerOnceByTheRight } from '../partner/turnOnce'
 import { chain } from './chain'
@@ -16,3 +17,5 @@ export const returnChain = (): Promise<void> =>
   })
 
 declareTraits([returnChain], MoveTraits.SPINS)
+
+declareFormation([returnChain], ...PARTNERS_SIDE_BY_SIDE)

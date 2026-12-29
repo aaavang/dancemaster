@@ -1,5 +1,6 @@
-import { Directions, MoveTraits, Role } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { Directions, Formations, MoveTraits, Role } from '../../enums'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { innerCircle } from './innerCircle'
 import type { Direction, RoleName } from '../../types'
 
@@ -34,4 +35,24 @@ declareTraits(
     followsInnerQuarterCircleLeft,
   ],
   MoveTraits.LEAVES_SPOT,
+)
+
+declareFormation(
+  [
+    leadsInnerQuarterCircleRight,
+    leadsInnerQuarterCircleLeft,
+    followsInnerQuarterCircleRight,
+    followsInnerQuarterCircleLeft,
+  ],
+  ...SQUARE_SETS,
+)
+declareFormation(
+  [
+    leadsInnerQuarterCircleRightEndHome,
+    leadsInnerQuarterCircleLeftEndHome,
+    followsInnerQuarterCircleRightEndHome,
+    followsInnerQuarterCircleLeftEndHome,
+  ],
+  Formations.EIGHT_HAND_SQUARE,
+  Formations.THREE_COUPLE_RING,
 )

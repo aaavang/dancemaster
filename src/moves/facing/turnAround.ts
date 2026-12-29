@@ -1,5 +1,7 @@
 import { Role, Turns } from '../../enums'
 import { turn } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { WITH_COUPLES } from '../core/formationSets'
 import { perform } from '../core/perform'
 import type { RoleName } from '../../types'
 
@@ -15,3 +17,5 @@ export const turnAround = (whosActive: RoleName): Promise<void> =>
 export const leadsTurnAround = (): Promise<void> => turnAround(Role.LEAD)
 export const followsTurnAround = (): Promise<void> => turnAround(Role.FOLLOW)
 export const allTurnAround = (): Promise<void> => turnAround(Role.ALL)
+
+declareFormation([leadsTurnAround, followsTurnAround], ...WITH_COUPLES)

@@ -2,7 +2,8 @@ import { headerManager } from '../../header'
 import { chainBackToPartner } from '../chain/chainBackToPartner'
 import { twoThreesToTheRight } from '../steps/twoThrees'
 import { MoveTraits } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { switchWithCorner, switchWithPartner } from './switchWithPartner'
 import { fastTurnPartnerOnceByTheRight } from './turnOnce'
 
@@ -18,3 +19,5 @@ export const extendedSidesInReelTime = (): Promise<void> =>
   })
 
 declareTraits([extendedSidesInReelTime], MoveTraits.SPINS)
+
+declareFormation([extendedSidesInReelTime], ...PARTNERS_SIDE_BY_SIDE)

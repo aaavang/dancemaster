@@ -1,5 +1,6 @@
 import { DancerLayouts, EndFacing, MoveTraits } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { getDanceMaster } from '../core/registry'
 import { chain } from './chain'
 import type { EndFacingType } from '../../types'
@@ -24,3 +25,5 @@ export const fullChainInBeats = (totalBeats: number, endFacing: EndFacingType = 
 }
 
 declareTraits([fullChain, reverseFullChain], MoveTraits.SPINS)
+
+declareFormation([fullChain, reverseFullChain], ...PARTNERS_SIDE_BY_SIDE)

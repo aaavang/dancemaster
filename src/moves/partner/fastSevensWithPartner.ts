@@ -1,4 +1,6 @@
 import { headerManager } from '../../header'
+import { declareFormation } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { switchWithPartner } from './switchWithPartner'
 
 export const fastSevensWithPartner = (): Promise<void> =>
@@ -6,3 +8,5 @@ export const fastSevensWithPartner = (): Promise<void> =>
     await switchWithPartner()
     await switchWithPartner()
   })
+
+declareFormation([fastSevensWithPartner], ...PARTNERS_SIDE_BY_SIDE)

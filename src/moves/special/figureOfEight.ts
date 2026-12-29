@@ -1,6 +1,6 @@
-import { Couples, EndFacing, MoveTraits, Role } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits, Role } from '../../enums'
 import { travel } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
@@ -51,3 +51,5 @@ export const topLeadsFigureOfEight = (): Promise<void> => figureOfEight(Couples.
 export const sideLeadsFigureOfEight = (): Promise<void> => figureOfEight(Couples.SIDES, 'Side Leads Figure of Eight')
 
 declareTraits([topLeadsFigureOfEight, sideLeadsFigureOfEight], MoveTraits.SPINS)
+
+declareFormation([topLeadsFigureOfEight, sideLeadsFigureOfEight], Formations.EIGHT_HAND_SQUARE)

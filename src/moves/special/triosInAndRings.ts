@@ -1,8 +1,8 @@
-import { Couples, MoveTraits, Relationships, Role, StepDirections, Turns } from '../../enums'
+import { Couples, Formations, MoveTraits, Relationships, Role, StepDirections, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { face, orbit, step, together, travel, wait } from '../core/actions'
 import { performParts } from '../core/cast'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { getDanceMaster } from '../core/registry'
 import { pointSeenFrom } from '../core/spots'
@@ -137,3 +137,5 @@ export const topLeadsTriosInAndRings = (): Promise<void> => triosInAndRings(Coup
 export const sideLeadsTriosInAndRings = (): Promise<void> => triosInAndRings(Couples.SIDES)
 
 declareTraits([topLeadsTriosInAndRings, sideLeadsTriosInAndRings], MoveTraits.SPINS, MoveTraits.LEAVES_SPOT)
+
+declareFormation([topLeadsTriosInAndRings, sideLeadsTriosInAndRings], Formations.EIGHT_HAND_SQUARE)

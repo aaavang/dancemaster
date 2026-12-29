@@ -1,4 +1,5 @@
-import { Directions } from '../../enums'
+import { Directions, Formations } from '../../enums'
+import { declareFormation } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { circleAround } from './circling'
 import type { Direction } from '../../types'
@@ -11,3 +12,14 @@ const quarterCircle = (direction: Direction): Promise<void> =>
 
 export const quarterCircleLeft = (): Promise<void> => quarterCircle(Directions.LEFT)
 export const quarterCircleRight = (): Promise<void> => quarterCircle(Directions.RIGHT)
+
+declareFormation(
+  [quarterCircleLeft, quarterCircleRight],
+  Formations.EIGHT_HAND_SQUARE,
+  Formations.TWO_FACING_TWO,
+  Formations.FOUR_FACING_FOUR,
+  Formations.THREE_COUPLE_LINES,
+  Formations.THREE_COUPLE_RING,
+  Formations.SIX_COUPLE_RING,
+  Formations.EIGHT_COUPLE_RING,
+)

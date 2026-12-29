@@ -1,5 +1,6 @@
-import { Couples, StepDirections } from '../../enums'
+import { Couples, Formations, StepDirections } from '../../enums'
 import { step } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { twoThreesSteps } from '../steps/shared'
@@ -19,3 +20,5 @@ export const topsAndSidesAdvanceAndRetire = (): Promise<void> => {
     { title: 'Tops and Sides Advance and Retire' },
   )
 }
+
+declareFormation([topsAndSidesAdvanceAndRetire], Formations.EIGHT_HAND_SQUARE)

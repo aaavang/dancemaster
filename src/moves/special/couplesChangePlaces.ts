@@ -1,5 +1,6 @@
-import { Directions, Turns } from '../../enums'
+import { Directions, Formations, Turns } from '../../enums'
 import { face, together, walkTo } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -32,3 +33,5 @@ export const couplesChangePlacesTopsRight = (): Promise<void> =>
   couplesChangePlaces(Directions.RIGHT, 'Couples Change Places, Tops to the Right')
 export const couplesChangePlacesTopsLeft = (): Promise<void> =>
   couplesChangePlaces(Directions.LEFT, 'Couples Change Places, Tops to the Left')
+
+declareFormation([couplesChangePlacesTopsRight, couplesChangePlacesTopsLeft], Formations.EIGHT_HAND_SQUARE)

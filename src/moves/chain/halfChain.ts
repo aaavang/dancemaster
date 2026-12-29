@@ -1,5 +1,6 @@
 import { DancerLayouts, EndFacing, MoveTraits } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { getDanceMaster } from '../core/registry'
 import { chain } from './chain'
 import type { EndFacingType } from '../../types'
@@ -17,3 +18,5 @@ export const reverseHalfChain = (endFacing: EndFacingType = EndFacing.PARTNER): 
   chain({ title: 'Reverse Half Chain', numSteps: stepsHalfway(), reverse: true, endFacing })
 
 declareTraits([slowHalfChain, halfChain, reverseHalfChain], MoveTraits.SPINS)
+
+declareFormation([halfChain, reverseHalfChain, slowHalfChain], ...PARTNERS_SIDE_BY_SIDE)

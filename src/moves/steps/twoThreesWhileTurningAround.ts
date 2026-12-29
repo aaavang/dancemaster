@@ -1,5 +1,7 @@
 import { Role, StepDirections, Turns } from '../../enums'
 import { together, turn } from '../core/actions'
+import { declareFormation } from '../core/defineMove'
+import { WITH_COUPLES } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { twoThreesSteps } from './shared'
 import type { LeftOrRight, RoleName } from '../../types'
@@ -21,3 +23,13 @@ export const followsTwoThreesToTheRightWhileTurningAround = (): Promise<void> =>
   twoThreesWhileTurningAround(StepDirections.RIGHT, Role.FOLLOW)
 export const leadsTwoThreesToTheRightWhileTurningAround = (): Promise<void> =>
   twoThreesWhileTurningAround(StepDirections.RIGHT, Role.LEAD)
+
+declareFormation(
+  [
+    followsTwoThreesToTheLeftWhileTurningAround,
+    leadsTwoThreesToTheLeftWhileTurningAround,
+    followsTwoThreesToTheRightWhileTurningAround,
+    leadsTwoThreesToTheRightWhileTurningAround,
+  ],
+  ...WITH_COUPLES,
+)

@@ -1,6 +1,6 @@
-import { Couples, EndFacing, MoveTraits, Relationships, StepDirections, Turns } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits, Relationships, StepDirections, Turns } from '../../enums'
 import { face, together, travel, walkTo } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { headerManager } from '../../header'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
@@ -100,4 +100,9 @@ declareTraits(
     firstSidesSidestepInAndCircle, secondSidesSidestepInAndCircle,
   ],
   MoveTraits.SPINS,
+)
+
+declareFormation(
+  [firstTopsSidestepInAndCircle, secondTopsSidestepInAndCircle, firstSidesSidestepInAndCircle, secondSidesSidestepInAndCircle],
+  Formations.EIGHT_HAND_SQUARE,
 )

@@ -1,6 +1,7 @@
 import { Couples, EndFacing, Formations, MoveTraits, Relationships } from '../../enums'
 import { travel } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -51,3 +52,6 @@ export const topsRightAndLeftChain = (): Promise<void> => rightAndLeftChain(Coup
 export const sidesRightAndLeftChain = (): Promise<void> => rightAndLeftChain(Couples.SIDES)
 
 declareTraits([topsRightAndLeftChain, sidesRightAndLeftChain], MoveTraits.SPINS)
+
+declareFormation([topsRightAndLeftChain], ...SQUARE_SETS)
+declareFormation([sidesRightAndLeftChain], Formations.EIGHT_HAND_SQUARE)

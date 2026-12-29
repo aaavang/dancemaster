@@ -1,6 +1,6 @@
-import { Directions, EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
+import { Directions, EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
 import { rotateAround, swingAlong } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { perform, poseOf } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -65,3 +65,5 @@ export const topsDanceAroundCoupleOnLeft = (): Promise<void> => danceAroundNextC
 export const topsDanceAroundCoupleOnRight = (): Promise<void> => danceAroundNextCouple(Directions.RIGHT)
 
 declareTraits([topsDanceAroundCoupleOnLeft, topsDanceAroundCoupleOnRight], MoveTraits.SPINS)
+
+declareFormation([topsDanceAroundCoupleOnLeft, topsDanceAroundCoupleOnRight], Formations.EIGHT_HAND_SQUARE)

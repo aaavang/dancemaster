@@ -1,4 +1,6 @@
 import { headerManager } from '../../header'
+import { declareFormation } from '../core/defineMove'
+import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { risingStep } from '../theatrical/risingStep'
 import { switchWithCorner, switchWithPartner } from './switchWithPartner'
 
@@ -10,3 +12,5 @@ export const extendedSides = (): Promise<void> =>
     await switchWithCorner()
     await risingStep()
   })
+
+declareFormation([extendedSides], ...PARTNERS_SIDE_BY_SIDE)

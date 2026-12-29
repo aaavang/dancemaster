@@ -1,6 +1,6 @@
-import { MoveTraits } from '../../enums'
+import { Formations, MoveTraits } from '../../enums'
 import { headerManager } from '../../header'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { switchWithPartner } from '../partner/switchWithPartner'
 import { followsAdvanceWithStomps, leadsAdvanceWithStomps } from './advanceWithStomps'
 import { clapThrice } from './clapThrice'
@@ -44,3 +44,12 @@ export const rolyPoly = (): Promise<void> =>
 
 // Everyone spins all the way around in two beats
 declareTraits([rolyPoly], MoveTraits.FAST_TURNS)
+
+declareFormation(
+  [rolyPoly],
+  Formations.EIGHT_HAND_SQUARE,
+  Formations.TWO_FACING_TWO,
+  Formations.FOUR_FACING_FOUR,
+  Formations.SIX_COUPLE_RING,
+  Formations.EIGHT_COUPLE_RING,
+)

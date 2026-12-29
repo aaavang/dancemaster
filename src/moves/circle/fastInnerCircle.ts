@@ -1,5 +1,6 @@
 import { Directions, MoveTraits, Role } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { SQUARE_SETS } from '../core/formationSets'
 import { innerCircle } from './innerCircle'
 import type { RoleName } from '../../types'
 
@@ -20,3 +21,5 @@ export const followsFastInnerCircleLeft = (): Promise<void> => fastInnerCircleLe
 export const leadsFastInnerCircleLeft = (): Promise<void> => fastInnerCircleLeft(Role.LEAD)
 
 declareTraits([followsFastInnerCircleLeft, leadsFastInnerCircleLeft], MoveTraits.SPINS)
+
+declareFormation([followsFastInnerCircleLeft, leadsFastInnerCircleLeft], ...SQUARE_SETS)

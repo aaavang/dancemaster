@@ -3,7 +3,7 @@ import type { Formation, MoveFunction, MoveTrait } from '../../types'
 const moveTraits = new WeakMap<MoveFunction, ReadonlySet<MoveTrait>>()
 const moveFormations = new WeakMap<MoveFunction, Formation[]>()
 
-/** The only formations a move can be danced in, if it said so. Most work in any that has couples facing each other. */
+/** The only formations a move can be danced in, if it said so. The others can be danced in all of them. */
 export function getMoveFormations(move: MoveFunction): Formation[] | undefined {
   return moveFormations.get(move)
 }

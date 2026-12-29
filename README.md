@@ -78,7 +78,10 @@ For a move that dances others one after another, wrap them in `headerManager.kee
 Say how much music a figure takes with `new Moves([...], { bars: 8 })`, and you'll be warned if its moves don't add up.
 There are 2 beats in a bar.
 
-If a move only works in one formation, say which with `declareFormation([move], Formations.TWO_COUPLE_LINES)` in its file.
+If a move doesn't work in every formation, say which ones it does with
+`declareFormation([move], Formations.TWO_COUPLE_LINES)` in its file. `src/moves/core/formationSets.ts` has some that go
+together, such as `declareFormation([move], ...ROOM_TO_TURN_PARTNER)`. The Move Explorer only offers those formations,
+and the tests dance the move in every one of them.
 
 Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button and a place in the
 Move Explorer (`npm run dev`, then open `/explorer.html`). Moves that need

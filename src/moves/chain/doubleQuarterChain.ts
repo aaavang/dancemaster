@@ -1,6 +1,7 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { ROOM_TO_TURN_CORNER } from '../core/formationSets'
 import { turnByHand } from '../partner/turnByHand'
 
 const { PARTNER, CORNER } = Relationships
@@ -21,3 +22,5 @@ export const doubleQuarterChain = (): Promise<void> =>
   })
 
 declareTraits([doubleQuarterChain], MoveTraits.SPINS)
+
+declareFormation([doubleQuarterChain], ...ROOM_TO_TURN_CORNER)

@@ -1,6 +1,6 @@
-import { Couples, EndFacing, MoveTraits } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits } from '../../enums'
 import { travel, wait } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
@@ -57,3 +57,5 @@ export const topsThroughSides = (): Promise<void> => throughNextCouples(Couples.
 export const sidesThroughTops = (): Promise<void> => throughNextCouples(Couples.SIDES, 'Pass Through the Tops')
 
 declareTraits([topsThroughSides, sidesThroughTops], MoveTraits.SPINS)
+
+declareFormation([topsThroughSides, sidesThroughTops], Formations.EIGHT_HAND_SQUARE)

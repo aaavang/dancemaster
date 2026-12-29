@@ -1,5 +1,6 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
-import { declareTraits } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { ROOM_TO_TURN_CORNER, ROOM_TO_TURN_PARTNER } from '../core/formationSets'
 import { turnByHand } from './turnByHand'
 import type { EndFacingType, LeftOrRight, Relationship } from '../../types'
 
@@ -32,3 +33,9 @@ declareTraits(
   ],
   MoveTraits.SPINS,
 )
+
+declareFormation(
+  [linkRightArmsOnce, linkLeftArmsWithPartnerOnce, linkRightArmsWithPartnerOnce],
+  ...ROOM_TO_TURN_PARTNER,
+)
+declareFormation([linkRightArmsWithCornerOnce, linkLeftArmsWithCornerOnce], ...ROOM_TO_TURN_CORNER)
