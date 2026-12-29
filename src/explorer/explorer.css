@@ -22,7 +22,7 @@ body {
     font-size: 18px;
 }
 
-#sidebar a {
+#sidebar header a {
     font-size: 12px;
 }
 
@@ -73,13 +73,27 @@ body {
     color: white;
 }
 
-#move-text {
-    max-height: 40%;
+#about {
+    display: flex;
+    flex: 0 0 300px;
+    flex-direction: column;
     box-sizing: border-box;
-    padding: 10px 12px;
-    overflow-y: auto;
-    border-top: 1px solid #ccc;
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid #ccc;
     background: white;
+}
+
+/* Lines of code need more room */
+#about:has(#move-source:not([hidden])) {
+    flex-basis: 45%;
+}
+
+#move-text {
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 12px 14px;
+    overflow-y: auto;
     font-size: 13px;
     line-height: 1.4;
 }
@@ -126,10 +140,6 @@ body {
     list-style: none;
 }
 
-#sidebar #move-text a {
-    font-size: inherit;
-}
-
 #move-path {
     font-size: 11px;
     color: #555;
@@ -174,20 +184,20 @@ main {
     min-width: 70px;
 }
 
-#floor-and-source {
+#floor-and-text {
     display: flex;
     flex: 1;
     min-height: 0;
 }
 
 #move-source {
-    flex: 0 1 45%;
+    flex: 1 1 0;
+    min-height: 50%;
     box-sizing: border-box;
     margin: 0;
-    padding: 12px;
+    padding: 12px 14px;
     overflow: auto;
-    border-left: 1px solid #ccc;
-    background: white;
+    border-top: 1px solid #ccc;
     font-size: 12px;
     line-height: 1.45;
 }
@@ -227,9 +237,25 @@ main {
     bottom: 8px;
 }
 
+/* On the floor, not over the text */
+#stage #dance-warnings {
+    position: absolute;
+}
+
 @media (max-width: 768px) {
     body {
         grid-template-columns: 1fr;
-        grid-template-rows: 35% 1fr;
+        grid-template-rows: 30% 1fr;
+    }
+
+    #floor-and-text {
+        flex-direction: column;
+    }
+
+    #about,
+    #about:has(#move-source:not([hidden])) {
+        flex-basis: 40%;
+        border-top: 1px solid #ccc;
+        border-left: none;
     }
 }

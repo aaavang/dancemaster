@@ -86,12 +86,17 @@ test('shows what a move is meant to do, and its source', async ({ page }) => {
   await expect(page.locator('#move-dances li')).toHaveText(['High-Cauled Cap: Circle and Cross'])
   await expect(page.getByRole('link', { name: 'High-Cauled Cap' })).toHaveAttribute('href', '/?dance=High-Cauled%20Cap')
   await expect(page.locator('#move-source')).toBeHidden()
+  // To the right of the floor
+  const [floor, text] = [await page.locator('#stage').boundingBox(), await page.locator('#move-text').boundingBox()]
+  expect(text!.x).toBeGreaterThanOrEqual(floor!.x + floor!.width)
 
   const middle = async () => (await page.locator('#stage').boundingBox())!.width / 2
   const before = await middle()
   await page.getByLabel('Show source').check()
   await expect(page.locator('#move-source')).toContainText('export const firstTopsCircleAndCross')
   expect(await middle()).toBeLessThan(before)
+  // Long lines don't take any more room from the floor
+  expect((await page.locator('#stage').boundingBox())!.width).toBeGreaterThan((await page.locator('#about').boundingBox())!.width)
   await expect(page.locator('.dancer:visible')).toHaveCount(8)
 
   await page.getByRole('button', { name: 'sides', exact: true }).click()

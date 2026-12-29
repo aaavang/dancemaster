@@ -13,13 +13,6 @@
         <input type="search" id="explorer-search" placeholder="Search moves..." aria-label="Search moves" autocomplete="off" />
     </header>
     <div id="move-list"></div>
-    <section id="move-text" aria-label="About this move">
-        <div id="move-description"></div>
-        <p id="move-book"></p>
-        <h3>Danced in</h3>
-        <ul id="move-dances"></ul>
-        <code id="move-path"></code>
-    </section>
 </nav>
 <main>
     <div id="toolbar">
@@ -42,20 +35,29 @@
         <label><input type="checkbox" id="show-paths" checked /> Show paths</label>
         <label><input type="checkbox" id="show-source" /> Show source</label>
     </div>
-    <div id="floor-and-source">
+    <div id="floor-and-text">
         <div id="stage">
             <svg id="trails" aria-hidden="true"></svg>
             <div id="dance-floor"></div>
             <div id="header"></div>
+            <div id="dance-warnings" role="status" hidden>
+                <button aria-label="Clear warnings">&#10005;</button>
+                <strong>Choreography warnings</strong>
+                <ul></ul>
+            </div>
         </div>
-        <pre id="move-source" tabindex="0" aria-label="Source of this move" hidden></pre>
+        <aside id="about">
+            <section id="move-text" aria-label="About this move">
+                <div id="move-description"></div>
+                <p id="move-book"></p>
+                <h3>Danced in</h3>
+                <ul id="move-dances"></ul>
+                <code id="move-path"></code>
+            </section>
+            <pre id="move-source" tabindex="0" aria-label="Source of this move" hidden></pre>
+        </aside>
     </div>
 </main>
-<div id="dance-warnings" role="status" hidden>
-    <button aria-label="Clear warnings">&#10005;</button>
-    <strong>Choreography warnings</strong>
-    <ul></ul>
-</div>
 <script type="module" src="/src/explorer/main.ts"></script>
 </body>
 </html>

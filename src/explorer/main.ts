@@ -134,6 +134,7 @@ function showText(name: string): void {
   find('#move-path').textContent = text?.path ?? ''
   sourceText.textContent = text?.source ?? ''
   sourceText.scrollTop = 0
+  find('#move-text').scrollTop = 0
 }
 
 function select(name: string): void {
@@ -144,7 +145,6 @@ function select(name: string): void {
   find('#move-title').textContent = name
   info.textContent = ''
   showText(name)
-  // The text leaves more or less room for the list
   button.scrollIntoView({ block: 'nearest' })
   const formations = getMoveFormations(moves.get(name)!) ?? FORMATIONS
   formationSelect.replaceChildren(...formations.map((formation) => new Option(formation)))
