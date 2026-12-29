@@ -69,7 +69,14 @@ interface SwingAlongAction {
   kind: typeof ActionKinds.SWING_ALONG
   middleAt: (progress: number) => Point
   turn: LeftOrRight
-  options: { beats: number; fullTurns: number; endAt: Point; endFacing?: FaceTarget }
+  options: {
+    beats: number
+    fullTurns: number
+    endAt: Point
+    endFacing?: FaceTarget
+    /** Go on turning the same way to face `endFacing`, as you always do to face the center. Takes a longer turn. */
+    keepTurning?: boolean
+  }
 }
 
 interface TravelAction {
@@ -363,13 +370,19 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
 
   /**
    * Turn in to whoever is being circled, keep looking at them while they go around by `sweep` degrees, and turn out at
-   * the end if need be. You always turn in towards the other one. After going around to the right you go on over your
-   * right shoulder to face the middle of the set, and otherwise you turn out the shortest way.
+   * the end if need be. You always turn in towards the other one. To face the middle of the set you go on turning the
+   * same way, so over your left shoulder after going around to the left. Otherwise you turn out the shortest way,
+   * unless you `keepTurning`.
    */
   const addFaceToFaceTurns = (
     facingBefore: number,
     direction: LeftOrRight,
-    { sweep, beats, endFacing }: { sweep: number; beats: number; endFacing?: FaceTarget },
+    { sweep, beats, endFacing, keepTurning = false }: {
+      sweep: number
+      beats: number
+      endFacing?: FaceTarget
+      keepTurning?: boolean
+    },
   ) => {
     const facingAt = (progress: number) =>
       direction === Turns.RIGHT ? facingBefore + sweep * progress : facingBefore - sweep * progress
@@ -391,8 +404,8 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
     const extra = shortestOnwards(facingAt(1), endHeading)
     const turnsOut = Math.abs(extra) >= 1
     const headingToCenter = headingBetween(pose, around.pivotPoint(Pivots.SET_CENTER, pose))
-    const goesOn =
-      turnsOut && direction === Turns.RIGHT && shortestTurn(endHeading, headingToCenter).degrees < FACING_CENTER_DEGREES
+    const endsFacingCenter = shortestTurn(endHeading, headingToCenter).degrees < FACING_CENTER_DEGREES
+    const goesOn = turnsOut && (keepTurning || endsFacingCenter)
     const outBeats = turnsOut ? beats * Math.min(0.5, TURN_OUT_DEGREES / sweep) : 0
 
     const towards = shortestOnwards(pose.rotation, facingBefore)
@@ -488,7 +501,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         break
       }
       case ActionKinds.SWING_ALONG: {
-        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing } } = action
+        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing, keepTurning } } = action
         const [startMiddle, endMiddle] = [middleAt(0), middleAt(1)]
         const startHeading = headingBetween(startMiddle, pose)
         const endHeading = headingBetween(endMiddle, endAt)
@@ -508,7 +521,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
           return { x: middle.x + offset.x, y: middle.y + offset.y }
         }
         addCurve(pointAt, Math.ceil(sweep / DEGREES_PER_ORBIT_SEGMENT), beats)
-        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing })
+        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing, keepTurning })
         beat += beats
         break
       }

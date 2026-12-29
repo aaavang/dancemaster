@@ -62,6 +62,7 @@ const partOf = (lead: Dancer): Part => {
 interface Ending {
   at: Point
   facing: FaceTarget
+  keepTurning?: boolean
 }
 
 /** A lead and a follow turn each other from wherever they are */
@@ -73,7 +74,7 @@ const turnEachOther = (
   const turnFor = (dancer: Dancer, other: Dancer, ending: Ending, otherEnding: Ending): [Dancer, Action[]] => [
     dancer,
     [turnWith(dancer, other, hand, {
-      beats, degrees, endAt: ending.at, otherEndAt: otherEnding.at, endFacing: ending.facing,
+      beats, degrees, endAt: ending.at, otherEndAt: otherEnding.at, endFacing: ending.facing, keepTurning: ending.keepTurning,
     })],
   ]
   return [turnFor(lead, follow, leadEnds, followEnds), turnFor(follow, lead, followEnds, leadEnds)]
@@ -89,13 +90,11 @@ const goStraightAcross = (parts: Part[], from: (part: Part) => Position): Promis
 const turnOpposite = (parts: Part[]): Promise<void> =>
   performParts(parts.flatMap(({ lead, opposite, contrary, besideOpposite }) => {
     const [leadAt, followAt] = [placeOf(besideOpposite), placeOf(spotOf(opposite))]
-    // Whoever turns this follow next is looking for her too
-    const nextLead = parts.find((part) => part.contrary === opposite)!
     return turnEachOther([lead, opposite], Turns.LEFT, {
       beats: 6,
       degrees: 450,
-      leadEnds: { at: leadAt, facing: headingBetween(leadAt, placeOf(spotOf(contrary))) },
-      followEnds: { at: followAt, facing: headingBetween(followAt, placeOf(nextLead.besideOpposite)) },
+      leadEnds: { at: leadAt, facing: headingBetween(leadAt, placeOf(spotOf(contrary))), keepTurning: true },
+      followEnds: { at: followAt, facing: EndFacing.CENTER },
     })
   }))
 

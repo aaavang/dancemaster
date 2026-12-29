@@ -351,6 +351,22 @@ describe('choreography', () => {
     }
   })
 
+  it.each<[string, MoveFunction, number, number, number]>([
+    ['skipping across to the opposite follow', M.skipAcrossTogether, 32, 4, 10],
+    ['skipping across to the corner', M.skipAcrossTogether, 32, 20, 24],
+    ['a turn in the ladies\' chain', M.topsLadiesChain, 16, 5.5, 8],
+  ])('keeps everyone turning over the left shoulder until the end of a turn by the left when %s', async (_, move, beats, from, until) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const dancers = [LEAD, FOLLOW].map((role) => dm.state.dancers[role])
+    const frames: number[][] = []
+    await play(dm.performMove(move), () => frames.push(dancers.map((dancer) => dancer.arrowAngle)))
+    const at = (beat: number) => Math.round((frames.length * beat) / beats)
+    const turning = frames.slice(at(from) + 4, at(until) - 4)
+    for (let i = 1; i < turning.length; i++) {
+      dancers.forEach((_, d) => expect(turning[i][d]).toBeLessThan(turning[i - 1][d] + 0.01))
+    }
+  })
+
   it('has follows look at their partner before he turns them home after skipping across', async () => {
     const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.skipAcrossTogether, [FOLLOW, LEAD])
     const turning = frames.slice(Math.round((frames.length * 27) / 32), Math.round((frames.length * 28) / 32))
@@ -396,7 +412,7 @@ describe('choreography', () => {
     ['turning your partner once in half the time', M.fastTurnPartnerOnceByTheRight, 140],
     ['the double quarter chain', M.doubleQuarterChain, 140],
     ['the chain back to your partner', M.chainBackToPartner, 140],
-    ['the ladies\' chain', M.topsLadiesChain],
+    ['the ladies\' chain', M.topsLadiesChain, 140],
     ['the tops dancing around each other', M.topsDanceAround],
     ['leading around and swinging home', M.leadAroundAndSwingHome],
   ])('never whips anyone around during %s', async (_, move, limit = 120) => {

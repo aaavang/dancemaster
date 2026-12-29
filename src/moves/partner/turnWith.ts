@@ -14,6 +14,8 @@ interface TurnWithOptions {
   endAt: Point
   otherEndAt: Point
   endFacing?: FaceTarget
+  /** Go on turning the same way to face `endFacing`, instead of the shortest way */
+  keepTurning?: boolean
   /** Do most of the turning first, and most of the moving to the other places after that */
   movesLate?: boolean
 }
@@ -23,7 +25,7 @@ export const turnWith = (
   dancer: Dancer,
   other: Dancer,
   hand: LeftOrRight,
-  { beats, degrees, endAt, otherEndAt, endFacing, movesLate = false }: TurnWithOptions,
+  { beats, degrees, endAt, otherEndAt, endFacing, keepTurning, movesLate = false }: TurnWithOptions,
 ): Action => {
   const [from, otherFrom] = [poseOf(dancer), poseOf(other)]
   const [start, end] = [middleOf(from, otherFrom), middleOf(endAt, otherEndAt)]
@@ -40,6 +42,7 @@ export const turnWith = (
       fullTurns: Math.max(0, Math.round((degrees - leastDegrees) / 360)),
       endAt,
       endFacing,
+      keepTurning,
     },
   )
 }
