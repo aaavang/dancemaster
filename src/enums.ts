@@ -180,6 +180,7 @@ export const ActionKinds = {
   WALK_TO: 'WALK_TO',
   SWING_ALONG: 'SWING_ALONG',
   TRAVEL: 'TRAVEL',
+  WAIT: 'WAIT',
   TOGETHER: 'TOGETHER',
 } as const
 

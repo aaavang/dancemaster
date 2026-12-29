@@ -1,10 +1,10 @@
-import { Directions, EndFacing, MoveTraits, Turns } from '../../enums'
+import { Directions, EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
 import { rotateAround, swingAlong } from '../core/actions'
 import { declareTraits } from '../core/defineMove'
-import { perform } from '../core/perform'
+import { perform, poseOf } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { spotOf } from '../core/spots'
+import { dancerOn, relatedSpot, spotOf } from '../core/spots'
 import { middleOfCouple } from './leadingAround'
 import type { Dancer, Direction, Point } from '../../types'
 
@@ -12,6 +12,8 @@ import type { Dancer, Direction, Point } from '../../types'
 // other two. Measured in full-size pixels.
 const PASSING_DISTANCE = 85
 const AWAY_FROM_MIDDLE = 32
+/** How much of the way couples take to get into it, if they start somewhere other than their places */
+const JOINING_PART = 0.09
 
 const isInTopPlace = (dancer: Dancer) => spotOf(dancer).includes('-top-')
 
@@ -24,6 +26,8 @@ const danceAroundNextCouple = (topsGoWith: Direction): Promise<void> =>
       const direction = isInTopPlace(dancer) === (topsGoWith === Directions.LEFT) ? Directions.LEFT : Directions.RIGHT
 
       const start = middleOfCouple(dancer)
+      const [pose, partnerPose] = [poseOf(dancer), poseOf(dancerOn(relatedSpot(dancer, Relationships.PARTNER)))]
+      const offset = { x: (pose.x + partnerPose.x) / 2 - start.x, y: (pose.y + partnerPose.y) / 2 - start.y }
       // The next couple is a quarter of the way around the set
       const other = rotateAround(start, setCenter, direction === Directions.LEFT ? Turns.RIGHT : Turns.LEFT, 90)
       const middle = { x: (start.x + other.x) / 2, y: (start.y + other.y) / 2 }
@@ -37,9 +41,10 @@ const danceAroundNextCouple = (topsGoWith: Direction): Promise<void> =>
         const angle = 2 * Math.PI * progress
         const sideways = (PASSING_DISTANCE * scaleFactor * Math.sin(angle)) / sideLength
         const outwards = (AWAY_FROM_MIDDLE * scaleFactor * Math.sin(angle) ** 2) / awayLength
+        const offsetLeft = Math.max(0, 1 - progress / JOINING_PART)
         return {
-          x: middle.x + back.x * Math.cos(angle) + side.x * sideways + away.x * outwards,
-          y: middle.y + back.y * Math.cos(angle) + side.y * sideways + away.y * outwards,
+          x: offset.x * offsetLeft + middle.x + back.x * Math.cos(angle) + side.x * sideways + away.x * outwards,
+          y: offset.y * offsetLeft + middle.y + back.y * Math.cos(angle) + side.y * sideways + away.y * outwards,
         }
       }
       return [

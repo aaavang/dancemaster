@@ -19,6 +19,7 @@ const BARS_IN_THE_BOOK: Record<string, number> = {
   'Eight-Hand Jig': 320,
   'Four-Hand Reel': 256,
   'Humours of Bandon': 304,
+  'Trip to the Cottage': 336,
 }
 
 /** Dances that go on with someone new the next time through */

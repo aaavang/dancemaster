@@ -1,5 +1,5 @@
 import { StepDirections } from '../../enums'
-import { step } from '../core/actions'
+import { step, wait } from '../core/actions'
 import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
 import type { Action } from '../core/actions'
@@ -14,7 +14,7 @@ export const makeWay = (dancer: Dancer, { beats, distance }: { beats: number; di
     : [StepDirections.RIGHT, StepDirections.LEFT]
   return [
     step(away, distance, { beats: 1 }),
-    step(away, 0, { beats: beats - 2 }),
+    wait(beats - 2),
     step(back, distance, { beats: 1 }),
   ]
 }

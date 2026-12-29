@@ -1,6 +1,6 @@
 import { Couples, Formations, MoveTraits, StepDirections, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { face, step, together, travel } from '../core/actions'
+import { face, step, together, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
@@ -39,7 +39,7 @@ const advance = (cast: Cast, ahead: number, beside: number): Promise<void> =>
     return [
       [leading, [travel([cast.at(ahead, side * beside)], { beats: 4, endFacing: cast.heading(0) })]],
       [opposite, [
-        step(StepDirections.FORWARD, 0, { beats: 2 }),
+        wait(2),
         step(outwards(side), MAKE_WAY_DISTANCE, { beats: 2 }),
       ]],
     ]
@@ -77,7 +77,7 @@ const stepTogether = (cast: Cast): [Dancer, Action[]][] =>
   SIDES.map((side) => {
     const [, opposite] = pairOn(cast, side)
     return [opposite, [
-      step(StepDirections.FORWARD, 0, { beats: 1 }),
+      wait(1),
       step(oppositeTurn(outwards(side)), MAKE_WAY_DISTANCE, { beats: 2 }),
     ]]
   })

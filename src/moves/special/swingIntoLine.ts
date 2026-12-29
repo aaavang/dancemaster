@@ -1,6 +1,6 @@
-import { Couples, EndFacing, MoveTraits, Positions, Relationships, StepDirections, Turns } from '../../enums'
+import { Couples, EndFacing, MoveTraits, Positions, Relationships, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { face, step, together, travel, walkTo } from '../core/actions'
+import { face, together, travel, walkTo, wait } from '../core/actions'
 import { declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
@@ -78,7 +78,7 @@ const leadAroundTheLine = (): Promise<void> =>
 const facePartnerInLine = (): Promise<void> =>
   perform(
     (dancer) => [
-      together([step(StepDirections.FORWARD, 0, { beats: 4 })], [
+      together([wait(4)], [
         face(positionManager.get(getDanceMaster().state.formation, Positions.SECOND_TOP_LEAD).rotation -
           sideOf(dancer) * 90, { beats: 2 }),
       ]),

@@ -81,6 +81,11 @@ interface TravelAction {
   sameTimeEach?: boolean
 }
 
+interface WaitAction {
+  kind: typeof ActionKinds.WAIT
+  beats: number
+}
+
 interface TogetherAction {
   kind: typeof ActionKinds.TOGETHER
   tracks: Action[][]
@@ -94,6 +99,7 @@ export type Action =
   | WalkToAction
   | SwingAlongAction
   | TravelAction
+  | WaitAction
   | TogetherAction
 
 /** Move in a straight line without turning. Distances are in full-size pixels and shrink on small screens. */
@@ -160,6 +166,9 @@ export const travel = (
   points: Point[],
   options: { beats: number; endFacing?: FaceTarget; keepFacing?: boolean; sameTimeEach?: boolean },
 ): Action => ({ kind: ActionKinds.TRAVEL, points, ...options })
+
+/** Stand still */
+export const wait = (beats: number): Action => ({ kind: ActionKinds.WAIT, beats })
 
 /** Do several lists of actions at once, such as stepping while turning. Steps ignore the turning. */
 export const together = (...tracks: Action[][]): Action => ({ kind: ActionKinds.TOGETHER, tracks })
@@ -477,6 +486,9 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         beat += beats
         break
       }
+      case ActionKinds.WAIT:
+        beat += action.beats
+        break
       case ActionKinds.TOGETHER: {
         const plans = action.tracks.map((track) => planActions(pose, track, around, beat))
         const moving = plans.filter((plan) => plan.path.length > 0)

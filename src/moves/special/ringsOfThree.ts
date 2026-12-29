@@ -1,6 +1,6 @@
 import { Couples, Formations, MoveTraits, StepDirections, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { orbit, step, swingAlong, travel } from '../core/actions'
+import { orbit, step, swingAlong, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
@@ -46,7 +46,7 @@ const figureOfEight = (cast: Cast): Promise<void> => {
     [lead, [
       travel(pointsAt(cast, [[30, -45]]), { beats: 4 }),
       travel(pointsAt(cast, [[-175, -75]]), { beats: 4, keepFacing: true }),
-      step(StepDirections.FORWARD, 0, { beats: 6 }),
+      wait(6),
       joinRing(cast, [FIRST_RING.lead], middle, 2),
     ]],
     [follow, [
@@ -55,12 +55,12 @@ const figureOfEight = (cast: Cast): Promise<void> => {
     ]],
     [oppositeFollow, [
       step(StepDirections.RIGHT, MAKE_WAY_DISTANCE, { beats: 2 }),
-      step(StepDirections.FORWARD, 0, { beats: 9.5 }),
+      wait(9.5),
       joinRing(cast, [[60, -70], FIRST_RING.guest], middle, 4.5),
     ]],
     [oppositeLead, [
       step(StepDirections.LEFT, MAKE_WAY_DISTANCE, { beats: 2 }),
-      step(StepDirections.FORWARD, 0, { beats: 12 }),
+      wait(12),
       step(StepDirections.RIGHT, MAKE_WAY_DISTANCE, { beats: 2 }),
     ]],
   ])
@@ -104,7 +104,7 @@ const passLeadUnderArch = (cast: Cast): Promise<void> => {
     [follow, [travel(pointsAt(cast, [[95, 112], [175, 75]]), { beats: 4, endFacing: heading(-90) })]],
     [oppositeLead, [
       // Once the arch is wide enough
-      step(StepDirections.FORWARD, 0, { beats: 0.5 }),
+      wait(0.5),
       travel(pointsAt(cast, [[60, 0], [-80, -20], [-175, -75]]), { beats: 3.5, endFacing: heading(90) }),
     ]],
   ])

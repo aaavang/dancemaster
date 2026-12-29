@@ -1,6 +1,6 @@
 import anime from 'animejs'
-import { BEATS, StepDirections } from '../../enums'
-import { step } from '../core/actions'
+import { BEATS } from '../../enums'
+import { wait } from '../core/actions'
 import { perform } from '../core/perform'
 import { getDanceMaster } from '../core/registry'
 import { addPulse } from './pulse'
@@ -17,7 +17,7 @@ export const risingStepBy = (dancers: Dancer[]): Promise<void> => {
     for (let i = 1; i < NUM_BEATS; i++) addPulse(hop, dancer.arrowId, 1.1)
     return hop
   })
-  return perform([step(StepDirections.FORWARD, 0, { beats: NUM_BEATS })], { title: 'Rising Step', alongside: hops })
+  return perform([wait(NUM_BEATS)], { title: 'Rising Step', alongside: hops })
 }
 
 export const risingStep = (): Promise<void> => risingStepBy(Object.values(getDanceMaster().state.dancers))

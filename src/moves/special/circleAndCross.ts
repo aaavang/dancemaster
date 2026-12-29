@@ -1,6 +1,6 @@
 import { Couples, EndFacing, MoveTraits, Pivots, Relationships, StepDirections, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { orbit, step, travel } from '../core/actions'
+import { orbit, step, travel, wait } from '../core/actions'
 import { declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
@@ -57,10 +57,10 @@ const passThroughAndAround = (couple: CouplesName, group: Group): Promise<void> 
       const away = isLead ? StepDirections.LEFT : StepDirections.RIGHT
       return [
         step(away, MAKE_WAY_DISTANCE, { beats: 1.5 }),
-        step(away, 0, { beats: 2.5 }),
+        wait(2.5),
         // Out of the way before the others have come all the way around
         travel([inStar], { beats: 3, endFacing }),
-        step(StepDirections.FORWARD, 0, { beats: 1 }),
+        wait(1),
       ]
     },
     { title: '', whosActive: group },
