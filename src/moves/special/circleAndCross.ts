@@ -1,13 +1,12 @@
-import { Couples, EndFacing, Formations, MoveTraits, Pivots, Relationships, StepDirections, Turns } from '../../enums'
+import { Couples, EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { orbit, step, travel, wait } from '../core/actions'
+import { face, orbit, rotateAround, together, travel, wait } from '../core/actions'
+import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { SQUARE_SETS } from '../core/formationSets'
-import { isActive } from '../core/isActive'
-import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { dancerOn, pointSeenFrom, relatedSpot, spotOf } from '../core/spots'
+import { spotOf } from '../core/spots'
 import { headingBetween } from '../core/turn'
 import { sidesDanceAround, topsDanceAround } from '../house/couplesDanceAround'
 import { turnByHand } from '../partner/turnByHand'
@@ -18,7 +17,9 @@ import {
   topLeadsCrossByTheLeft,
   topLeadsCrossByTheRight,
 } from './leadsCross'
-import type { CouplesName, LeftOrRight } from '../../types'
+import type { Action } from '../core/actions'
+import type { LeadingCouple } from '../core/cast'
+import type { Dancer, LeftOrRight, Point } from '../../types'
 
 type Group = typeof Couples.TOPS | typeof Couples.SIDES
 
@@ -27,73 +28,139 @@ const CROSSINGS = {
   [Couples.SIDES]: { left: sideLeadsCrossByTheLeft, right: sideLeadsCrossByTheRight, around: sidesDanceAround },
 }
 
-// In full-size pixels from the middle of the set, as seen from the couple's own place. For the follow, who goes around
-// the opposite lead on the right. For the lead it's the mirror image.
-const THROUGH_AND_AROUND = [
-  { ahead: 90, right: 46 },
-  { ahead: 200, right: 46 },
-  { ahead: 285, right: 100 },
-  { ahead: 285, right: 190 },
-  { ahead: 210, right: 215 },
-  { ahead: 140, right: 135 },
+/** Where someone is in full-size pixels, as seen by the leading couple. `ahead` is from the opposite couple's line. */
+interface FloorPoint {
+  ahead: number
+  right: number
+}
+
+// One point for every beat. There's only room for one between the opposite couple, so the follow goes first.
+/** Through the gap and around the opposite lead */
+const FOLLOW_GOES: FloorPoint[] = [
+  { ahead: -297, right: 42 },
+  { ahead: -180, right: 10 },
+  { ahead: -52, right: 0 },
+  { ahead: 62, right: 14 },
+  { ahead: 72, right: 114 },
+  { ahead: -11, right: 155 },
+  { ahead: -90, right: 112 },
 ]
-const IN_STAR = 53
-const MAKE_WAY_DISTANCE = 60
+/** Through the gap just behind her, and around the opposite follow */
+const LEAD_GOES: FloorPoint[] = [
+  { ahead: -340, right: -66 },
+  { ahead: -260, right: -50 },
+  { ahead: -140, right: -8 },
+  { ahead: -32, right: 0 },
+  { ahead: 80, right: -18 },
+  { ahead: 44, right: -154 },
+  { ahead: -76, right: -136 },
+]
+/** The middle of the star is close to the opposite couple, who only have to step in to it */
+const STAR_MIDDLE: FloorPoint = { ahead: -120, right: 0 }
+const IN_STAR = 48
+const COUPLE_HALF_WIDTH = 75
+const CIRCLING_BEATS = 8
+const STEPPING_IN_BEATS = 1
+const STAR_BEATS = 4
+const TURNING_HOME_BEATS = 4
 
-/** One couple goes through between the opposite couple and around them, and then all four go in to the middle */
-const passThroughAndAround = (couple: CouplesName, group: Group): Promise<void> =>
-  perform(
-    (dancer) => {
-      const spot = spotOf(dancer)
-      const isLead = getDanceMaster().isLead(spot)
-      const side = isLead ? -1 : 1
-      // Everyone goes past the middle, and half a turn around it brings them back to their own side
-      const inStar = pointSeenFrom(spot, { ahead: IN_STAR, right: side * IN_STAR })
-      // Clockwise, with the middle on your right
-      const endFacing = headingBetween(inStar, positionManager.setCenter) - 90
-      if (isActive(dancer, couple)) {
-        const points = THROUGH_AND_AROUND.map(({ ahead, right }) => pointSeenFrom(spot, { ahead, right: right * side }))
-        return [travel([...points, inStar], { beats: 8, endFacing })]
-      }
-      const away = isLead ? StepDirections.LEFT : StepDirections.RIGHT
-      return [
-        step(away, MAKE_WAY_DISTANCE, { beats: 1.5 }),
-        wait(2.5),
-        // Out of the way before the others have come all the way around
-        travel([inStar], { beats: 3, endFacing }),
-        wait(1),
-      ]
-    },
-    { title: '', whosActive: group },
-  )
+/** The four dancers of the figure, with their places in the star. They're in the same ones before and after it. */
+const planStar = (couple: LeadingCouple) => {
+  const cast = castFor(couple)
+  const { setCenter, scaleFactor } = positionManager
+  const home = positionManager.get(getDanceMaster().state.formation, spotOf(cast.oppositeLead))
+  const fromCenter = Math.hypot(home.x - setCenter.x, home.y - setCenter.y) / scaleFactor
+  const oppositeLine = Math.sqrt(fromCenter ** 2 - COUPLE_HALF_WIDTH ** 2)
+  const at = ({ ahead, right }: FloorPoint) => cast.at(oppositeLine + ahead, right)
+  const middle = at(STAR_MIDDLE)
+  const inStar = (ahead: number, right: number) => at({ ahead: STAR_MIDDLE.ahead + ahead * IN_STAR, right: right * IN_STAR })
+  return {
+    ...cast,
+    at,
+    middle,
+    leadInStar: inStar(-1, -1),
+    followInStar: inStar(-1, 1),
+    oppositeLeadInStar: inStar(1, 1),
+    oppositeFollowInStar: inStar(1, -1),
+  }
+}
 
-const rightHandsAcross = (group: Group): Promise<void> =>
-  perform([orbit(Pivots.SET_CENTER, Turns.RIGHT, 180, { beats: 4 })], { title: '', whosActive: group })
+type Star = ReturnType<typeof planStar>
 
-const turnPartnerBackToPlace = (group: Group): Promise<void> =>
-  perform(
-    (dancer) => {
-      const { formation } = getDanceMaster().state
-      const partnerSpot = relatedSpot(dancer, Relationships.PARTNER)
-      return [
-        turnWith(dancer, dancerOn(partnerSpot), Turns.RIGHT, {
-          beats: 4,
-          degrees: 180,
-          endAt: positionManager.get(formation, spotOf(dancer)),
-          otherEndAt: positionManager.get(formation, partnerSpot),
-          endFacing: EndFacing.CENTER,
-        }),
-      ]
-    },
-    { title: '', whosActive: group },
-  )
+/** The way you look when you dance clockwise around the star, with your right hand in the middle */
+const headingInStar = ({ middle }: Star, point: Point): number => headingBetween(middle, point) + 90
+
+/** One couple goes between the opposite couple and around them. The others stand still until it's time for the star. */
+const goThroughAndAround = (star: Star): Promise<void> => {
+  const { lead, follow, oppositeLead, oppositeFollow, at, middle } = star
+  const goAround = (points: FloorPoint[], end: Point, endFacing: number) =>
+    travel([...points.map(at), end], { beats: CIRCLING_BEATS, endFacing, sameTimeEach: true })
+  const stepIn = (point: Point) => [
+    wait(CIRCLING_BEATS - STEPPING_IN_BEATS),
+    together(
+      [travel([point], { beats: STEPPING_IN_BEATS, keepFacing: true })],
+      [face(headingBetween(point, middle), { beats: STEPPING_IN_BEATS })],
+    ),
+  ]
+  return performParts([
+    // She comes in the way the star goes, and everyone else gives a hand to the middle first
+    [follow, [goAround(FOLLOW_GOES, star.followInStar, headingInStar(star, star.followInStar))]],
+    [lead, [goAround(LEAD_GOES, star.leadInStar, headingBetween(star.leadInStar, middle))]],
+    [oppositeLead, stepIn(star.oppositeLeadInStar)],
+    [oppositeFollow, stepIn(star.oppositeFollowInStar)],
+  ])
+}
+
+/** All four, once around with right hands in the middle */
+const rightHandsAcross = (star: Star): Promise<void> => {
+  const { middle } = star
+  const around = (dancer: Dancer, point: Point): [Dancer, Action[]] => {
+    const quarter = rotateAround(point, middle, Turns.RIGHT, 90)
+    return [dancer, [
+      orbit(middle, Turns.RIGHT, 90, { beats: STAR_BEATS / 4, endFacing: headingInStar(star, quarter) }),
+      orbit(middle, Turns.RIGHT, 270, { beats: (STAR_BEATS * 3) / 4 }),
+    ]]
+  }
+  return performParts([
+    around(star.lead, star.leadInStar),
+    around(star.follow, star.followInStar),
+    around(star.oppositeLead, star.oppositeLeadInStar),
+    around(star.oppositeFollow, star.oppositeFollowInStar),
+  ])
+}
+
+/** The leading couple turn each other by the right all the way home, and the others step back into place */
+const turnHome = ({ lead, follow, oppositeLead, oppositeFollow }: Star): Promise<void> => {
+  const placeOf = (dancer: Dancer) => positionManager.get(getDanceMaster().state.formation, dancer.role)
+  const turnPartner = (dancer: Dancer, partner: Dancer): [Dancer, Action[]] => [dancer, [
+    turnWith(dancer, partner, Turns.RIGHT, {
+      beats: TURNING_HOME_BEATS,
+      degrees: 360,
+      endAt: placeOf(dancer),
+      otherEndAt: placeOf(partner),
+      endFacing: EndFacing.CENTER,
+    }),
+  ]]
+  const stepBack = (dancer: Dancer): [Dancer, Action[]] => [dancer, [
+    together(
+      [travel([placeOf(dancer)], { beats: 2, keepFacing: true })],
+      [face(placeOf(dancer).rotation, { beats: 2 })],
+    ),
+  ]]
+  return performParts([
+    turnPartner(lead, follow),
+    turnPartner(follow, lead),
+    stepBack(oppositeLead),
+    stepBack(oppositeFollow),
+  ])
+}
 
 /**
- * One couple goes through and around the opposite couple, all four put right hands across and turn their partners back
- * into place. The leads cross to turn the opposite follow, come back to their partner, and the couples dance around
- * each other.
+ * One couple goes between the opposite couple and around them while they stand still, all four dance around with right
+ * hands across, and the leading couple turn each other home. The leads cross to turn the opposite follow, come back to
+ * their partner, and the couples dance around each other.
  */
-const circleAndCross = (couple: CouplesName, group: Group, title: string): Promise<void> =>
+const circleAndCross = (couple: LeadingCouple, group: Group, title: string): Promise<void> =>
   headerManager.keepTitle(title, async () => {
     const { left, right, around } = CROSSINGS[group]
     const turnFollow = (hand: LeftOrRight) =>
@@ -104,9 +171,10 @@ const circleAndCross = (couple: CouplesName, group: Group, title: string): Promi
         endFacing: EndFacing.CENTER,
         whosActive: group,
       })
-    await passThroughAndAround(couple, group)
-    await rightHandsAcross(group)
-    await turnPartnerBackToPlace(group)
+    const star = planStar(couple)
+    await goThroughAndAround(star)
+    await rightHandsAcross(star)
+    await turnHome(star)
     await left()
     await turnFollow(Turns.LEFT)
     await right()

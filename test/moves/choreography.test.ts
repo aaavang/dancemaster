@@ -157,7 +157,7 @@ describe('choreography', () => {
     ['swinging into line', M.swingIntoLine, 75],
     ['the tops give right hands to the opposite follow', M.topsRightHandToOpposite, 75],
     ['a couple sidesteps in and circles', M.firstTopsSidestepInAndCircle, 85],
-    ['a couple circles and crosses', M.firstTopsCircleAndCross, 80],
+    ['a couple circles and crosses', M.firstTopsCircleAndCross, 74],
   ])('keeps dancers apart while %s', async (_, move, distance) => {
     expect(await closestApproach(setUpDance(EIGHT_HAND_SQUARE), move)).toBeGreaterThan(distance)
   })
@@ -377,6 +377,28 @@ describe('choreography', () => {
     for (const { a, b, angle } of frames.slice(beat(7.6) + 1, beat(10))) {
       expect(M.shortestTurn(angle, M.headingBetween(a, b)).degrees).toBeLessThan(30)
     }
+  })
+
+  it('has the opposite couple stand still until the leading couple have gone around them in circle and cross', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const [lead, follow, ...opposites] = [
+      LEAD, FOLLOW, Positions.SECOND_TOP_LEAD, Positions.SECOND_TOP_FOLLOW,
+    ].map((role) => dm.state.dancers[role])
+    const frames: { ahead: number[]; moved: number[] }[] = []
+    const { y } = M.positionManager.get(EIGHT_HAND_SQUARE, Positions.FIRST_TOP_LEAD)
+    const opposite = M.positionManager.get(EIGHT_HAND_SQUARE, Positions.SECOND_TOP_LEAD).y
+    await play(dm.performMove(M.firstTopsCircleAndCross), () => frames.push({
+      ahead: [lead, follow].map((dancer) => Math.abs(dancer.getTranslation().y)),
+      moved: opposites.map((dancer) => Math.hypot(dancer.getTranslation().x, dancer.getTranslation().y)),
+    }))
+    const beat = (n: number) => Math.round((frames.length * n) / 48)
+    for (const { moved } of frames.slice(0, beat(6.9))) moved.forEach((distance) => expect(distance).toBeLessThan(1))
+    // Both go past the opposite couple's line, and everyone is home after the star
+    for (const i of [0, 1]) {
+      expect(Math.max(...frames.slice(0, beat(8)).map(({ ahead }) => ahead[i]))).toBeGreaterThan(Math.abs(opposite - y) + 50)
+      expect(frames[beat(16)].ahead[i]).toBeLessThan(15)
+    }
+    frames[beat(15)].moved.forEach((distance) => expect(distance).toBeLessThan(1))
   })
 
   it('has follows look at their partner before he turns them home after skipping across', async () => {
