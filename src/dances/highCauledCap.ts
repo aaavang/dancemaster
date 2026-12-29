@@ -1,5 +1,5 @@
 import { FigureDance } from './dance'
-import { EndFacing, MoveTraits, Relationships, Turns } from '../enums'
+import { MoveTraits, Relationships, Turns } from '../enums'
 import {
   Moves,
   couplesChangePlacesTopsRight,
@@ -11,6 +11,7 @@ import {
   firstTopsSidestepInAndCircle,
   followsInterlace,
   followsRightHandAcross,
+  headingToOwnPartner,
   leadsInterlace,
   leadsRightHandAcrossAndOn,
   secondSidesCircleAndCross,
@@ -24,14 +25,14 @@ import {
 } from '../moves'
 import { finishFigure, ladiesChainFigure, leadAroundFigure } from './shared'
 
-/** Out of the middle, turn the dancer next to you who isn't your partner by the left */
+/** Out of the middle, turn the dancer next to you who isn't your partner by the left, and look at your partner */
 const turnNextDancer = (other: typeof Relationships.PARTNER | typeof Relationships.CORNER) =>
   defineMove('turnNextDancer', () =>
     turnByHand(other, Turns.LEFT, {
       title: 'Turn the Next Dancer by the LEFT',
       halves: 2,
       beats: 4,
-      endFacing: EndFacing.CENTER,
+      endFacing: headingToOwnPartner,
     }), MoveTraits.SPINS)
 
 const onToTheNextPlaces = [couplesChangePlacesTopsRight, twoThreesToTheRight]

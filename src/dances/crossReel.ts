@@ -14,6 +14,7 @@ import {
   extendedSidesInReelTime,
   fastTurnPartnerOnceByTheRight,
   fullChainInBeats,
+  headingToOwnPartner,
   leadsInterlaceAndOn,
   leadsRightHandAcross,
   quarterCircleLeft,
@@ -38,13 +39,13 @@ import { finishFigure, leadAroundFigure } from './shared'
 const chainAllTheWay = defineMove('fullChain', () => fullChainInBeats(28), MoveTraits.SPINS)
 
 /** The leads turn whoever they are standing next to by the left */
-const turnNextFollow = (beats: number) =>
+const turnNextFollow = (beats: number, endFacing: typeof EndFacing.CENTER | typeof headingToOwnPartner) =>
   defineMove('turnNextFollow', () =>
     turnByHand(Relationships.PARTNER, Turns.LEFT, {
       title: 'Turn the Next Follow by the LEFT',
       halves: 2,
       beats,
-      endFacing: EndFacing.CENTER,
+      endFacing,
     }), MoveTraits.SPINS)
 
 const ringRightAndLeft = [quarterCircleRight, twoThreesToTheRight, quarterCircleLeft, twoThreesToTheLeft]
@@ -57,10 +58,10 @@ export const crossReel = new FigureDance('The Cross Reel')
     'Leads Interlace',
     new Moves([
       leadsInterlaceAndOn,
-      turnNextFollow(8),
+      turnNextFollow(8, EndFacing.CENTER),
       // Out of the middle to the same follow again
       leadsRightHandAcross,
-      turnNextFollow(4),
+      turnNextFollow(4, headingToOwnPartner),
       turnPartnerIntoPlace,
     ], { bars: 16 }),
   )

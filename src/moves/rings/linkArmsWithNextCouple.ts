@@ -36,21 +36,30 @@ export const linkArmsWithNextCouple = (): Promise<void> =>
 
     await performParts(pairs.flatMap(({ a, b, at }): Parts => {
       const middle = at(148, 0)
-      const part = (meeting: Point, end: Point): Action[] => [
+      const part = (meeting: Point, end: Point, next: Dancer): Action[] => [
         travel([meeting], { beats: 2, endFacing: headingBetween(meeting, middle) }),
         // They finish on the other side, in front of each other's partner
-        orbit(middle, Turns.RIGHT, 540, { beats: 5, endAt: end }),
+        orbit(middle, Turns.RIGHT, 540, {
+          beats: 5,
+          endAt: end,
+          endFacing: headingBetween(end, placeOf(next)),
+          faceToFace: true,
+        }),
       ]
-      return [[a.lead, part(at(148, -42), at(150, 56))], [b.lead, part(at(148, 42), at(166, -60))]]
+      return [[a.lead, part(at(148, -42), at(150, 56), b.follow)], [b.lead, part(at(148, 42), at(166, -60), a.follow)]]
     }))
 
     await performParts(pairs.flatMap(({ a, b, at }): Parts =>
-      ([[a.lead, b.follow, at(154, 112)], [b.lead, a.follow, at(182, -84)]] as const).flatMap(
-        ([lead, follow, leadEnd]): Parts => {
+      ([[a.lead, b.follow, at(154, 112), a.follow, at(182, -84)], [b.lead, a.follow, at(182, -84), b.follow, at(154, 112)]] as const).flatMap(
+        ([lead, follow, leadEnd, leadsPartner, partnerEnd]): Parts => {
           const home = placeOf(follow)
+          const options = { beats: 3.5, degrees: 360 }
+          // Everyone turns their own partner next
+          const leadFacing = headingBetween(leadEnd, placeOf(leadsPartner))
+          const followFacing = headingBetween(home, partnerEnd)
           return [
-            [lead, [turnWith(lead, follow, Turns.LEFT, { beats: 3.5, degrees: 360, endAt: leadEnd, otherEndAt: home })]],
-            [follow, [turnWith(follow, lead, Turns.LEFT, { beats: 3.5, degrees: 360, endAt: home, otherEndAt: leadEnd })]],
+            [lead, [turnWith(lead, follow, Turns.LEFT, { ...options, endAt: leadEnd, otherEndAt: home, endFacing: leadFacing })]],
+            [follow, [turnWith(follow, lead, Turns.LEFT, { ...options, endAt: home, otherEndAt: leadEnd, endFacing: followFacing })]],
           ]
         },
       ),

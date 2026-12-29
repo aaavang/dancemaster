@@ -41,17 +41,25 @@ export const flirtation = (): Promise<void> =>
         }))
       }
       const beats = passed > 0 ? BEATS_PER_TURN - PASSING_ON_BEATS : BEATS_PER_TURN
-      await performParts(pairs.flatMap(({ lead, follow }): [Dancer, Action[]][] => {
+      await performParts(pairs.flatMap(({ lead, follow }, i): [Dancer, Action[]][] => {
+        const isLast = passed === NUM_COUPLES
+        const nextFollow = pairs[(i + 1) % NUM_COUPLES].follow
+        const nextLead = beside(pairs[(i + NUM_COUPLES - 1) % NUM_COUPLES].follow, LEAVING_DEGREES)
         const [leadEnd, followEnd] = [beside(follow, LEAVING_DEGREES), placeOf(follow)]
         const options = { beats, degrees: 180 }
         return [
-          [lead, [turnWith(lead, follow, Turns.RIGHT, { ...options, endAt: leadEnd, otherEndAt: followEnd })]],
+          [lead, [turnWith(lead, follow, Turns.RIGHT, {
+            ...options,
+            endAt: leadEnd,
+            otherEndAt: followEnd,
+            endFacing: isLast ? undefined : headingBetween(leadEnd, placeOf(nextFollow)),
+          })]],
           [follow, [
             turnWith(follow, lead, Turns.RIGHT, {
               ...options,
               endAt: followEnd,
               otherEndAt: leadEnd,
-              endFacing: followEnd.rotation,
+              endFacing: isLast ? followEnd.rotation : headingBetween(followEnd, nextLead),
             }),
           ]],
         ]

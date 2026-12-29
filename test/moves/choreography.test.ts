@@ -260,7 +260,8 @@ describe('choreography', () => {
   it.each<[string, MoveFunction, Position, number, number]>([
     ['turning your partner halfway', M.turnPartnerHalfwayByTheRight, FOLLOW, 0.77, 1],
     ['turning your partner once', M.turnPartnerOnceByTheRight, FOLLOW, 0.2, 0.4],
-    ['turning your corner once', M.turnCornerOnceByTheRight, Positions.FIRST_SIDE_FOLLOW, 0.2, 0.5],
+    // Until they are nearly facing their partner, who they turn next
+    ['turning your corner once', M.turnCornerOnceByTheRight, Positions.FIRST_SIDE_FOLLOW, 0.2, 0.26],
     ['linking arms', M.linkLeftArmsHalfway, FOLLOW, 0.77, 1],
     ['swinging', M.swingPartner, FOLLOW, 0.26, 1],
     ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.26, 0.6],
@@ -290,6 +291,31 @@ describe('choreography', () => {
     await play(dm.performMove(move), () => angles.push(lead.arrowAngle))
     // They start facing the center, with their partner on their right. This is the first beat.
     for (let i = 1; i < 20; i++) expect(angles[i]).toBeGreaterThan(angles[i - 1])
+  })
+
+  /** How someone turns in part of a move, one angle for every frame, 20 to a beat */
+  const trackAngles = async (move: MoveFunction, role: Position, [fromBeat, toBeat]: [number, number]) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const angles: number[] = []
+    await play(dm.performMove(move), () => angles.push(dm.state.dancers[role].arrowAngle))
+    return angles.slice(fromBeat * 20 + 1, toBeat * 20)
+  }
+
+  // Facing the center is 0 for the first tops
+  it.each<[string, MoveFunction, Position, [number, number], number]>([
+    ['follows look at the next lead in skip across', M.skipAcross, FOLLOW, [23, 26], 315],
+    ['follows look at their partner after half a turn with the lead on their right', M.doubleQuarterChain, FOLLOW, [7, 10], 270],
+    ['leads look at the next follow after turning their partner', M.doubleQuarterChain, LEAD, [16, 18], 45],
+    ['dancers look at their partner after half a turn with their corner', M.turnCornerOnceByTheRight, LEAD, [4, 8], 90],
+  ])('has %s, and keep looking', async (_, move, role, beats, heading) => {
+    for (const angle of await trackAngles(move, role, beats)) {
+      expect(M.shortestTurn(angle, heading).degrees).toBeLessThan(5)
+    }
+  })
+
+  it('never turns anyone back the other way halfway through a turn with their corner', async () => {
+    const angles = await trackAngles(M.turnCornerOnceByTheRight, FOLLOW, [2, 8])
+    for (let i = 1; i < angles.length; i++) expect(angles[i]).toBeGreaterThan(angles[i - 1] - 0.01)
   })
 
   it('turns follows over their right shoulder all the way when their partner turns them into place', async () => {

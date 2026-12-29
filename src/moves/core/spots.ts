@@ -1,6 +1,6 @@
-import { DancerLayouts, Directions, Positions } from '../../enums'
+import { DancerLayouts, Directions, Positions, Relationships } from '../../enums'
 import { positionManager } from './positions'
-import { forwardOffset } from './turn'
+import { forwardOffset, headingBetween } from './turn'
 import { getDanceMaster } from './registry'
 import type { Dancer, Direction, Formation, Point, Position, Relationship } from '../../types'
 
@@ -36,6 +36,19 @@ export function pointSeenFrom(spot: Position, { ahead, right }: { ahead: number;
   const forward = forwardOffset(rotation, ahead * scaleFactor)
   const sideways = forwardOffset(rotation + 90, right * scaleFactor)
   return { x: setCenter.x + forward.x + sideways.x, y: setCenter.y + forward.y + sideways.y }
+}
+
+/** Which way it is from one spot to another */
+export function headingToSpot(from: Position, to: Position): number {
+  const { formation } = getDanceMaster().state
+  return headingBetween(positionManager.get(formation, from), positionManager.get(formation, to))
+}
+
+/** Which way a dancer's own partner is, when either of them may be standing somewhere else in the set */
+export function headingToOwnPartner(dancer: Dancer): number {
+  const danceMaster = getDanceMaster()
+  const partner = danceMaster.getPositionNameFromRelationship(dancer.role, Relationships.PARTNER)
+  return headingToSpot(spotOf(dancer), spotOf(danceMaster.state.dancers[partner]))
 }
 
 /** The spot where a dancer's partner, corner or opposite belongs */

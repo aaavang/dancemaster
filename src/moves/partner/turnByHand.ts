@@ -3,14 +3,15 @@ import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { relatedSpot, spotOf } from '../core/spots'
-import type { EndFacingType, LeftOrRight, Relationship, WhosActive } from '../../types'
+import type { Dancer, EndFacingType, LeftOrRight, Relationship, WhosActive } from '../../types'
 
-interface TurnByHandOptions {
+export interface TurnByHandOptions {
   title: string
   /** How many times half way around. An odd number leaves you in each other's places. */
   halves: number
   beats: number
-  endFacing: Exclude<EndFacingType, 'NO_CHANGE'>
+  /** Or the heading each dancer finishes with, to look at whoever they turn next */
+  endFacing: Exclude<EndFacingType, 'NO_CHANGE'> | ((dancer: Dancer) => number)
   whosActive?: WhosActive
 }
 
@@ -24,7 +25,8 @@ export const turnByHand = (
     (dancer) => {
       const endSpot = halves % 2 === 0 ? spotOf(dancer) : relatedSpot(dancer, other)
       const endAt = positionManager.get(getDanceMaster().state.formation, endSpot)
-      return [orbit(other, hand, 180 * halves, { beats, endAt, endFacing, faceToFace: true })]
+      const facing = typeof endFacing === 'function' ? endFacing(dancer) : endFacing
+      return [orbit(other, hand, 180 * halves, { beats, endAt, endFacing: facing, faceToFace: true })]
     },
     { title, whosActive },
   )

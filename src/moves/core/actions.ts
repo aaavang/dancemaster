@@ -314,6 +314,12 @@ const LONG_TURN_OUT_DEGREES = 360
 const SEGMENTS_PER_TURN_OUT = 10
 /** How far from exactly facing the middle of the set still counts, as places in a square don't point right at it */
 const FACING_CENTER_DEGREES = 30
+/** How long before the end of a turn dancers may let go to look at whoever is next, in degrees around */
+const LONGEST_LOOK_ONWARDS_DEGREES = 270
+/** Nobody can stop turning at once, so they start slowing down this long before they face the next one, and end as long after */
+const SETTLING_DEGREES = 45
+/** There has to be this much left to turn after turning in, or they would have to stop too suddenly */
+const LEAST_TURN_OUT_DEGREES = 25
 
 /**
  * How far someone has turned after part (0 to 1) of turning out, if they have `degrees` to go. They start at the speed
@@ -371,8 +377,10 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
   /**
    * Turn in to whoever is being circled, keep looking at them while they go around by `sweep` degrees, and turn out at
    * the end if need be. You always turn in towards the other one. To face the middle of the set you go on turning the
-   * same way, so over your left shoulder after going around to the left. Otherwise you turn out the shortest way.
-   * With `lookOnwardsAfter` you've turned out by then, going on the same way, and go the rest of the way like that.
+   * same way, so over your left shoulder after going around to the left. To face anything else, like the next one you
+   * turn, you stop turning once you face that way, and go the rest of the way like that. If that would be
+   * too early, you go on turning the same way until you do again, or turn out the shortest way if there is no time for
+   * that. `lookOnwardsAfter` says when to have turned out, in degrees around.
    */
   const addFaceToFaceTurns = (
     facingBefore: number,
@@ -422,7 +430,11 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
     const turnsOut = Math.abs(extra) >= 1
     const headingToCenter = headingBetween(pose, around.pivotPoint(Pivots.SET_CENTER, pose))
     const endsFacingCenter = shortestTurn(endHeading, headingToCenter).degrees < FACING_CENTER_DEGREES
-    const goesOn = turnsOut && endsFacingCenter
+    // How long before the end of the way around they face where they'll look next
+    const facesNextFor = extra < 0 ? -extra : 360 - extra
+    const hasTimeToGoOn = (sweep + extra) / beats <= SMOOTH_DEGREES_PER_BEAT
+    const goesOn =
+      turnsOut && (endsFacingCenter || (extra > 0 && facesNextFor > LONGEST_LOOK_ONWARDS_DEGREES && hasTimeToGoOn))
     const outBeats = turnsOut ? beats * Math.min(0.5, TURN_OUT_DEGREES / sweep) : 0
 
     const towards = shortestOnwards(pose.rotation, facingBefore)
@@ -438,9 +450,19 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
       addOnwards(isRushed ? Math.min(wanted, FASTEST_DEGREES_PER_BEAT * inBeats) : wanted, inBeats)
     }
 
-    if (lookOnwardsAfter !== undefined) {
-      const outUntil = lookOnwardsAfter / sweepPerBeat
-      const turningBeats = Math.min(outUntil - inBeats, TURN_OUT_DEGREES / sweepPerBeat)
+    const facesNextAfter = sweep - facesNextFor
+    const passesNext =
+      turnsOut &&
+      !endsFacingCenter &&
+      facesNextFor <= LONGEST_LOOK_ONWARDS_DEGREES &&
+      facesNextAfter - sweepPerBeat * inBeats >= LEAST_TURN_OUT_DEGREES
+    const outAfter = lookOnwardsAfter ?? (passesNext ? Math.min(facesNextAfter + SETTLING_DEGREES, sweep) : undefined)
+    if (outAfter !== undefined) {
+      // Whole tenths again, so none of the turns start before the last one is over
+      const inTenths = (someBeats: number) => Math.round(someBeats * 10) / 10
+      const outUntil = Math.min(inTenths(outAfter / sweepPerBeat), beats)
+      const turnOutDegrees = lookOnwardsAfter === undefined ? 2 * SETTLING_DEGREES : TURN_OUT_DEGREES
+      const turningBeats = inTenths(Math.min(outUntil - inBeats, turnOutDegrees / sweepPerBeat))
       const togetherBeats = outUntil - inBeats - turningBeats
       if (togetherBeats > 0.01) addOnwards(sweepPerBeat * togetherBeats, togetherBeats, beat + inBeats)
       const { rotation } = pose
