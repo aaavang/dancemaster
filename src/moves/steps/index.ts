@@ -1,5 +1,7 @@
 export * from './sidestep'
 export * from './sidestepOneWay'
+export * from './singleThree'
+export * from './standStill'
 export * from './twoThrees'
 export * from './twoThreesEndFacingPartner'
 export * from './twoThreesWhileTurningAround'

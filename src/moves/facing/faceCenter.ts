@@ -3,6 +3,7 @@ import { face } from '../core/actions'
 import { declareFormation } from '../core/defineMove'
 import { WITH_COUPLES } from '../core/formationSets'
 import { perform } from '../core/perform'
+import { updateTurnedAround } from '../core/turnedAround'
 import type { RoleName } from '../../types'
 
 const CENTER_TITLES: Partial<Record<RoleName, string>> = {
@@ -16,6 +17,7 @@ const faceCenterAs = (whosActive: RoleName): Promise<void> =>
     title: CENTER_TITLES[whosActive] ?? 'Face Center',
     whosActive,
     countBeats: false,
+    onFinish: updateTurnedAround,
   })
 
 export const faceCenter = (): Promise<void> => faceCenterAs(Role.ALL)

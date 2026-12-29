@@ -1,4 +1,7 @@
+export * from './faceAwayFromCenter'
 export * from './faceCenter'
+export * from './faceCorner'
 export * from './facePartner'
 export * from './facePosition'
+export * from './quarterTurn'
 export * from './turnAround'

@@ -1,5 +1,6 @@
 export * from './advanceAndRetire'
 export * from './advanceAndTurnBack'
+export * from './advanceOrRetire'
 export * from './bowToNewPartner'
 export * from './couplesAdvanceAndRetire'
 export * from './extendedSides'

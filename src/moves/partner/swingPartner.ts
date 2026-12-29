@@ -22,8 +22,9 @@ export const swingPartner = (endFacing: EndFacingType = EndFacing.NO_CHANGE): Pr
     { title: 'Swing Partner' },
   )
 
+/** The same, but finish facing the centre of the set */
 export const swingPartnerEndFacingCenter = (): Promise<void> => swingPartner(EndFacing.CENTER)
 
 declareTraits([swingPartner, swingPartnerEndFacingCenter], MoveTraits.SPINS)
 
-declareFormation([swingPartner], ...ROOM_TO_TURN_PARTNER)
+declareFormation([swingPartner, swingPartnerEndFacingCenter], ...ROOM_TO_TURN_PARTNER)

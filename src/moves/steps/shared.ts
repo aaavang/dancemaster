@@ -4,18 +4,18 @@ import type { LeftOrRight } from '../../types'
 import type { Action } from '../core/actions'
 
 export const SIDESTEP_DISTANCE = 100
-const TWO_THREES_DISTANCE = 10
+const THREE_DISTANCE = 10
 
 export const oppositeSide = (side: LeftOrRight): LeftOrRight =>
   side === StepDirections.LEFT ? StepDirections.RIGHT : StepDirections.LEFT
 
-export const twoThreesSteps = (side: LeftOrRight): Action[] => {
-  const otherSide = oppositeSide(side)
+/** One three on the spot, in 2 beats: a little to one side and back */
+export const singleThreeSteps = (side: LeftOrRight): Action[] => {
   const timing = { beats: 1, easing: Easings.SNAPPY }
-  return [
-    step(side, TWO_THREES_DISTANCE, timing),
-    step(otherSide, TWO_THREES_DISTANCE, timing),
-    step(otherSide, TWO_THREES_DISTANCE, timing),
-    step(side, TWO_THREES_DISTANCE, timing),
-  ]
+  return [step(side, THREE_DISTANCE, timing), step(oppositeSide(side), THREE_DISTANCE, timing)]
 }
+
+export const twoThreesSteps = (side: LeftOrRight): Action[] => [
+  ...singleThreeSteps(side),
+  ...singleThreeSteps(oppositeSide(side)),
+]
