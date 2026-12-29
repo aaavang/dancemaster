@@ -694,6 +694,39 @@ describe('choreography', () => {
     }
   })
 
+  it('means the dancer across in the other role by "corner" with only two couples', () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    const cornerOf = (spot: Position) => dm.getPositionNameFromRelationship(spot, Relationships.CORNER)
+    expect(cornerOf(LEAD)).toBe(Positions.SECOND_TOP_FOLLOW)
+    expect(cornerOf(FOLLOW)).toBe(Positions.SECOND_TOP_LEAD)
+    expect(cornerOf(Positions.SECOND_TOP_LEAD)).toBe(FOLLOW)
+    expect(cornerOf(Positions.SECOND_TOP_FOLLOW)).toBe(LEAD)
+  })
+
+  it.each<[string, MoveFunction[]]>([
+    ['facing their partner', [M.quarterTurnIn]],
+    ['facing away from their partner', [M.quarterTurnOut]],
+  ])('sidesteps past your corner without turning when %s', async (_, turned) => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    for (const move of [M.switchWithPartner, M.singleThreeToTheRight, ...turned]) await play(dm.performMove(move))
+    const dancers = Object.values(dm.state.dancers)
+    const facing = dancers.map((dancer) => dancer.arrowAngle)
+    expect(await closestApproach(dm, () => M.switchWithCorner())).toBeGreaterThan(75)
+    dancers.forEach((dancer, i) => {
+      expect(dancer.arrowAngle).toBeCloseTo(facing[i])
+      // Past your partner and then your corner is across the set
+      expect(dancer.currentNamedPosition).toBe(M.spotAcross({ ...dancer, currentNamedPosition: dancer.role } as Dancer))
+    })
+  })
+
+  it('looks at the centre again after switching with your corner when you did before', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    expect(await closestApproach(dm, () => M.switchWithCorner())).toBeGreaterThan(75)
+    const lead = dm.state.dancers[LEAD]
+    expect(lead.currentNamedPosition).toBe(Positions.SECOND_TOP_FOLLOW)
+    expect(M.normalizeHeading(lead.arrowAngle)).toBeCloseTo(180)
+  })
+
   it('circles in a two facing two set', async () => {
     const dm = setUpDance(Formations.TWO_FACING_TWO)
     await play(dm.performMove(M.circleLeftHalfway))

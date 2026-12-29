@@ -325,6 +325,10 @@ export class DanceMaster implements DanceMasterInstance {
       case Relationships.PARTNER:
         return this.placeAfter(currentPosition, isLead ? 1 : -1)
       case Relationships.CORNER:
+        // With only two couples nobody is at the sides, so it's the lead or follow straight across, in the other role
+        if (this.state.formation === Formations.TWO_FACING_TWO) {
+          return this.getPositionNameFromRelationship(currentPosition, Relationships.OPPOSITE)
+        }
         return this.placeAfter(currentPosition, isLead ? -1 : 1)
       case Relationships.CONTRARY:
         if (this.state.formation === Formations.EIGHT_HAND_SQUARE) {
