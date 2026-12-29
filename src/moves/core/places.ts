@@ -33,19 +33,26 @@ const sidesAt = (distance: number): Places => ({
 })
 
 /** How far partners in two lines stand from the line down the middle */
-export const LINE_DISTANCE = 110
+export const LINE_DISTANCE = 120
 
 /** How far apart neighbours in a line of this many are */
-export const lineSpacing = (numCouples: number): number => (numCouples > 5 ? 132 : 145)
+export const lineSpacing = (numCouples: number): number => {
+  if (numCouples > 5) return 132
+  // Room for partners to pass between their neighbours
+  if (numCouples === 3) return 165
+  // Room to swing around the next couple
+  return numCouples === 4 ? 175 : 145
+}
 
 /**
  * Partners face each other in two lines, with couple 1 at the top of the room. That's on the left, so there is space for
- * long lines. Leads have their left side to it. In `alternating` lines, the even couples have changed places.
+ * long lines. Leads have their left side to it. With `firstOnRight` it's the other way around. In `alternating` lines,
+ * the even couples have changed places.
  */
-const lines = (numCouples: number, { alternating = false } = {}): Places => {
+const lines = (numCouples: number, { alternating = false, firstOnRight = false } = {}): Places => {
   const places: Places = {}
   NUMBERED_COUPLES.slice(0, numCouples).forEach(([lead, follow], i) => {
-    const x = (i - (numCouples - 1) / 2) * lineSpacing(numCouples)
+    const x = (firstOnRight ? -1 : 1) * (i - (numCouples - 1) / 2) * lineSpacing(numCouples)
     const isSwapped = alternating && i % 2 === 1
     const [bottom, top] = isSwapped ? [follow, lead] : [lead, follow]
     places[bottom] = { x, y: LINE_DISTANCE, rotation: UP }
@@ -104,7 +111,7 @@ export const PLACES: Record<Formation, Places> = {
   [Formations.THREE_FACING_THREE]: threeFacingThree,
   [Formations.FOUR_FACING_FOUR]: fourFacingFour,
   [Formations.TWO_COUPLE_LINES]: lines(2),
-  [Formations.THREE_COUPLE_LINES]: lines(3),
+  [Formations.THREE_COUPLE_LINES]: lines(3, { firstOnRight: true }),
   [Formations.FIVE_COUPLE_LINES]: lines(5),
   [Formations.SIX_COUPLE_LINES]: lines(6),
   [Formations.ALTERNATING_LINES]: lines(4, { alternating: true }),

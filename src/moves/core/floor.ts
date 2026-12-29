@@ -1,8 +1,9 @@
-import { orbit, travel } from './actions'
+import { face, orbit, together, travel } from './actions'
 import { NUMBERED_COUPLES } from './places'
 import { positionManager } from './positions'
 import { getDanceMaster } from './registry'
-import { forwardOffset, headingBetween } from './turn'
+import { dancerOn, spotOf } from './spots'
+import { forwardOffset, headingBetween, normalizeHeading } from './turn'
 import type { Action } from './actions'
 import type { Dancer, LeftOrRight, Point, Pose } from '../../types'
 
@@ -12,15 +13,14 @@ export const floorPoint = (x: number, y: number): Point => {
   return { x: setCenter.x + x * scaleFactor, y: setCenter.y + y * scaleFactor }
 }
 
-/** The two dancers who started as this couple, in a formation that numbers them */
-export const numberedCouple = (number: number): { lead: Dancer; follow: Dancer } => {
-  const { dancers } = getDanceMaster().state
+/** The couple who are in this couple's place now, in a formation that numbers them */
+export const coupleAt = (number: number): { lead: Dancer; follow: Dancer } => {
   const [lead, follow] = NUMBERED_COUPLES[number - 1]
-  return { lead: dancers[lead], follow: dancers[follow] }
+  return { lead: dancerOn(lead), follow: dancerOn(follow) }
 }
 
-/** Where a dancer started, and which way they faced */
-export const homeOf = (dancer: Dancer): Pose => positionManager.get(getDanceMaster().state.formation, dancer.role)
+/** A dancer's place in the formation, and which way they face there */
+export const placeOf = (dancer: Dancer): Pose => positionManager.get(getDanceMaster().state.formation, spotOf(dancer))
 
 /** A small ring somewhere on the floor */
 export interface Ring {
@@ -35,12 +35,32 @@ export const placeInRing = ({ middle, radius }: Ring, heading: number): Point =>
   return { x: middle.x + offset.x, y: middle.y + offset.y }
 }
 
+/** Move somewhere without looking where you are going, while turning the shortest way to a heading */
+export const drift = (points: Point[], heading: number, beats: number): Action =>
+  together([travel(points, { beats, keepFacing: true })], [face(heading, { beats })])
+
 /** Dance through some points to a place in a ring, and finish facing its middle */
 export const joinRing = (ring: Ring, heading: number, { beats, via = [] }: { beats: number; via?: Point[] }): Action => {
   const place = placeInRing(ring, heading)
-  return travel([...via, place], { beats, endFacing: headingBetween(place, ring.middle) })
+  const inward = headingBetween(place, ring.middle)
+  return via.length > 0 ? travel([...via, place], { beats, endFacing: inward }) : drift([place], inward, beats)
 }
 
 /** Around with the others in a ring, all facing in. Turning RIGHT is clockwise, which takes you to your left. */
 export const circleInRing = ({ middle }: Ring, direction: LeftOrRight, degrees: number, beats: number): Action =>
   orbit(middle, direction, degrees, { beats })
+
+/**
+ * Some dancers form a ring, evenly spaced and in the order they already stand around its middle. This is each one's
+ * heading from the middle.
+ */
+export const evenRing = (dancers: Dancer[], middle: Point): Map<Dancer, number> => {
+  const degreesApart = 360 / dancers.length
+  const around = dancers
+    .map((dancer) => ({ dancer, heading: normalizeHeading(headingBetween(middle, placeOf(dancer))) }))
+    .sort((a, b) => a.heading - b.heading)
+  // Turn the whole ring so that nobody has far to go
+  const offsets = around.map(({ heading }, i) => heading - i * degreesApart)
+  const start = offsets.reduce((sum, offset) => sum + offset, 0) / offsets.length
+  return new Map(around.map(({ dancer }, i) => [dancer, start + i * degreesApart]))
+}

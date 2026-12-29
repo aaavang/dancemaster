@@ -1,4 +1,4 @@
-import { Directions, Pivots, Turns } from '../../enums'
+import { DancerLayouts, Directions, Pivots, Turns } from '../../enums'
 import { face, orbit, together, walkTo } from '../core/actions'
 import { getInnerCirclePosition, positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -25,6 +25,8 @@ export const circleAround = (dancer: Dancer, direction: Direction, legs: CircleL
   const centerHeading = positionManager.get(formation, spotOf(dancer)).rotation
   const isFacingOut = shortestTurn(dancer.arrowAngle, centerHeading).degrees > 91
 
+  // A quarter of a square, and less with more couples
+  const degreesPerPlace = 720 / DancerLayouts[formation].length
   let quartersDone = 0
   // Facing the center, going to your left takes you clockwise around it
   const turnDirection = direction === Directions.LEFT ? Turns.RIGHT : Turns.LEFT
@@ -36,6 +38,6 @@ export const circleAround = (dancer: Dancer, direction: Direction, legs: CircleL
     const endFacing = pose.rotation + (isFacingOut ? 180 : 0)
     return isStraight
       ? together([walkTo(endAt, { beats })], [face(endFacing, { beats, aboutTurn: turnDirection })])
-      : orbit(Pivots.SET_CENTER, turnDirection, 90 * quarters, { beats, endAt, endFacing })
+      : orbit(Pivots.SET_CENTER, turnDirection, degreesPerPlace * quarters, { beats, endAt, endFacing })
   })
 }

@@ -194,6 +194,22 @@ import {
   longSwingCorner,
   longSwingPartner,
   topsLeftHandsAcross,
+  risingStepOnTheDiagonal,
+  rightWheel,
+  leftWheel,
+  rightAndLeftWheels,
+  leftAndRightWheels,
+  leadDownAndCastOff,
+  upTheCentreAndRings,
+  swingAroundNextCouple,
+  swingToNextCouplesPlace,
+  ringFromLines,
+  sidestepPastPartner,
+  lineFiguresOfEight,
+  couplesFigureOfEight,
+  wavesOfThreeCouples,
+  wavesOfTory,
+  chainFromLines,
 } from './moves'
 import type { MoveFunction } from './types'
 
@@ -206,6 +222,7 @@ export const categoryLabels: Record<string, string> = {
   'moves-steps': 'Steps',
   'moves-house': 'House',
   'moves-theatrical': 'Theatrical',
+  'moves-lines': 'Long Dances',
 }
 
 /** Every move that has a button, grouped by the panel section it appears in */
@@ -418,5 +435,23 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'followsAdvanceWithStomps', func: followsAdvanceWithStomps },
     { name: 'ringTheBell', func: defineMove('ringTheBell', () => ringTheBell(4)) },
     { name: 'stampClapAndChangePlaces', func: stampClapAndChangePlaces },
+  ],
+  'moves-lines': [
+    { name: 'risingStepOnTheDiagonal', func: risingStepOnTheDiagonal },
+    { name: 'rightWheel', func: rightWheel },
+    { name: 'leftWheel', func: leftWheel },
+    { name: 'rightAndLeftWheels', func: rightAndLeftWheels },
+    { name: 'leftAndRightWheels', func: leftAndRightWheels },
+    { name: 'leadDownAndCastOff', func: leadDownAndCastOff },
+    { name: 'upTheCentreAndRings', func: upTheCentreAndRings },
+    { name: 'swingAroundNextCouple', func: swingAroundNextCouple },
+    { name: 'swingToNextCouplesPlace', func: swingToNextCouplesPlace },
+    { name: 'ringFromLines', func: ringFromLines },
+    { name: 'sidestepPastPartner', func: sidestepPastPartner },
+    { name: 'lineFiguresOfEight', func: lineFiguresOfEight },
+    { name: 'couplesFigureOfEight', func: couplesFigureOfEight },
+    { name: 'wavesOfThreeCouples', func: wavesOfThreeCouples },
+    { name: 'wavesOfTory', func: wavesOfTory },
+    { name: 'chainFromLines', func: chainFromLines },
   ],
 }

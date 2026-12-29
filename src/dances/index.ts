@@ -19,6 +19,9 @@ export { tripToTheCottage } from './tripToTheCottage'
 export { siegeOfCarrick } from './siegeOfCarrick'
 export { antrimReel } from './antrimReel'
 export { anRinceMor } from './anRinceMor'
+export { rinceFada } from './rinceFada'
+export { hasteToTheWedding } from './hasteToTheWedding'
+export { glencarReel } from './glencarReel'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
@@ -36,6 +39,9 @@ import { tripToTheCottage } from './tripToTheCottage'
 import { siegeOfCarrick } from './siegeOfCarrick'
 import { antrimReel } from './antrimReel'
 import { anRinceMor } from './anRinceMor'
+import { rinceFada } from './rinceFada'
+import { hasteToTheWedding } from './hasteToTheWedding'
+import { glencarReel } from './glencarReel'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -117,5 +123,20 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: 'An Rince Mór',
     formation: Formations.EIGHT_HAND_SQUARE,
     executor: anRinceMor,
+  },
+  'Rince Fada': {
+    name: 'Rince Fada',
+    formation: Formations.TWO_COUPLE_LINES,
+    executor: rinceFada,
+  },
+  'Haste to the Wedding': {
+    name: 'Haste to the Wedding',
+    formation: Formations.TWO_COUPLE_LINES,
+    executor: hasteToTheWedding,
+  },
+  'Glencar Reel': {
+    name: 'Glencar Reel',
+    formation: Formations.THREE_COUPLE_LINES,
+    executor: glencarReel,
   },
 }

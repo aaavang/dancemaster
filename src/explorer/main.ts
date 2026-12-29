@@ -5,7 +5,7 @@ import { DanceMaster } from '../danceMaster'
 import { BEATS_PER_BAR, Formations, MoveTraits } from '../enums'
 import { headerManager } from '../header'
 import { categoryLabels, moveCategories } from '../moveCatalog'
-import { getBeatsCounted, getMoveFormation, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
+import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
 import { pauseAnimations, resumeAnimations, setPlaybackSpeed } from '../playback'
 import { setupWarningsPanel } from '../warningsPanel'
 import { Trails } from './trails'
@@ -94,9 +94,11 @@ function select(name: string): void {
   button.scrollIntoView({ block: 'nearest' })
   find('#move-title').textContent = name
   info.textContent = ''
-  const onlyFormation = getMoveFormation(moves.get(name)!)
-  formationSelect.value = onlyFormation ?? chosenFormation
-  formationSelect.disabled = onlyFormation !== undefined
+  const formations = getMoveFormations(moves.get(name)!)
+  const isPossible = (formation: string) => !formations || formations.some((possible) => possible === formation)
+  for (const option of formationSelect.options) option.disabled = !isPossible(option.value)
+  formationSelect.value = isPossible(chosenFormation) ? chosenFormation : formations![0]
+  formationSelect.disabled = formations?.length === 1
   startOver()
 }
 

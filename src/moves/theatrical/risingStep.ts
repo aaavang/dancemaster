@@ -8,11 +8,11 @@ import type { Dancer } from '../../types'
 
 const NUM_BEATS = 4
 
-/** What the jig's rising step looks like: a hop and then three taps, for as many steps as you like */
-export const risingStepHops = (dancer: Dancer, steps = 1): anime.AnimeTimelineInstance => {
+/** What the jig's rising step looks like: a hop and then three taps, for as many beats as you like */
+export const risingStepHops = (dancer: Dancer, beats = NUM_BEATS): anime.AnimeTimelineInstance => {
   // A pulse has four parts
   const hops = anime.timeline({ duration: BEATS / 4, autoplay: false })
-  for (let i = 0; i < steps * NUM_BEATS; i++) addPulse(hops, dancer.arrowId, i % NUM_BEATS === 0 ? 1.3 : 1.1)
+  for (let i = 0; i < beats; i++) addPulse(hops, dancer.arrowId, i % NUM_BEATS === 0 ? 1.3 : 1.1)
   return hops
 }
 
