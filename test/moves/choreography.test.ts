@@ -351,6 +351,14 @@ describe('choreography', () => {
     }
   })
 
+  it('has follows look at their partner before he turns them home after skipping across', async () => {
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.skipAcrossTogether, [FOLLOW, LEAD])
+    const turning = frames.slice(Math.round((frames.length * 27) / 32), Math.round((frames.length * 28) / 32))
+    for (const { a, b, angle } of turning) {
+      expect(M.shortestTurn(angle, M.headingBetween(a, b)).degrees).toBeLessThan(10)
+    }
+  })
+
   it('has everyone travel equally far to get back to back', async () => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const dancers = Object.values(dm.state.dancers)

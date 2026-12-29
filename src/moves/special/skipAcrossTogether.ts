@@ -1,6 +1,6 @@
 import { EndFacing, Formations, MoveTraits, Relationships, Role, Turns } from '../../enums'
 import { headerManager } from '../../header'
-import { travel, walkTo } from '../core/actions'
+import { face, together, travel, walkTo } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
@@ -119,12 +119,18 @@ const turnCorner = (parts: Part[]): Promise<void> =>
     })
   }))
 
+/** The follows look at their partner as he comes, so they don't have to turn as far with him */
 const goToPartner = (parts: Part[]): Promise<void> =>
   performParts(parts.flatMap(({ lead, partner, home }): [Dancer, Action[]][] => {
     const [leadAt, followAt] = [MEETING_PARTNER.lead, MEETING_PARTNER.follow].map((point) => pointSeenFrom(home, point))
     return [
       [lead, [travel([leadAt], { beats: 3, endFacing: headingBetween(leadAt, followAt) })]],
-      [partner, [travel([followAt], { beats: 3, keepFacing: true })]],
+      [partner, [
+        together(
+          [travel([followAt], { beats: 3, keepFacing: true })],
+          [face(headingBetween(followAt, leadAt), { beats: 2 })],
+        ),
+      ]],
     ]
   }))
 
