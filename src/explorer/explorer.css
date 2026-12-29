@@ -88,6 +88,31 @@ body {
     margin: 0 0 8px;
 }
 
+#move-text figure {
+    margin: 0 0 8px;
+}
+
+#move-text blockquote {
+    margin: 0;
+    padding-left: 8px;
+    border-left: 3px solid #3a6ce7;
+}
+
+#move-text figcaption,
+#move-book {
+    font-size: 11px;
+    color: #555;
+}
+
+#move-text figcaption {
+    margin-top: 2px;
+    padding-left: 11px;
+}
+
+#move-book:empty {
+    display: none;
+}
+
 #move-text h3 {
     margin: 0 0 2px;
     font-size: 12px;

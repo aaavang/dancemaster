@@ -3,6 +3,7 @@ import { declareFormation, declareTraits } from '../core/defineMove'
 import { ROOM_TO_TURN_CORNER, ROOM_TO_TURN_PARTNER } from '../core/formationSets'
 import { turnByHand } from './turnByHand'
 
+/** Turn your corner, the dancer next to you who isn't your partner, once around by the right in 8 beats, and finish facing your partner */
 export const turnCornerOnceByTheRight = (): Promise<void> =>
   turnByHand(Relationships.CORNER, Turns.RIGHT, {
     title: 'Turn Corner by the RIGHT',

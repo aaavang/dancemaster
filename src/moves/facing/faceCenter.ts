@@ -10,6 +10,7 @@ const CENTER_TITLES: Partial<Record<RoleName, string>> = {
   [Role.FOLLOW]: 'Follows Face Center',
 }
 
+/** Turn to the centre of the set the shortest way, on the spot. It has no beats of its own in the music. */
 const faceCenterAs = (whosActive: RoleName): Promise<void> =>
   perform([face(EndFacing.CENTER, { beats: 2 })], {
     title: CENTER_TITLES[whosActive] ?? 'Face Center',

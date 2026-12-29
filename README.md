@@ -7,7 +7,7 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 - **Formations**: Squares, two facing two, trios, four facing four, long lines of two to six couples, and rings of three to eight couples
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
 - **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage, Siege of Carrick, Antrim Reel, An Rince Mór, Rince Fada, Haste to the Wedding, Glencar Reel, Haymakers' Jig, Bridge of Athlone, Waves of Tory, Gates of Derry, Harvest-Time Jig, Fairy Reel, Rakes of Mallow, Siege of Ennis, Duke Reel, Lannigan's Ball, Sixteen-Hand Reel
-- **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor, next to its description, the dances it's in and its source
+- **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor, next to what the book *Ár Rincí Fóirne* says about it (or our own description, if it isn't in there), the dances it's in and its source
 - **Interactive**: Click dancers to see their role and relationships
 
 ## Getting Started

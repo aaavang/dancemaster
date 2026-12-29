@@ -33,4 +33,10 @@ describe('the text of a move', () => {
   it('has nothing to say about a move without any comments', () => {
     expect(getMoveText('advanceAndRetire')?.description).toEqual([])
   })
+
+  it('describes a variant with a comment of its own after the shared one', () => {
+    const [general, own] = getMoveText('leadsInnerQuarterCircleLeftEndHome')!.description
+    expect(general).toContain('a quarter of the way around a small ring')
+    expect(own).toContain('Finish back out')
+  })
 })

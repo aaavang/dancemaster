@@ -11,9 +11,11 @@ const stepsHalfway = () => DancerLayouts[getDanceMaster().state.formation].lengt
 export const slowHalfChain = (): Promise<void> =>
   chain({ title: 'Half Chain', numSteps: stepsHalfway(), beatsPerStep: 3, endFacing: EndFacing.PARTNER })
 
+/** Chain half way around the set, giving right and left hands in turn, until you meet your partner */
 export const halfChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
   chain({ title: 'Half Chain', numSteps: stepsHalfway(), endFacing })
 
+/** Chain half way around the set the other way, with the leads going clockwise, until you meet your partner */
 export const reverseHalfChain = (endFacing: EndFacingType = EndFacing.PARTNER): Promise<void> =>
   chain({ title: 'Reverse Half Chain', numSteps: stepsHalfway(), reverse: true, endFacing })
 

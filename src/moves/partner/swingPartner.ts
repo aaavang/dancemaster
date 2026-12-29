@@ -8,6 +8,7 @@ import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
 import type { EndFacingType } from '../../types'
 
+/** Swing your partner twice around in 8 beats, and finish in your own places facing each other */
 export const swingPartner = (endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<void> =>
   perform(
     (dancer) => [

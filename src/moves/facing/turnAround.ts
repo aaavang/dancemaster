@@ -5,6 +5,7 @@ import { WITH_COUPLES } from '../core/formationSets'
 import { perform } from '../core/perform'
 import type { RoleName } from '../../types'
 
+/** Turn half way around to the right on the spot, in 4 beats, to look out from the set or back in again */
 export const turnAround = (whosActive: RoleName): Promise<void> =>
   perform([turn(Turns.RIGHT, 180, { beats: 4 })], {
     title: 'Turn Around',

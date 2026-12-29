@@ -8,9 +8,11 @@ import { categoryLabels, moveCategories } from '../moveCatalog'
 import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
 import { pauseAnimations, resumeAnimations, setPlaybackSpeed } from '../playback'
 import { setupWarningsPanel } from '../warningsPanel'
+import { BOOK, getBookQuotes } from './bookQuotes'
 import { getDanceUses } from './danceUses'
 import { getMoveText } from './moveText'
 import { Trails } from './trails'
+import type { BookQuote } from './bookQuotes'
 import type { DanceUse } from './danceUses'
 import type { Formation, MoveFunction } from '../types'
 
@@ -105,15 +107,28 @@ function listDance({ dance, figures }: DanceUse): HTMLLIElement {
   return item
 }
 
+function showQuote({ text, dance, section, page }: BookQuote): HTMLElement {
+  const figure = document.createElement('figure')
+  const words = document.createElement('blockquote')
+  words.textContent = text
+  const source = document.createElement('figcaption')
+  source.textContent = `${dance}, “${section}”, PDF page ${page}`
+  figure.append(words, source)
+  return figure
+}
+
 /** What the move is meant to do, where it's danced, and how it does it */
 function showText(name: string): void {
   const text = getMoveText(name)
+  const quotes = getBookQuotes(name)
   const paragraphs = (text?.description ?? []).map((description) => {
     const paragraph = document.createElement('p')
     paragraph.textContent = description
     return paragraph
   })
-  find('#move-description').replaceChildren(...paragraphs)
+  // Our own words are for what the book doesn't describe
+  find('#move-description').replaceChildren(...(quotes.length > 0 ? quotes.map(showQuote) : paragraphs))
+  find('#move-book').textContent = quotes.length > 0 ? `From ${BOOK}` : ''
   const uses = getDanceUses(name).map(listDance)
   find('#move-dances').replaceChildren(...(uses.length > 0 ? uses : ['None of the dances']))
   find('#move-path').textContent = text?.path ?? ''

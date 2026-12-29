@@ -6,6 +6,7 @@ import { perform } from '../core/perform'
 import { twoThreesSteps } from './shared'
 import type { LeftOrRight, RoleName } from '../../types'
 
+/** The leads or the follows dance two threes, turning half way around to the right as they go, to look out from the set or back in again */
 const twoThreesWhileTurningAround = (side: LeftOrRight, whosActive: RoleName): Promise<void> =>
   perform([together(twoThreesSteps(side), [turn(Turns.RIGHT, 180, { beats: 4 })])], {
     title: 'Two Threes, Turning Around',

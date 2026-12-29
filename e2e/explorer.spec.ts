@@ -79,7 +79,9 @@ test('switches moves part way through, pauses, slows down and stops repeating', 
 
 test('shows what a move is meant to do, and its source', async ({ page }) => {
   await openExplorer(page, '?move=firstTopsCircleAndCross')
-  await expect(page.locator('#move-description')).toContainText('One couple goes between the opposite couple')
+  await expect(page.locator('#move-description blockquote')).toContainText('Leading tops advance to opposite couple, pass through')
+  await expect(page.locator('#move-description figcaption')).toHaveText('High-Cauled Cap, “Circle and Cross”, PDF page 10')
+  await expect(page.locator('#move-book')).toContainText('Ár Rincí Fóirne')
   await expect(page.locator('#move-path')).toHaveText('src/moves/special/circleAndCross.ts')
   await expect(page.locator('#move-dances li')).toHaveText(['High-Cauled Cap: Circle and Cross'])
   await expect(page.getByRole('link', { name: 'High-Cauled Cap' })).toHaveAttribute('href', '/?dance=High-Cauled%20Cap')
@@ -93,9 +95,14 @@ test('shows what a move is meant to do, and its source', async ({ page }) => {
   await expect(page.locator('.dancer:visible')).toHaveCount(8)
 
   await page.getByRole('button', { name: 'sides', exact: true }).click()
-  await expect(page.locator('#move-description')).toContainText('Sidestep past your partner and back')
+  await expect(page.locator('#move-description')).toContainText('Gents sidestep to right behind partners')
   await page.reload()
   await expect(page.locator('#move-source')).toContainText('export const sides')
+
+  // The book doesn't have this one
+  await page.getByRole('button', { name: 'pullByPartner', exact: true }).click()
+  await expect(page.locator('#move-description')).toHaveText(/^Swap places with your partner/)
+  await expect(page.locator('#move-book')).toBeHidden()
 })
 
 test('only offers the formations a move can be danced in', async ({ page }) => {

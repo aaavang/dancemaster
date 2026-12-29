@@ -5,6 +5,7 @@ import { perform } from '../core/perform'
 import { circleAround } from './circling'
 import type { Direction } from '../../types'
 
+/** Everyone sidesteps half way around the set in 8 beats, into the places opposite */
 const circleHalfway = (direction: Direction): Promise<void> =>
   perform(
     (dancer) => circleAround(dancer, direction, [{ quarters: 2, beats: 8 }]),

@@ -3,6 +3,7 @@ import { declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 
+/** Puts everyone somewhere near their place, facing any way at all, as if they were waiting for a dance to start */
 export const randomizeDancerOffsets = (): Promise<void> => {
   const min = -1
   const max = 1

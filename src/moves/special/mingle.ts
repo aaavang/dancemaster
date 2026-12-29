@@ -8,6 +8,7 @@ import { turnDancer } from '../core/turn'
 
 const BASE_MINGLE_MAX_DISTANCE = 200
 
+/** Everyone wanders around the floor at random until a dance or another move starts */
 export const mingle = async (): Promise<void> => {
   headerManager.update('Mingling')
   const danceMaster = getDanceMaster()
