@@ -320,6 +320,37 @@ describe('choreography', () => {
     for (let i = 1; i < turning.length; i++) expect((turning[i] - turning[i - 1]) * direction).toBeGreaterThan(0)
   })
 
+  it('skips straight across to the opposite follow, on to the contrary, and across again to the corner', async () => {
+    const at = (spot: Position) => M.positionManager.get(EIGHT_HAND_SQUARE, spot)
+    const partnersDuring = [
+      { follow: Positions.SECOND_TOP_FOLLOW, turned: 450, direction: -1, beats: [4, 10] },
+      { follow: Positions.SECOND_SIDE_FOLLOW, turned: 225, direction: 1, beats: [10, 16] },
+      { follow: Positions.FIRST_SIDE_FOLLOW, turned: 270, direction: -1, beats: [20, 24] },
+      { follow: FOLLOW, turned: 315, direction: 1, beats: [27, 32] },
+    ]
+    for (const { follow, turned, direction, beats: [from, until] } of partnersDuring) {
+      const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.skipAcrossTogether, [LEAD, follow])
+      const beat = (n: number) => Math.min(frames.length - 1, Math.round((frames.length * n) / 32))
+      const turning = frames.slice(beat(from), beat(until) + 1)
+      let around = 0
+      turning.slice(1).forEach(({ a, b }, i) => {
+        const change = M.headingBetween(b, a) - M.headingBetween(turning[i].b, turning[i].a)
+        around += change - 360 * Math.round(change / 360)
+      })
+      expect(Math.abs(around * direction - turned)).toBeLessThan(15)
+      // Straight across, so never off to the side
+      for (const { a } of frames.slice(0, beat(4))) expect(a.x).toBeCloseTo(at(LEAD).x, 0)
+      for (const [n, spot, lookingAt] of [
+        [10, Positions.SECOND_TOP_LEAD, Positions.SECOND_SIDE_FOLLOW],
+        [16, Positions.SECOND_SIDE_LEAD, Positions.FIRST_SIDE_FOLLOW],
+      ] as const) {
+        const { a, angle } = frames[beat(n)]
+        expect(Math.hypot(a.x - at(spot).x, a.y - at(spot).y)).toBeLessThan(10)
+        expect(M.shortestTurn(angle, M.headingBetween(at(spot), at(lookingAt))).degrees).toBeLessThan(15)
+      }
+    }
+  })
+
   it('has everyone travel equally far to get back to back', async () => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const dancers = Object.values(dm.state.dancers)
