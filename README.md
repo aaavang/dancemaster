@@ -4,9 +4,9 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 
 ## Features
 
-- **Formations**: Eight Hand Square, Two Facing Two
+- **Formations**: Squares, two facing two, trios, four facing four, long lines of two to six couples, and rings of three to eight couples
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
-- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage
+- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage, Siege of Carrick, Antrim Reel, An Rince Mór
 - **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor
 - **Interactive**: Click dancers to see their role and relationships
 
@@ -52,6 +52,7 @@ export const advanceAndRetire = () =>
 ```
 
 - `step(direction, distance, …)` moves without turning
+- `wait(beats)` stands still
 - `turn(direction, degrees, …)` turns on the spot
 - `face(target, …)` turns the shortest way to face the partner, corner or center
 - `orbit(pivot, direction, degrees, …)` circles the partner, corner or set center, turning along the way. It can also
@@ -76,6 +77,8 @@ For a move that dances others one after another, wrap them in `headerManager.kee
 
 Say how much music a figure takes with `new Moves([...], { bars: 8 })`, and you'll be warned if its moves don't add up.
 There are 2 beats in a bar.
+
+If a move only works in one formation, say which with `declareFormation([move], Formations.TWO_COUPLE_LINES)` in its file.
 
 Export the move from its folder's `index.ts`, and add it to `src/moveCatalog.ts` to give it a button and a place in the
 Move Explorer (`npm run dev`, then open `/explorer.html`). Moves that need
@@ -123,6 +126,7 @@ src/
     chain/          Full and half chains
     house/          Quarter house, around the house, see saw, lead around
     theatrical/     Claps, stamps, roly poly, arches, thread the needle
+    lines/          Moves for long dances, where partners face each other in two lines
     special/        Go home, mingle, randomize, cross over
 public/
   clap.mp3          Clap sound effect

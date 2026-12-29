@@ -16,6 +16,9 @@ export { eightHandJig } from './eightHandJig'
 export { fourHandReel } from './fourHandReel'
 export { humoursOfBandon } from './humoursOfBandon'
 export { tripToTheCottage } from './tripToTheCottage'
+export { siegeOfCarrick } from './siegeOfCarrick'
+export { antrimReel } from './antrimReel'
+export { anRinceMor } from './anRinceMor'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
@@ -30,6 +33,9 @@ import { eightHandJig } from './eightHandJig'
 import { fourHandReel } from './fourHandReel'
 import { humoursOfBandon } from './humoursOfBandon'
 import { tripToTheCottage } from './tripToTheCottage'
+import { siegeOfCarrick } from './siegeOfCarrick'
+import { antrimReel } from './antrimReel'
+import { anRinceMor } from './anRinceMor'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -96,5 +102,20 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: 'Trip to the Cottage',
     formation: Formations.EIGHT_HAND_SQUARE,
     executor: tripToTheCottage,
+  },
+  'Siege of Carrick': {
+    name: 'Siege of Carrick',
+    formation: Formations.TWO_FACING_TWO,
+    executor: siegeOfCarrick,
+  },
+  'Antrim Reel': {
+    name: 'Antrim Reel',
+    formation: Formations.TWO_FACING_TWO,
+    executor: antrimReel,
+  },
+  'An Rince Mór': {
+    name: 'An Rince Mór',
+    formation: Formations.EIGHT_HAND_SQUARE,
+    executor: anRinceMor,
   },
 }

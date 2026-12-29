@@ -16,7 +16,8 @@ export const DANCER_NAMES = [
 
 export const POOL_COLORS = [
   'red', 'blue', 'green', 'yellow', 'purple', 'orange',
-  'pink', 'brown',
+  'pink', 'brown', 'turquoise', 'limegreen', 'slateblue', 'gold',
+  'teal', 'salmon', 'olive', 'orchid',
 ]
 
 export class Dancer {
@@ -60,8 +61,6 @@ export class Dancer {
     const dancerElem = document.createElement('div')
     dancerElem.id = stableId
     dancerElem.classList.add('dancer')
-    dancerElem.style.left = '-200px'
-    dancerElem.style.top = '-200px'
 
     const label = document.createElement('div')
     label.classList.add('label')
@@ -80,7 +79,16 @@ export class Dancer {
     this.elem = dancerElem
     this.arrowElem = arrow
 
+    this.leaveTheFloor()
     danceFloor.appendChild(dancerElem)
+  }
+
+  /** Wait out of sight, until a formation needs more dancers */
+  leaveTheFloor(): void {
+    this.unassign()
+    this.elem.style.left = '-200px'
+    this.elem.style.top = '-200px'
+    this.elem.style.transform = ''
   }
 
   assignRole(formation: Formation, role: Position): void {

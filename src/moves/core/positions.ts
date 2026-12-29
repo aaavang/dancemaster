@@ -1,4 +1,5 @@
-import { FormationGroups, Formations, Group, Positions } from '../../enums'
+import { FormationGroups, Group, Positions } from '../../enums'
+import { PLACES } from './places'
 import type { Point, Pose, Position } from '../../types'
 
 export const HEADER_OFFSET = 100
@@ -54,92 +55,16 @@ export class PositionManager {
 
     const center = this._center
 
-    this._formations = {
-      [Formations.EIGHT_HAND_SQUARE]: {
-        [Positions.FIRST_TOP_FOLLOW]: {
-          x: center.x - 125 * sf,
-          y: center.y - 250 * sf,
-          rotation: 0,
-        },
-        [Positions.FIRST_TOP_LEAD]: {
-          x: center.x + 25 * sf,
-          y: center.y - 250 * sf,
-          rotation: 0,
-        },
-        [Positions.SECOND_TOP_FOLLOW]: {
-          x: center.x + 25 * sf,
-          y: center.y + 150 * sf,
-          rotation: 180,
-        },
-        [Positions.SECOND_TOP_LEAD]: {
-          x: center.x - 125 * sf,
-          y: center.y + 150 * sf,
-          rotation: 180,
-        },
-        [Positions.FIRST_SIDE_LEAD]: {
-          x: center.x + 150 * sf,
-          y: center.y + 25 * sf,
-          rotation: 90,
-        },
-        [Positions.FIRST_SIDE_FOLLOW]: {
-          x: center.x + 150 * sf,
-          y: center.y - 125 * sf,
-          rotation: 90,
-        },
-        [Positions.SECOND_SIDE_LEAD]: {
-          x: center.x - 250 * sf,
-          y: center.y - 125 * sf,
-          rotation: 270,
-        },
-        [Positions.SECOND_SIDE_FOLLOW]: {
-          x: center.x - 250 * sf,
-          y: center.y + 25 * sf,
-          rotation: 270,
-        },
-      },
-      [Formations.TWO_FACING_TWO]: {
-        [Positions.FIRST_TOP_FOLLOW]: {
-          x: center.x - 125 * sf,
-          y: center.y - 225 * sf,
-          rotation: 0,
-        },
-        [Positions.FIRST_TOP_LEAD]: {
-          x: center.x + 25 * sf,
-          y: center.y - 225 * sf,
-          rotation: 0,
-        },
-        [Positions.SECOND_TOP_FOLLOW]: {
-          x: center.x + 25 * sf,
-          y: center.y + 125 * sf,
-          rotation: 180,
-        },
-        [Positions.SECOND_TOP_LEAD]: {
-          x: center.x - 125 * sf,
-          y: center.y + 125 * sf,
-          rotation: 180,
-        },
-        [Positions.FIRST_SIDE_LEAD]: {
-          x: center.x + 125 * sf,
-          y: center.y + 25 * sf,
-          rotation: 90,
-        },
-        [Positions.FIRST_SIDE_FOLLOW]: {
-          x: center.x + 125 * sf,
-          y: center.y - 125 * sf,
-          rotation: 90,
-        },
-        [Positions.SECOND_SIDE_LEAD]: {
-          x: center.x - 225 * sf,
-          y: center.y - 125 * sf,
-          rotation: 270,
-        },
-        [Positions.SECOND_SIDE_FOLLOW]: {
-          x: center.x - 225 * sf,
-          y: center.y + 25 * sf,
-          rotation: 270,
-        },
-      },
-    }
+    // Places are to the middle of a dancer, and positions to their top left corner
+    this._formations = Object.fromEntries(
+      Object.entries(PLACES).map(([formation, places]) => [
+        formation,
+        Object.fromEntries(Object.entries(places).map(([position, { x, y, rotation }]) => [
+          position,
+          { x: center.x + (x - 50) * sf, y: center.y + (y - 50) * sf, rotation },
+        ])),
+      ]),
+    )
 
     // Chair positions around the table in the upper-right corner
     const tableScaled = TABLE_SIZE * sf

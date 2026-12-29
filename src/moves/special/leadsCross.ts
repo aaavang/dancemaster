@@ -1,9 +1,5 @@
-import { Couples, Directions, EndFacing, Role, StepDirections } from '../../enums'
-import { travel } from '../core/actions'
-import { perform } from '../core/perform'
-import { positionManager } from '../core/positions'
-import { getDanceMaster } from '../core/registry'
-import { pointSeenFrom, spotAfterQuarters, spotOf } from '../core/spots'
+import { Couples, EndFacing, Role, StepDirections } from '../../enums'
+import { crossByTheShoulder } from './crossByTheShoulder'
 import type { LeftOrRight, WhosActive } from '../../types'
 
 // How far to the side of the middle leads pass, in full-size pixels. Enough for all four of them at once.
@@ -19,16 +15,12 @@ export const leadsCross = (
   shoulder: LeftOrRight,
   { title, whosActive = Role.LEAD }: LeadsCrossOptions,
 ): Promise<void> =>
-  perform(
-    (dancer) => {
-      const right = shoulder === StepDirections.RIGHT ? -PASSING_DISTANCE : PASSING_DISTANCE
-      const end = positionManager.get(getDanceMaster().state.formation, spotAfterQuarters(dancer, Directions.RIGHT, 2))
-      return [
-        travel([pointSeenFrom(spotOf(dancer), { ahead: 0, right }), end], { beats: 4, endFacing: EndFacing.PARTNER }),
-      ]
-    },
-    { title, whosActive },
-  )
+  crossByTheShoulder(shoulder, {
+    title,
+    whosActive,
+    passingDistance: PASSING_DISTANCE,
+    endFacing: EndFacing.PARTNER,
+  })
 
 /** All four leads at once, so they go clockwise around the middle */
 export const leadsCrossByTheRight = (): Promise<void> =>

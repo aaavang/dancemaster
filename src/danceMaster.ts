@@ -6,6 +6,8 @@ import { Dancer, POOL_COLORS } from './dancer'
 import type { HeaderManager } from './header'
 import type { DanceMasterInstance, DanceMasterState, Direction, Formation, MoveFunction, Position, Relationship } from './types'
 
+const FEWEST_DANCERS = 8
+
 const CHAIR_SEATS = [
   Positions.TABLE_TOP_CHAIR,
   Positions.TABLE_RIGHT_CHAIR,
@@ -13,24 +15,16 @@ const CHAIR_SEATS = [
   Positions.TABLE_LEFT_CHAIR,
 ] as const
 
-const FORMATION_ROLES: Record<string, Position[]> = {
-  [Formations.EIGHT_HAND_SQUARE]: [
-    Positions.FIRST_TOP_LEAD,
-    Positions.FIRST_TOP_FOLLOW,
-    Positions.SECOND_TOP_LEAD,
-    Positions.SECOND_TOP_FOLLOW,
-    Positions.FIRST_SIDE_LEAD,
-    Positions.FIRST_SIDE_FOLLOW,
-    Positions.SECOND_SIDE_LEAD,
-    Positions.SECOND_SIDE_FOLLOW,
-  ],
-  [Formations.TWO_FACING_TWO]: [
-    Positions.FIRST_TOP_LEAD,
-    Positions.FIRST_TOP_FOLLOW,
-    Positions.SECOND_TOP_LEAD,
-    Positions.SECOND_TOP_FOLLOW,
-  ],
-}
+const TWO_FACING_TWO_ROLES: Position[] = [
+  Positions.FIRST_TOP_LEAD,
+  Positions.FIRST_TOP_FOLLOW,
+  Positions.SECOND_TOP_LEAD,
+  Positions.SECOND_TOP_FOLLOW,
+]
+
+/** The places dancers start from */
+const rolesIn = (formation: Formation): readonly Position[] =>
+  formation === Formations.TWO_FACING_TWO ? TWO_FACING_TWO_ROLES : DancerLayouts[formation]
 
 function shuffle<T>(array: T[]): T[] {
   const shuffled = [...array]
@@ -69,25 +63,36 @@ export class DanceMaster implements DanceMasterInstance {
     centerElem.style.left = `${positionManager.center.x - 5}px`
     centerElem.style.top = `${positionManager.center.y - 5}px`
 
-    // Create the full pool of dancers
-    this.pool = POOL_COLORS.map((color, i) =>
-      new Dancer(`dancer-${i}`, color, this.danceFloor, positionManager),
-    )
+    this.pool = []
+    this.makeEnoughDancers(FEWEST_DANCERS)
 
     // Assign initial formation (snap placement, no animation)
+    this.makeEnoughDancers(rolesIn(options.formation).length)
     this.assignDancersToFormation(options.formation, shuffle(this.pool))
+  }
+
+  /** More come in for the bigger formations, and stay around afterwards */
+  private makeEnoughDancers(number: number): void {
+    for (let i = this.pool.length; i < number; i++) {
+      this.pool.push(new Dancer(`dancer-${i}`, POOL_COLORS[i % POOL_COLORS.length], this.danceFloor, positionManager))
+    }
+  }
+
+  /** Who dances, and who sits at the table. If there aren't enough chairs, the rest leave the floor. */
+  private divideUp(dancers: Dancer[], numActive: number): { active: Dancer[]; seated: Dancer[] } {
+    const numHere = numActive + CHAIR_SEATS.length
+    for (const dancer of dancers.slice(numHere)) dancer.leaveTheFloor()
+    return { active: dancers.slice(0, numActive), seated: dancers.slice(numActive, numHere) }
   }
 
   /** Put everyone on their spots without animating them. The first dancers get the formation's roles in order. */
   private assignDancersToFormation(formation: Formation, dancers: Dancer[]): void {
-    const roles = FORMATION_ROLES[formation]
-    if (!roles) throw new Error('invalid formation')
+    const roles = rolesIn(formation)
 
     this.state.formation = formation
     this.state.dancers = {}
 
-    const active = dancers.slice(0, roles.length)
-    const inactive = dancers.slice(roles.length)
+    const { active, seated } = this.divideUp(dancers, roles.length)
 
     for (let i = 0; i < roles.length; i++) {
       const dancer = active[i]
@@ -100,8 +105,8 @@ export class DanceMaster implements DanceMasterInstance {
       dancer.arrowElem.style.transform = `rotate(${pos.rotation}deg)`
     }
 
-    inactive.forEach((dancer, i) => {
-      const chairRole = CHAIR_SEATS[i % CHAIR_SEATS.length]
+    seated.forEach((dancer, i) => {
+      const chairRole = CHAIR_SEATS[i]
       dancer.assignRole(formation, chairRole)
       const pos = positionManager.getChair(chairRole)
       dancer.elem.style.left = `${pos.x}px`
@@ -118,13 +123,14 @@ export class DanceMaster implements DanceMasterInstance {
     this.headerManager.reset()
     this.mingling = false
     this.minglingTimelinesPromise = null
+    this.makeEnoughDancers(rolesIn(formation).length)
     this.assignDancersToFormation(formation, this.pool)
     this.adjustPositions()
   }
 
   async transitionToFormation(formation: Formation): Promise<void> {
-    const roles = FORMATION_ROLES[formation]
-    if (!roles) throw new Error('invalid formation')
+    const roles = rolesIn(formation)
+    this.makeEnoughDancers(roles.length)
 
     // Stop mingling if needed
     if (this.mingling) {
@@ -156,8 +162,7 @@ export class DanceMaster implements DanceMasterInstance {
 
     // Randomly pick dancers and assign new roles
     const shuffled = shuffle(this.pool)
-    const active = shuffled.slice(0, roles.length)
-    const inactive = shuffled.slice(roles.length)
+    const { active, seated } = this.divideUp(shuffled, roles.length)
 
     this.state.formation = formation
     this.state.dancers = {}
@@ -169,15 +174,15 @@ export class DanceMaster implements DanceMasterInstance {
     }
 
     // Assign chair roles to inactive dancers
-    inactive.forEach((dancer, i) => {
-      const chairRole = CHAIR_SEATS[i % CHAIR_SEATS.length]
+    seated.forEach((dancer, i) => {
+      const chairRole = CHAIR_SEATS[i]
       dancer.assignRole(formation, chairRole)
       this.state.dancers[chairRole as string] = dancer
     })
 
     // Position each dancer at their new home with a translate offset
     // so they visually stay at their old position. goHome will animate the offset to 0.
-    for (const dancer of this.pool) {
+    for (const dancer of [...active, ...seated]) {
       const old = visualStates.get(dancer)!
       const newHome = dancer.position
 
@@ -285,86 +290,50 @@ export class DanceMaster implements DanceMasterInstance {
     }
   }
 
+  /** Every place of the couples in this formation, with each lead before their partner */
+  private get couplesLayout(): readonly Position[] {
+    const { formation } = this.state
+    if (formation === Formations.THREE_FACING_THREE) throw new Error('there are no couples in this formation')
+    return DancerLayouts[formation]
+  }
+
+  /** The place that many further on in the layout, starting again after the last one */
+  private placeAfter(role: Position, places: number): Position {
+    const layout = this.couplesLayout
+    return layout[(layout.indexOf(role) + places + layout.length) % layout.length]
+  }
+
   getNextPositionNameOfSameRole(direction: Direction, role: Position): Position {
-    switch (this.state.formation) {
-      case Formations.TWO_FACING_TWO:
-      case Formations.EIGHT_HAND_SQUARE: {
-        const layout = DancerLayouts[this.state.formation]
-        const positionIndex = layout.indexOf(role)
-        const numberOfPositions = layout.length
-        let nextIndex =
-          (direction === Directions.RIGHT ? positionIndex + 2 : positionIndex - 2) % numberOfPositions
-        nextIndex = ((nextIndex % numberOfPositions) + numberOfPositions) % numberOfPositions
-        return layout[nextIndex]
-      }
-      default:
-        throw new Error('invalid formation')
-    }
+    return this.placeAfter(role, direction === Directions.RIGHT ? 2 : -2)
   }
 
   getNextPosition(direction: Direction, role: Position): Position {
-    switch (this.state.formation) {
-      case Formations.TWO_FACING_TWO:
-      case Formations.EIGHT_HAND_SQUARE: {
-        const layout = DancerLayouts[this.state.formation]
-        const positionIndex = layout.indexOf(role)
-        const numberOfPositions = layout.length
-        let nextIndex =
-          (direction === Directions.RIGHT ? positionIndex + 1 : positionIndex - 1) % numberOfPositions
-        nextIndex = ((nextIndex % numberOfPositions) + numberOfPositions) % numberOfPositions
-        return layout[nextIndex]
-      }
-      default:
-        throw new Error('invalid formation')
-    }
+    return this.placeAfter(role, direction === Directions.RIGHT ? 1 : -1)
   }
 
   isLead(role: Position): boolean {
-    switch (this.state.formation) {
-      case Formations.TWO_FACING_TWO:
-      case Formations.EIGHT_HAND_SQUARE: {
-        const layout = DancerLayouts[this.state.formation]
-        return layout.indexOf(role) % 2 === 0
-      }
-      default:
-        throw new Error('invalid formation')
-    }
+    return this.couplesLayout.indexOf(role) % 2 === 0
   }
 
   getPositionNameFromRelationship(currentPosition: Position, targetRelationship: Relationship): Position {
-    const layout = DancerLayouts[this.state.formation]
-    const positionIndex = layout.indexOf(currentPosition)
-    const numberOfPositions = layout.length
-    const isLead = positionIndex % 2 === 0
-    let nextIndex: number
-    switch (this.state.formation) {
-      case Formations.TWO_FACING_TWO:
-      case Formations.EIGHT_HAND_SQUARE:
-        switch (targetRelationship) {
-          case Relationships.PARTNER:
-            nextIndex = isLead ? positionIndex + 1 : positionIndex - 1
-            break
-          case Relationships.CORNER:
-            nextIndex = isLead ? positionIndex - 1 : positionIndex + 1
-            break
-          case Relationships.CONTRARY:
-            if (this.state.formation === Formations.EIGHT_HAND_SQUARE) {
-              // Each half of the layout is a pair of contrary couples
-              nextIndex = positionIndex < 4 ? 3 - positionIndex : 11 - positionIndex
-              break
-            }
-          // With only two couples, the contrary one is the one opposite
-          case Relationships.OPPOSITE:
-            nextIndex = isLead ? positionIndex - 3 : positionIndex + 3
-            break
-          default:
-            throw new Error('invalid relationship')
+    const layout = this.couplesLayout
+    const index = layout.indexOf(currentPosition)
+    const isLead = index % 2 === 0
+    switch (targetRelationship) {
+      case Relationships.PARTNER:
+        return this.placeAfter(currentPosition, isLead ? 1 : -1)
+      case Relationships.CORNER:
+        return this.placeAfter(currentPosition, isLead ? -1 : 1)
+      case Relationships.CONTRARY:
+        if (this.state.formation === Formations.EIGHT_HAND_SQUARE) {
+          // Each half of the layout is a pair of contrary couples
+          return layout[index < 4 ? 3 - index : 11 - index]
         }
-        break
+      // With only two couples, the contrary one is the one opposite
+      case Relationships.OPPOSITE:
+        return this.placeAfter(currentPosition, isLead ? layout.length / 2 + 1 : -(layout.length / 2 + 1))
       default:
-        throw new Error('invalid formation')
+        throw new Error('invalid relationship')
     }
-    nextIndex = ((nextIndex % numberOfPositions) + numberOfPositions) % numberOfPositions
-    return layout[nextIndex]
   }
 }

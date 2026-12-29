@@ -20,10 +20,13 @@ const BARS_IN_THE_BOOK: Record<string, number> = {
   'Four-Hand Reel': 256,
   'Humours of Bandon': 304,
   'Trip to the Cottage': 336,
+  'Siege of Carrick': 32,
+  'Antrim Reel': 64,
+  'An Rince Mór': 40,
 }
 
 /** Dances that go on with someone new the next time through */
-const PROGRESSIVE = ['Bonfire Dance', 'Walls of Limerick']
+const PROGRESSIVE = ['Bonfire Dance', 'Walls of Limerick', 'Siege of Carrick', 'Antrim Reel']
 const ENDS_AT_HOME = Object.keys(BARS_IN_THE_BOOK).filter((name) => !PROGRESSIVE.includes(name))
 
 /** How close dancers may get, from middle to middle. They are 75 pixels wide. */

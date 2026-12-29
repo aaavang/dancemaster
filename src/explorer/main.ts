@@ -11,7 +11,7 @@ import { setupWarningsPanel } from '../warningsPanel'
 import { Trails } from './trails'
 import type { Formation, MoveFunction } from '../types'
 
-const FORMATIONS: Formation[] = [Formations.EIGHT_HAND_SQUARE, Formations.TWO_FACING_TWO]
+const FORMATIONS: Formation[] = Object.values(Formations)
 const REPEAT_DELAY_MS = 1000
 
 const Playing = { YES: 'YES', PAUSED: 'PAUSED', FINISHED: 'FINISHED' } as const

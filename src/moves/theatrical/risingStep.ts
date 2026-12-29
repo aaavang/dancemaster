@@ -8,16 +8,16 @@ import type { Dancer } from '../../types'
 
 const NUM_BEATS = 4
 
-/** Some dancers dance the jig's rising step on the spot, a hop and then three taps, while the others stand still */
-export const risingStepBy = (dancers: Dancer[]): Promise<void> => {
-  const hops = dancers.map((dancer) => {
-    // A pulse has four parts
-    const hop = anime.timeline({ duration: BEATS / 4, autoplay: false })
-    addPulse(hop, dancer.arrowId, 1.3)
-    for (let i = 1; i < NUM_BEATS; i++) addPulse(hop, dancer.arrowId, 1.1)
-    return hop
-  })
-  return perform([wait(NUM_BEATS)], { title: 'Rising Step', alongside: hops })
+/** What the jig's rising step looks like: a hop and then three taps, for as many steps as you like */
+export const risingStepHops = (dancer: Dancer, steps = 1): anime.AnimeTimelineInstance => {
+  // A pulse has four parts
+  const hops = anime.timeline({ duration: BEATS / 4, autoplay: false })
+  for (let i = 0; i < steps * NUM_BEATS; i++) addPulse(hops, dancer.arrowId, i % NUM_BEATS === 0 ? 1.3 : 1.1)
+  return hops
 }
+
+/** Some dancers dance the jig's rising step on the spot, while the others stand still */
+export const risingStepBy = (dancers: Dancer[]): Promise<void> =>
+  perform([wait(NUM_BEATS)], { title: 'Rising Step', alongside: dancers.map((dancer) => risingStepHops(dancer)) })
 
 export const risingStep = (): Promise<void> => risingStepBy(Object.values(getDanceMaster().state.dancers))

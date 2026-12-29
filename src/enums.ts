@@ -2,6 +2,17 @@ export const Formations = {
   EIGHT_HAND_SQUARE: 'EIGHT_HAND_SQUARE',
   TWO_FACING_TWO: 'TWO_FACING_TWO',
   THREE_FACING_THREE: 'THREE_FACING_THREE',
+  FOUR_FACING_FOUR: 'FOUR_FACING_FOUR',
+  /** Partners facing each other in two lines */
+  TWO_COUPLE_LINES: 'TWO_COUPLE_LINES',
+  THREE_COUPLE_LINES: 'THREE_COUPLE_LINES',
+  FIVE_COUPLE_LINES: 'FIVE_COUPLE_LINES',
+  SIX_COUPLE_LINES: 'SIX_COUPLE_LINES',
+  /** Four couples in two lines, with the even couples in each other's places */
+  ALTERNATING_LINES: 'ALTERNATING_LINES',
+  THREE_COUPLE_RING: 'THREE_COUPLE_RING',
+  SIX_COUPLE_RING: 'SIX_COUPLE_RING',
+  EIGHT_COUPLE_RING: 'EIGHT_COUPLE_RING',
 } as const
 
 export const Role = {
@@ -53,6 +64,22 @@ export const Positions = {
   FIRST_SIDE_FOLLOW: 'first-side-follow',
   SECOND_SIDE_LEAD: 'second-side-lead',
   SECOND_SIDE_FOLLOW: 'second-side-follow',
+  COUPLE_1_LEAD: 'couple-1-lead',
+  COUPLE_1_FOLLOW: 'couple-1-follow',
+  COUPLE_2_LEAD: 'couple-2-lead',
+  COUPLE_2_FOLLOW: 'couple-2-follow',
+  COUPLE_3_LEAD: 'couple-3-lead',
+  COUPLE_3_FOLLOW: 'couple-3-follow',
+  COUPLE_4_LEAD: 'couple-4-lead',
+  COUPLE_4_FOLLOW: 'couple-4-follow',
+  COUPLE_5_LEAD: 'couple-5-lead',
+  COUPLE_5_FOLLOW: 'couple-5-follow',
+  COUPLE_6_LEAD: 'couple-6-lead',
+  COUPLE_6_FOLLOW: 'couple-6-follow',
+  COUPLE_7_LEAD: 'couple-7-lead',
+  COUPLE_7_FOLLOW: 'couple-7-follow',
+  COUPLE_8_LEAD: 'couple-8-lead',
+  COUPLE_8_FOLLOW: 'couple-8-follow',
   TOP_CENTER: 'top-center',
   TOP_LEFT: 'top-left',
   TOP_RIGHT: 'top-right',
@@ -66,6 +93,14 @@ export const Positions = {
   TABLE_RIGHT_CHAIR: 'table-right-chair',
 } as const
 
+/** The first few numbered couples, each with the lead first */
+const couples = (...numbers: number[]) =>
+  numbers.flatMap((n) => [
+    Positions[`COUPLE_${n}_LEAD` as keyof typeof Positions],
+    Positions[`COUPLE_${n}_FOLLOW` as keyof typeof Positions],
+  ])
+
+/** Every place in a formation. In a set of couples each lead comes before their partner, going anticlockwise in a ring. */
 export const DancerLayouts: Record<(typeof Formations)[keyof typeof Formations], readonly (typeof Positions)[keyof typeof Positions][]> = {
   [Formations.EIGHT_HAND_SQUARE]: [
     Positions.FIRST_TOP_LEAD,
@@ -95,6 +130,15 @@ export const DancerLayouts: Record<(typeof Formations)[keyof typeof Formations],
     Positions.BOTTOM_CENTER,
     Positions.BOTTOM_RIGHT,
   ],
+  [Formations.FOUR_FACING_FOUR]: couples(1, 2, 3, 4),
+  [Formations.TWO_COUPLE_LINES]: couples(1, 2),
+  [Formations.THREE_COUPLE_LINES]: couples(1, 2, 3),
+  [Formations.FIVE_COUPLE_LINES]: couples(1, 2, 3, 4, 5),
+  [Formations.SIX_COUPLE_LINES]: couples(1, 2, 3, 4, 5, 6),
+  [Formations.ALTERNATING_LINES]: couples(1, 2, 3, 4),
+  [Formations.THREE_COUPLE_RING]: couples(1, 3, 2),
+  [Formations.SIX_COUPLE_RING]: couples(1, 2, 3, 4, 5, 6),
+  [Formations.EIGHT_COUPLE_RING]: couples(1, 5, 4, 8, 2, 6, 3, 7),
 }
 
 export const Group = {
