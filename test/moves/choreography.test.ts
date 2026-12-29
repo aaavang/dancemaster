@@ -367,6 +367,18 @@ describe('choreography', () => {
     }
   })
 
+  it.each<[string, Position, Position]>([
+    ['leads', LEAD, Positions.SECOND_SIDE_FOLLOW],
+    ['follows', FOLLOW, Positions.FIRST_SIDE_LEAD],
+  ])('has %s look at who they turn next for the last part of the first turn when skipping across', async (_, one, next) => {
+    const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.skipAcrossTogether, [one, next])
+    // Three quarters of the way around of five, from beat 4 to 10, and then until they turn each other
+    const beat = (n: number) => Math.round((frames.length * n) / 32)
+    for (const { a, b, angle } of frames.slice(beat(7.6) + 1, beat(10))) {
+      expect(M.shortestTurn(angle, M.headingBetween(a, b)).degrees).toBeLessThan(30)
+    }
+  })
+
   it('has follows look at their partner before he turns them home after skipping across', async () => {
     const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), M.skipAcrossTogether, [FOLLOW, LEAD])
     const turning = frames.slice(Math.round((frames.length * 27) / 32), Math.round((frames.length * 28) / 32))

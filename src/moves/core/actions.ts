@@ -74,8 +74,8 @@ interface SwingAlongAction {
     fullTurns: number
     endAt: Point
     endFacing?: FaceTarget
-    /** Go on turning the same way to face `endFacing`, as you always do to face the center. Takes a longer turn. */
-    keepTurning?: boolean
+    /** Look at each other for this many degrees around, and be looking at `endFacing` for the rest of the way */
+    lookOnwardsAfter?: number
   }
 }
 
@@ -371,17 +371,17 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
   /**
    * Turn in to whoever is being circled, keep looking at them while they go around by `sweep` degrees, and turn out at
    * the end if need be. You always turn in towards the other one. To face the middle of the set you go on turning the
-   * same way, so over your left shoulder after going around to the left. Otherwise you turn out the shortest way,
-   * unless you `keepTurning`.
+   * same way, so over your left shoulder after going around to the left. Otherwise you turn out the shortest way.
+   * With `lookOnwardsAfter` you've turned out by then, going on the same way, and go the rest of the way like that.
    */
   const addFaceToFaceTurns = (
     facingBefore: number,
     direction: LeftOrRight,
-    { sweep, beats, endFacing, keepTurning = false }: {
+    { sweep, beats, endFacing, lookOnwardsAfter }: {
       sweep: number
       beats: number
       endFacing?: FaceTarget
-      keepTurning?: boolean
+      lookOnwardsAfter?: number
     },
   ) => {
     const facingAt = (progress: number) =>
@@ -398,6 +398,23 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         beats: turnBeats,
         fullTurn: degrees > 359.9,
       }, startBeat)
+    const addTurnOut = ({ degrees, speed, endSpeed, turnBeats, until }: {
+      degrees: number
+      speed: number
+      endSpeed: number
+      turnBeats: number
+      until: number
+    }) => {
+      const turnedAt = (progress: number) => easeTurnOut(degrees, speed, endSpeed, progress)
+      const segmentBeats = turnBeats / SEGMENTS_PER_TURN_OUT
+      for (let i = 0; i < SEGMENTS_PER_TURN_OUT; i++) {
+        addOnwards(
+          turnedAt((i + 1) / SEGMENTS_PER_TURN_OUT) - turnedAt(i / SEGMENTS_PER_TURN_OUT),
+          segmentBeats,
+          beat + until - turnBeats + i * segmentBeats,
+        )
+      }
+    }
 
     const sweepPerBeat = sweep / beats
     const endHeading = endFacing === undefined ? facingAt(1) : headingOf(endFacing, pose)
@@ -405,7 +422,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
     const turnsOut = Math.abs(extra) >= 1
     const headingToCenter = headingBetween(pose, around.pivotPoint(Pivots.SET_CENTER, pose))
     const endsFacingCenter = shortestTurn(endHeading, headingToCenter).degrees < FACING_CENTER_DEGREES
-    const goesOn = turnsOut && (keepTurning || endsFacingCenter)
+    const goesOn = turnsOut && endsFacingCenter
     const outBeats = turnsOut ? beats * Math.min(0.5, TURN_OUT_DEGREES / sweep) : 0
 
     const towards = shortestOnwards(pose.rotation, facingBefore)
@@ -421,6 +438,17 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
       addOnwards(isRushed ? Math.min(wanted, FASTEST_DEGREES_PER_BEAT * inBeats) : wanted, inBeats)
     }
 
+    if (lookOnwardsAfter !== undefined) {
+      const outUntil = lookOnwardsAfter / sweepPerBeat
+      const turningBeats = Math.min(outUntil - inBeats, TURN_OUT_DEGREES / sweepPerBeat)
+      const togetherBeats = outUntil - inBeats - turningBeats
+      if (togetherBeats > 0.01) addOnwards(sweepPerBeat * togetherBeats, togetherBeats, beat + inBeats)
+      const { rotation } = pose
+      const degrees = normalizeHeading(direction === Turns.RIGHT ? endHeading - rotation : rotation - endHeading)
+      addTurnOut({ degrees, speed: sweepPerBeat * turningBeats, endSpeed: 0, turnBeats: turningBeats, until: outUntil })
+      return
+    }
+
     // The faster everyone is going around, the longer it takes to get further around than that
     const spare = Math.max(FASTEST_DEGREES_PER_BEAT - sweepPerBeat, 1)
     const longOutBeats = goesOn
@@ -433,15 +461,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
       const outSweep = sweepPerBeat * longOutBeats
       const behindBy = shortestOnwards(pose.rotation, facingAt(1 - longOutBeats / beats))
       const degrees = goesOn ? behindBy + outSweep + extra : shortestOnwards(pose.rotation, endHeading)
-      const turnedAt = (progress: number) => easeTurnOut(degrees, outSweep, goesOn ? degrees : 0, progress)
-      const segmentBeats = longOutBeats / SEGMENTS_PER_TURN_OUT
-      for (let i = 0; i < SEGMENTS_PER_TURN_OUT; i++) {
-        addOnwards(
-          turnedAt((i + 1) / SEGMENTS_PER_TURN_OUT) - turnedAt(i / SEGMENTS_PER_TURN_OUT),
-          segmentBeats,
-          beat + beats - longOutBeats + i * segmentBeats,
-        )
-      }
+      addTurnOut({ degrees, speed: outSweep, endSpeed: goesOn ? degrees : 0, turnBeats: longOutBeats, until: beats })
     }
   }
 
@@ -501,7 +521,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         break
       }
       case ActionKinds.SWING_ALONG: {
-        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing, keepTurning } } = action
+        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing, lookOnwardsAfter } } = action
         const [startMiddle, endMiddle] = [middleAt(0), middleAt(1)]
         const startHeading = headingBetween(startMiddle, pose)
         const endHeading = headingBetween(endMiddle, endAt)
@@ -521,7 +541,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
           return { x: middle.x + offset.x, y: middle.y + offset.y }
         }
         addCurve(pointAt, Math.ceil(sweep / DEGREES_PER_ORBIT_SEGMENT), beats)
-        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing, keepTurning })
+        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing, lookOnwardsAfter })
         beat += beats
         break
       }
