@@ -13,6 +13,8 @@ export { morrisReel } from './morrisReel'
 export { crossReel } from './crossReel'
 export { highCauledCap } from './highCauledCap'
 export { eightHandJig } from './eightHandJig'
+export { fourHandReel } from './fourHandReel'
+export { humoursOfBandon } from './humoursOfBandon'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
@@ -24,6 +26,8 @@ import { morrisReel } from './morrisReel'
 import { crossReel } from './crossReel'
 import { highCauledCap } from './highCauledCap'
 import { eightHandJig } from './eightHandJig'
+import { fourHandReel } from './fourHandReel'
+import { humoursOfBandon } from './humoursOfBandon'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -75,5 +79,15 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: 'Eight-Hand Jig',
     formation: Formations.EIGHT_HAND_SQUARE,
     executor: eightHandJig,
+  },
+  'Four-Hand Reel': {
+    name: 'Four-Hand Reel',
+    formation: Formations.TWO_FACING_TWO,
+    executor: fourHandReel,
+  },
+  'Humours of Bandon': {
+    name: 'Humours of Bandon',
+    formation: Formations.TWO_FACING_TWO,
+    executor: humoursOfBandon,
   },
 }

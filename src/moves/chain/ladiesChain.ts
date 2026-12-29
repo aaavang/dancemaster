@@ -6,12 +6,13 @@ import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { spotAfterQuarters } from '../core/spots'
+import { titleFor } from '../core/title'
 import { headingBetween } from '../core/turn'
 import { turnByHand } from '../partner/turnByHand'
-import type { CouplesName } from '../../types'
+import type { Group } from '../core/title'
 
 /** The follows give right hands as they pass in the middle, into each other's places */
-const followsPassInTheMiddle = (couples: CouplesName): Promise<void> =>
+const followsPassInTheMiddle = (couples: Group): Promise<void> =>
   perform(
     (dancer) => {
       const { formation } = getDanceMaster().state
@@ -31,8 +32,8 @@ const followsPassInTheMiddle = (couples: CouplesName): Promise<void> =>
  * The follows of two couples pass by the right in the middle, turn the opposite lead by the left, and come back to
  * do the same with their partner.
  */
-const ladiesChain = (couples: CouplesName, title: string): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+const ladiesChain = (couples: Group): Promise<void> =>
+  headerManager.keepTitle(titleFor(couples, "Ladies' Chain"), async () => {
     for (let i = 0; i < 2; i++) {
       await followsPassInTheMiddle(couples)
       await turnByHand(Relationships.PARTNER, Turns.LEFT, {
@@ -45,7 +46,7 @@ const ladiesChain = (couples: CouplesName, title: string): Promise<void> =>
     }
   })
 
-export const topsLadiesChain = (): Promise<void> => ladiesChain(Couples.TOPS, "Tops Ladies' Chain")
-export const sidesLadiesChain = (): Promise<void> => ladiesChain(Couples.SIDES, "Sides Ladies' Chain")
+export const topsLadiesChain = (): Promise<void> => ladiesChain(Couples.TOPS)
+export const sidesLadiesChain = (): Promise<void> => ladiesChain(Couples.SIDES)
 
 declareTraits([topsLadiesChain, sidesLadiesChain], MoveTraits.SPINS)

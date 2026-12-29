@@ -4,12 +4,13 @@ import { step } from '../core/actions'
 import { perform } from '../core/perform'
 import { getDanceMaster } from '../core/registry'
 import { addPulse } from './pulse'
+import type { Dancer } from '../../types'
 
 const NUM_BEATS = 4
 
-/** Dance the jig's rising step on the spot: a hop, then three taps */
-export const risingStep = (): Promise<void> => {
-  const hops = Object.values(getDanceMaster().state.dancers).map((dancer) => {
+/** Some dancers dance the jig's rising step on the spot, a hop and then three taps, while the others stand still */
+export const risingStepBy = (dancers: Dancer[]): Promise<void> => {
+  const hops = dancers.map((dancer) => {
     // A pulse has four parts
     const hop = anime.timeline({ duration: BEATS / 4, autoplay: false })
     addPulse(hop, dancer.arrowId, 1.3)
@@ -18,3 +19,5 @@ export const risingStep = (): Promise<void> => {
   })
   return perform([step(StepDirections.FORWARD, 0, { beats: NUM_BEATS })], { title: 'Rising Step', alongside: hops })
 }
+
+export const risingStep = (): Promise<void> => risingStepBy(Object.values(getDanceMaster().state.dancers))

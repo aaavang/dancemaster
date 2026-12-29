@@ -17,7 +17,18 @@ const BARS_IN_THE_BOOK: Record<string, number> = {
   'The Cross Reel': 312,
   'High-Cauled Cap': 568,
   'Eight-Hand Jig': 320,
+  'Four-Hand Reel': 256,
+  'Humours of Bandon': 304,
 }
+
+/** Dances that go on with someone new the next time through */
+const PROGRESSIVE = ['Bonfire Dance', 'Walls of Limerick']
+const ENDS_AT_HOME = Object.keys(BARS_IN_THE_BOOK).filter((name) => !PROGRESSIVE.includes(name))
+
+/** How close dancers may get, from middle to middle. They are 75 pixels wide. */
+const CLEARANCE = 72
+/** Dances where they get closer than that, at times */
+const GETS_CLOSER = ['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May']
 
 const danceAll = async (name: string) => {
   const { formation, executor } = dances[name]
@@ -25,19 +36,31 @@ const danceAll = async (name: string) => {
   const warnings: string[] = []
   const stop = danceMonitor.onWarning(({ message }) => warnings.push(message))
   const beatsBefore = getBeatsCounted()
-  await play(executor.do())
+  let closest = Infinity
+  const dancers = Object.values(danceMaster.state.dancers)
+  const homes = dancers.map(({ role }) => positionManager.get(formation, role))
+  await play(executor.do(), () => {
+    const places = dancers.map((dancer, i) => {
+      const { x, y } = dancer.getTranslation()
+      return { x: homes[i].x + x, y: homes[i].y + y }
+    })
+    places.forEach((a, i) => {
+      for (const b of places.slice(i + 1)) closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y))
+    })
+  })
   stop()
-  return { danceMaster, warnings, bars: (getBeatsCounted() - beatsBefore) / BEATS_PER_BAR }
+  return { danceMaster, warnings, bars: (getBeatsCounted() - beatsBefore) / BEATS_PER_BAR, closest }
 }
 
 describe('dances', () => {
   it.each(Object.keys(dances))('%s runs without choreography warnings, for as long as in the book', async (name) => {
-    const { warnings, bars } = await danceAll(name)
+    const { warnings, bars, closest } = await danceAll(name)
     expect(warnings).toEqual([])
     expect(bars).toBe(BARS_IN_THE_BOOK[name])
+    if (!GETS_CLOSER.includes(name)) expect(closest).toBeGreaterThan(CLEARANCE)
   }, 30000)
 
-  it.each(['The Three Tunes', 'The Sweets of May', "St. Patrick's Day", 'Eight-Hand Reel', 'Morris Reel', 'The Cross Reel', 'High-Cauled Cap', 'Eight-Hand Jig'])('%s brings everyone home facing the center', async (name) => {
+  it.each(ENDS_AT_HOME)('%s brings everyone home facing the center', async (name) => {
     const { danceMaster } = await danceAll(name)
     for (const dancer of Object.values(danceMaster.state.dancers)) {
       expect(dancer.currentNamedPosition).toBe(dancer.role)

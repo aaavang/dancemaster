@@ -6,17 +6,18 @@ import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { spotOf } from '../core/spots'
+import { titleFor } from '../core/title'
 import { forwardOffset } from '../core/turn'
 import { middleOfCouple } from './leadingAround'
 import { makeRoom } from './makeRoom'
-import type { CouplesName } from '../../types'
+import type { Group } from '../core/title'
 
 const NUM_BEATS = 16
 // How close to the middle couples pass the ones who are standing still
 const PASSING_DISTANCE = 100
 
 /** Two couples swing once around each other, anticlockwise, inside the other couples */
-const couplesDanceAround = (couples: CouplesName, title: string): Promise<void> =>
+const couplesDanceAround = (couples: Group): Promise<void> =>
   perform(
     (dancer) => {
       if (!isActive(dancer, couples)) return makeRoom(NUM_BEATS)
@@ -37,10 +38,10 @@ const couplesDanceAround = (couples: CouplesName, title: string): Promise<void> 
         swingAlong(middleAt, Turns.RIGHT, { beats: NUM_BEATS, fullTurns: 3, endAt: home, endFacing: EndFacing.CENTER }),
       ]
     },
-    { title },
+    { title: titleFor(couples, 'Dance Around') },
   )
 
-export const topsDanceAround = (): Promise<void> => couplesDanceAround(Couples.TOPS, 'Tops Dance Around')
-export const sidesDanceAround = (): Promise<void> => couplesDanceAround(Couples.SIDES, 'Sides Dance Around')
+export const topsDanceAround = (): Promise<void> => couplesDanceAround(Couples.TOPS)
+export const sidesDanceAround = (): Promise<void> => couplesDanceAround(Couples.SIDES)
 
 declareTraits([topsDanceAround, sidesDanceAround], MoveTraits.SPINS)

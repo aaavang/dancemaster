@@ -5,7 +5,7 @@ import { DanceMaster } from '../danceMaster'
 import { BEATS_PER_BAR, Formations, MoveTraits } from '../enums'
 import { headerManager } from '../header'
 import { categoryLabels, moveCategories } from '../moveCatalog'
-import { getBeatsCounted, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
+import { getBeatsCounted, getMoveFormation, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
 import { pauseAnimations, resumeAnimations, setPlaybackSpeed } from '../playback'
 import { setupWarningsPanel } from '../warningsPanel'
 import { Trails } from './trails'
@@ -43,6 +43,8 @@ const trails = new Trails(find<SVGSVGElement>('#trails'), danceMaster)
 const buttons = new Map<string, HTMLButtonElement>()
 const moves = new Map<string, MoveFunction>()
 let selected = ''
+/** What to go back to after a move that needs a formation of its own */
+let chosenFormation: Formation = Formations.EIGHT_HAND_SQUARE
 let playing: keyof typeof Playing = Playing.FINISHED
 // Goes up every time something starts from the beginning, so anything left over from before knows to give up
 let currentRun = 0
@@ -92,6 +94,9 @@ function select(name: string): void {
   button.scrollIntoView({ block: 'nearest' })
   find('#move-title').textContent = name
   info.textContent = ''
+  const onlyFormation = getMoveFormation(moves.get(name)!)
+  formationSelect.value = onlyFormation ?? chosenFormation
+  formationSelect.disabled = onlyFormation !== undefined
   startOver()
 }
 
@@ -144,7 +149,10 @@ search.addEventListener('input', () => {
 })
 
 for (const formation of FORMATIONS) formationSelect.add(new Option(formation))
-formationSelect.addEventListener('change', startOver)
+formationSelect.addEventListener('change', () => {
+  chosenFormation = formationSelect.value as Formation
+  startOver()
+})
 speedSelect.addEventListener('change', () => setPlaybackSpeed(Number(speedSelect.value)))
 showPaths.addEventListener('change', () => stage.classList.toggle('hide-paths', !showPaths.checked))
 playButton.addEventListener('click', togglePlaying)
@@ -156,6 +164,6 @@ window.addEventListener('resize', () => {
 
 const params = new URLSearchParams(window.location.search)
 const wantedFormation = FORMATIONS.find((formation) => formation === params.get('formation'))
-if (wantedFormation) formationSelect.value = wantedFormation
+if (wantedFormation) chosenFormation = wantedFormation
 const wantedMove = params.get('move')
 select(wantedMove && moves.has(wantedMove) ? wantedMove : 'advanceAndRetire')

@@ -158,6 +158,19 @@ import {
   secondTopsCircleAndCross,
   firstSidesCircleAndCross,
   secondSidesCircleAndCross,
+  square,
+  downTheCentre,
+  firstTopsRingsOfThree,
+  secondTopsRingsOfThree,
+  halfRightAndLeft,
+  firstTopsAdvanceThroughCentre,
+  secondTopsAdvanceThroughCentre,
+  firstTopLeadCentreMeet,
+  secondTopLeadCentreMeet,
+  fourSevens,
+  topsHandsAcross,
+  topsRightAndLeftChain,
+  sidesRightAndLeftChain,
 } from './moves'
 import type { MoveFunction } from './types'
 
@@ -218,6 +231,15 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'secondTopsCircleAndCross', func: secondTopsCircleAndCross },
     { name: 'firstSidesCircleAndCross', func: firstSidesCircleAndCross },
     { name: 'secondSidesCircleAndCross', func: secondSidesCircleAndCross },
+    { name: 'square', func: square },
+    { name: 'downTheCentre', func: downTheCentre },
+    { name: 'firstTopsRingsOfThree', func: firstTopsRingsOfThree },
+    { name: 'secondTopsRingsOfThree', func: secondTopsRingsOfThree },
+    { name: 'halfRightAndLeft', func: halfRightAndLeft },
+    { name: 'firstTopsAdvanceThroughCentre', func: firstTopsAdvanceThroughCentre },
+    { name: 'secondTopsAdvanceThroughCentre', func: secondTopsAdvanceThroughCentre },
+    { name: 'firstTopLeadCentreMeet', func: firstTopLeadCentreMeet },
+    { name: 'secondTopLeadCentreMeet', func: secondTopLeadCentreMeet },
   ],
   'moves-partner': [
     { name: 'swingPartner', func: swingPartner },
@@ -249,6 +271,7 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'sidesAdvanceAndRetire', func: sidesAdvanceAndRetire },
     { name: 'extendedSidesInReelTime', func: extendedSidesInReelTime },
     { name: 'turnPartnerIntoPlace', func: turnPartnerIntoPlace },
+    { name: 'fourSevens', func: fourSevens },
   ],
   'moves-circle': [
     { name: 'quarterCircleLeft', func: quarterCircleLeft },
@@ -276,6 +299,7 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'sidesRightHandAcross', func: sidesRightHandAcross },
     { name: 'followsWheelWithPartner', func: followsWheelWithPartner },
     { name: 'leadsWheelWithPartner', func: leadsWheelWithPartner },
+    { name: 'topsHandsAcross', func: topsHandsAcross },
   ],
   'moves-chain': [
     { name: 'fullChain', func: fullChain },
@@ -288,6 +312,8 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'topsLadiesChain', func: topsLadiesChain },
     { name: 'sidesLadiesChain', func: sidesLadiesChain },
     { name: 'returnChain', func: returnChain },
+    { name: 'topsRightAndLeftChain', func: topsRightAndLeftChain },
+    { name: 'sidesRightAndLeftChain', func: sidesRightAndLeftChain },
   ],
   'moves-facing': [
     { name: 'faceCenter', func: faceCenter },

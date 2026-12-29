@@ -4,13 +4,13 @@ import {
   setAllRound,
   sides,
   sidesDanceAround,
-  sidesLadiesChain,
+  sidesRightAndLeftChain,
   sidesRightHandToOpposite,
   skipAcrossTogether,
   swingIntoLine,
   topsDanceAround,
   topsDanceAroundCoupleOnLeft,
-  topsLadiesChain,
+  topsRightAndLeftChain,
   topsRightHandToOpposite,
 } from '../moves'
 import { advanceAndRetireFigure, finishFigure, leadAroundFigure } from './shared'
@@ -23,12 +23,12 @@ export const eightHandJig = new FigureDance('Eight-Hand Jig')
   .withBody('Set All Round', new Moves([setAllRound, topsDanceAroundCoupleOnLeft], { bars: 16 }))
   .withFigure('Advance and Retire', advanceAndRetireFigure())
   .withFigure(
-    "Ladies' Chain and Right Hand to Opposite",
+    'Right and Left Chain and Right Hand to Opposite',
     new Moves([
-      topsLadiesChain,
+      topsRightAndLeftChain,
       topsRightHandToOpposite,
       topsDanceAround,
-      sidesLadiesChain,
+      sidesRightAndLeftChain,
       sidesRightHandToOpposite,
       sidesDanceAround,
     ], { bars: 64 }),
@@ -41,7 +41,7 @@ export const eightHandJig = new FigureDance('Eight-Hand Jig')
       ...body,
       figures['Advance and Retire'],
       ...body,
-      figures["Ladies' Chain and Right Hand to Opposite"],
+      figures['Right and Left Chain and Right Hand to Opposite'],
       ...body,
       figures['Finish'],
     ]

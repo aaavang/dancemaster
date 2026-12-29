@@ -5,6 +5,7 @@ import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { spotAfterQuarters, spotOf } from '../core/spots'
+import { titleFor } from '../core/title'
 import { forwardOffset, headingBetween } from '../core/turn'
 import type { Action } from '../core/actions'
 import type { Dancer, LeftOrRight, Point, WhosActive } from '../../types'
@@ -87,6 +88,8 @@ export const leadsRightHandAcross = (): Promise<void> =>
 /** Finish next to the follow on the right of your partner */
 export const leadsRightHandAcrossAndOn = (): Promise<void> =>
   handAcross(Turns.RIGHT, { title: 'Leads Right Hand Across', whosActive: Role.LEAD, quartersOn: 1 })
+export const topsHandsAcross = (): Promise<void> =>
+  handsAcrossAndBack({ title: titleFor(Couples.TOPS, 'Hands Across'), whosActive: Couples.TOPS })
 export const topsRightHandAcross = (): Promise<void> =>
   handAcross(Turns.RIGHT, { title: 'Tops Right Hand Across', whosActive: Couples.TOPS })
 export const sidesRightHandAcross = (): Promise<void> =>
@@ -95,7 +98,7 @@ export const sidesRightHandAcross = (): Promise<void> =>
 declareTraits(
   [
     followsHandsAcross, leadsHandsAcross, followsRightHandAcross, leadsRightHandAcross, leadsRightHandAcrossAndOn,
-    topsRightHandAcross, sidesRightHandAcross,
+    topsHandsAcross, topsRightHandAcross, sidesRightHandAcross,
   ],
   MoveTraits.SPINS,
 )

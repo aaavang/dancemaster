@@ -459,4 +459,24 @@ describe('choreography', () => {
     await play(dm.performMove(M.circleLeftHalfway))
     expect(dm.state.dancers[LEAD].currentNamedPosition).toBe(Positions.SECOND_TOP_LEAD)
   })
+
+  it('dances around a square, with everyone looking in and going past each other', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    const net = await measureRotation(dm, M.square)
+    // A quarter turn in every corner, leads one way and follows the other
+    expect(net).toEqual({ [LEAD]: -360, [FOLLOW]: 360, [Positions.SECOND_TOP_LEAD]: -360, [Positions.SECOND_TOP_FOLLOW]: 360 })
+    for (const dancer of Object.values(dm.state.dancers)) expect(dancer.currentNamedPosition).toBe(dancer.role)
+  })
+
+  it('changes ends with a half right and left', async () => {
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    await play(dm.performMove(M.halfRightAndLeft))
+    expect(dm.state.dancers[LEAD].currentNamedPosition).toBe(Positions.SECOND_TOP_LEAD)
+    expect(dm.state.dancers[FOLLOW].currentNamedPosition).toBe(Positions.SECOND_TOP_FOLLOW)
+  })
+
+  it('only dances a move in the formation it is for', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    await expect(dm.performMove(M.square)).rejects.toThrow('square is danced in TWO_FACING_TWO')
+  })
 })

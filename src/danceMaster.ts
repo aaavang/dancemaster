@@ -1,5 +1,5 @@
 import { danceMonitor } from './danceMonitor'
-import { getMoveTraits, goHome, mingle, positionManager } from './moves'
+import { getMoveFormation, getMoveTraits, goHome, mingle, positionManager } from './moves'
 import { stopAnimations } from './playback'
 import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
 import { Dancer, POOL_COLORS } from './dancer'
@@ -223,6 +223,8 @@ export class DanceMaster implements DanceMasterInstance {
   async performMove(move: MoveFunction, label?: string): Promise<void> {
     const getSpot = (position: Position) => positionManager.get(this.state.formation, position)
     const moveName = move.name || 'unnamed move'
+    const formation = getMoveFormation(move)
+    if (formation && formation !== this.state.formation) throw new Error(`${moveName} is danced in ${formation}`)
     const session = danceMonitor.beginMove(
       label ? `${label} ${moveName}` : moveName,
       Object.values(this.state.dancers),

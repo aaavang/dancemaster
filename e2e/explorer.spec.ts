@@ -76,3 +76,13 @@ test('switches moves part way through, pauses, slows down and stops repeating', 
   expect(distance(await placeOf(page, 'first-top-lead'), home)).toBeLessThan(CLOSE)
   await expect(page.locator('#dance-warnings')).toBeHidden()
 })
+
+test('picks the formation for a move that only has one, and goes back afterwards', async ({ page }) => {
+  await openExplorer(page, '?move=square')
+  await expect(page.locator('#formation')).toHaveValue('TWO_FACING_TWO')
+  await expect(page.locator('#formation')).toBeDisabled()
+  await expect(page.locator('.dancer:visible')).toHaveCount(4)
+  await page.getByRole('button', { name: 'advanceAndRetire', exact: true }).click()
+  await expect(page.locator('#formation')).toHaveValue('EIGHT_HAND_SQUARE')
+  await expect(page.locator('#formation')).toBeEnabled()
+})
