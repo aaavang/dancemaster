@@ -55,6 +55,13 @@ export interface TurnPlan {
   /** True when maxDegrees forced the opposite direction to the one requested */
   reversed: boolean
   fullTurn: boolean
+  /** Set when the dancer whips around too fast to look smooth, by the end of this turn */
+  snap?: Snap
+}
+
+export interface Snap {
+  degrees: number
+  beats: number
 }
 
 // Headings come from atan2, so "the same angle" can be off by a rounding error
@@ -154,6 +161,45 @@ export function planTurn(from: number, spec: TurnSpec): TurnPlan {
   }
 }
 
+// The furthest dancers can turn in this many beats without it looking like a snap. Quickly turning to someone beside
+// you is fine, but turning around in a beat isn't.
+const SMOOTH_LIMITS: Snap[] = [
+  { beats: 0.25, degrees: 60 },
+  { beats: 1, degrees: 150 },
+]
+
+interface TimedTurn {
+  plan: TurnPlan
+  startBeat: number
+  endBeat: number
+}
+
+/** Mark the turns that whip a dancer around, looking at everything they do within a beat rather than each turn alone */
+function markSnaps(turns: TimedTurn[]): void {
+  const latestFirst = [...turns].reverse()
+  const headingAt = (beat: number) => {
+    const current = latestFirst.find(({ startBeat }) => startBeat <= beat)
+    if (!current) return turns[0].plan.from
+    const { plan, startBeat, endBeat } = current
+    if (beat >= endBeat) return plan.to
+    return plan.from + ((plan.to - plan.from) * (beat - startBeat)) / (endBeat - startBeat)
+  }
+  const lastBeat = Math.max(...turns.map(({ endBeat }) => endBeat))
+
+  for (const limit of SMOOTH_LIMITS) {
+    // Speed only changes where a turn starts or ends, so the furthest anyone gets is just before or after one of those
+    const windowEnds = turns
+      .flatMap(({ startBeat, endBeat }) => [startBeat, endBeat, startBeat + limit.beats, endBeat + limit.beats])
+      .filter((beat) => beat <= lastBeat + EPSILON)
+    for (const end of windowEnds) {
+      const degrees = Math.abs(headingAt(end) - headingAt(end - limit.beats))
+      if (degrees <= limit.degrees + EPSILON) continue
+      const { plan } = latestFirst.find(({ startBeat }) => startBeat < end) ?? turns[0]
+      if (!plan.snap || degrees > plan.snap.degrees) plan.snap = { degrees, beats: limit.beats }
+    }
+  }
+}
+
 /** Build (but don't start) an animation that performs one or more turns back to back */
 export function makeTurnTimeline(
   dancer: Dancer,
@@ -164,22 +210,34 @@ export function makeTurnTimeline(
     targets: dancer.arrowElem,
     easing: 'linear',
     autoplay: false,
-    complete: onComplete,
+    complete: () => {
+      // Rounding can leave the last turn a hair short of its end
+      danceMonitor.turnFinished(dancer)
+      onComplete?.()
+    },
   })
 
   let heading = dancer.arrowAngle
-  for (const spec of Array.isArray(turns) ? turns : [turns]) {
+  let beat = 0
+  const timedTurns = (Array.isArray(turns) ? turns : [turns]).map((spec): TimedTurn => {
     const plan = planTurn(heading, spec)
+    const startBeat = spec.startBeat ?? beat
     heading = plan.to
+    beat = startBeat + spec.beats
+    return { plan, startBeat, endBeat: beat }
+  })
+  markSnaps(timedTurns)
+
+  for (const { plan, startBeat, endBeat } of timedTurns) {
     timeline.add({
       rotate: plan.to,
-      duration: spec.beats * BEATS,
+      duration: (endBeat - startBeat) * BEATS,
       begin: () => danceMonitor.turnStarted(dancer, plan),
       complete: () => {
         dancer.currentPose.rotation = plan.to
         danceMonitor.turnFinished(dancer)
       },
-    }, spec.startBeat === undefined ? undefined : spec.startBeat * BEATS)
+    }, startBeat * BEATS)
   }
   return timeline
 }

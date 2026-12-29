@@ -57,17 +57,14 @@ export const houseSwings = (
     if (isMyTurn) spot = nextPlace(spot)
     else partnerSpot = nextPlace(partnerSpot)
 
-    // Look at your partner from the end of the first swing on, until turning out to any special ending
+    // Look at your partner from the end of the first swing on. With a special ending, turn out during the last swing.
     const walk = { veer: oppositeTurn(direction), bulge: BULGE }
     const headingToPartner = (progress: number) =>
       isMyTurn
         ? headingBetween(pointAlongWalk(from, place(spot), walk, progress), partnerFrom)
         : headingBetween(from, pointAlongWalk(partnerFrom, place(partnerSpot), walk, progress))
     const endHeading = i === eighths ? headingForEndFacing(endFacing, spot) : null
-    const outBeats = endHeading === null ? 0 : beats / 2
-    const lookUntil = 1 - outBeats / beats
-    const look: Action[] = [face(headingToPartner(lookUntil), { beats: lookUntil * beats, direction })]
-    if (endHeading !== null) look.push(face(endHeading, { beats: outBeats, aboutTurn: direction }))
+    const look = [face(endHeading ?? headingToPartner(1), { beats, direction })]
 
     actions.push(
       ...(isMyTurn

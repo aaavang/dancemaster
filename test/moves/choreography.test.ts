@@ -73,7 +73,7 @@ describe('choreography', () => {
 
   // Where the first top lead finishes, starting from home facing the center
   it.each<[string, MoveFunction, Position, number, number]>([
-    ['turnPartnerHalfwayByTheRight', M.turnPartnerHalfwayByTheRight, FOLLOW, 270, 270],
+    ['turnPartnerHalfwayByTheRight', M.turnPartnerHalfwayByTheRight, FOLLOW, 270, -90],
     ['turnPartnerHalfwayByTheLeft', M.turnPartnerHalfwayByTheLeft, FOLLOW, 270, -90],
     ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 360],
     ['turnCornerHalfwayByTheRight', M.turnCornerHalfwayByTheRight, Positions.FIRST_SIDE_FOLLOW, 135, 135],
@@ -221,20 +221,20 @@ describe('choreography', () => {
 
   // Which part of the move is for looking at each other, after turning in and before turning out
   it.each<[string, MoveFunction, Position, number, number]>([
-    ['turning your partner halfway', M.turnPartnerHalfwayByTheRight, FOLLOW, 0.52, 1],
+    ['turning your partner halfway', M.turnPartnerHalfwayByTheRight, FOLLOW, 0.77, 1],
     ['turning your partner once', M.turnPartnerOnceByTheRight, FOLLOW, 0.2, 0.5],
     ['turning your corner once', M.turnCornerOnceByTheRight, Positions.FIRST_SIDE_FOLLOW, 0.2, 0.5],
-    ['linking arms', M.linkLeftArmsHalfway, FOLLOW, 0.52, 1],
+    ['linking arms', M.linkLeftArmsHalfway, FOLLOW, 0.77, 1],
     ['swinging', M.swingPartner, FOLLOW, 0.2, 1],
     ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.2, 0.75],
     ['swinging to each other\'s places', M.swingToPartnersPlace, FOLLOW, 0.2, 1],
     ['going around the house', M.aroundTheHouse, FOLLOW, 0.13, 1],
-    ['going around the house the other way', M.seeSaw, FOLLOW, 0.13, 0.93],
+    ['going around the house the other way', M.seeSaw, FOLLOW, 0.13, 0.87],
   ])('keeps dancers face to face while %s', async (_, move, other, from, until) => {
     for (const roles of [[LEAD, other], [other, LEAD]] as [Position, Position][]) {
       const frames = await trackPair(setUpDance(EIGHT_HAND_SQUARE), move, roles)
       const facing = frames.slice(Math.ceil(frames.length * from), Math.floor(frames.length * (until - 0.01)))
-      expect(facing.length).toBeGreaterThan(15)
+      expect(facing.length).toBeGreaterThan(5)
       for (const { a, b, angle } of facing) {
         expect(M.shortestTurn(angle, M.headingBetween(a, b)).degrees).toBeLessThan(10)
       }

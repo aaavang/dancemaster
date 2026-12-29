@@ -82,7 +82,8 @@ something the actions can't do yet can rotate dancers with `turnDancer` from `sr
 
 LEFT and RIGHT are from the dancer's own point of view, and degrees are always positive.
 
-While a move runs, `danceMonitor` warns on screen and in the console about unexpected full spins, turns that go
+While a move runs, `danceMonitor` warns on screen and in the console about unexpected full spins, dancers who snap around
+too fast (more than 150° in a beat, or 60° in a quarter of a beat), turns that go
 the wrong way, overlapping turns, dancers who end up off their spot, simultaneous moves of different lengths, and figures
 that take the wrong amount of music. If a move does one of these on purpose,
 say so with `declareTraits` in its file.

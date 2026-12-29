@@ -239,7 +239,9 @@ function planOrbitTurn(
 
 /** The longest dancers take to turn in to someone at the start of a turn or swing */
 const TURN_IN_BEATS = 1.5
-const turnInBeats = (totalBeats: number): number => Math.min(TURN_IN_BEATS, totalBeats / 2)
+/** Short turns need most of the time for it, or they'd be a snap */
+const turnInBeats = (totalBeats: number, turnOutBeats: number): number =>
+  Math.min(TURN_IN_BEATS, totalBeats * 0.75, totalBeats - turnOutBeats)
 
 /** How much of a turn or swing dancers have left when they start to turn out to face someone else */
 const TURN_OUT_DEGREES = 180
@@ -309,8 +311,8 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
       direction === Turns.RIGHT ? facingBefore + sweep * progress : facingBefore - sweep * progress
     const endHeading = endFacing === undefined ? facingAt(1) : headingOf(endFacing, pose)
     const isFacing = (heading: number, other: number) => shortestTurn(heading, other).degrees < 1
-    const inBeats = isFacing(pose.rotation, facingBefore) ? 0 : turnInBeats(beats)
     const outBeats = isFacing(endHeading, facingAt(1)) ? 0 : beats * Math.min(0.5, TURN_OUT_DEGREES / sweep)
+    const inBeats = isFacing(pose.rotation, facingBefore) ? 0 : turnInBeats(beats, outBeats)
     const beatsTogether = beats - inBeats - outBeats
 
     if (inBeats > 0) {

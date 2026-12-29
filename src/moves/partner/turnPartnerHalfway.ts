@@ -3,8 +3,13 @@ import { declareTraits } from '../core/defineMove'
 import { turnHalfway } from './turnHalfway'
 import type { EndFacingType, LeftOrRight } from '../../types'
 
+// Turning in to your partner and back out again takes longer than staying face to face
 export const turnPartnerHalfway = (hand: LeftOrRight, endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<void> =>
-  turnHalfway(Relationships.PARTNER, hand, { title: `Turn Partner Halfway ${hand}`, endFacing })
+  turnHalfway(Relationships.PARTNER, hand, {
+    title: `Turn Partner Halfway ${hand}`,
+    endFacing,
+    beats: endFacing === EndFacing.NO_CHANGE ? 2 : 4,
+  })
 
 export const turnPartnerHalfwayByTheRight = (endFacing: EndFacingType = EndFacing.NO_CHANGE): Promise<void> =>
   turnPartnerHalfway(Turns.RIGHT, endFacing)

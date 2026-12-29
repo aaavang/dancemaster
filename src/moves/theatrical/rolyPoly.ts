@@ -1,4 +1,6 @@
+import { MoveTraits } from '../../enums'
 import { headerManager } from '../../header'
+import { declareTraits } from '../core/defineMove'
 import { switchWithPartner } from '../partner/switchWithPartner'
 import { followsAdvanceWithStomps, leadsAdvanceWithStomps } from './advanceWithStomps'
 import { clapThrice } from './clapThrice'
@@ -39,3 +41,6 @@ export const rolyPoly = (): Promise<void> =>
     await switchWithPartner()
     await switchWithPartner()
   })
+
+// Everyone spins all the way around in two beats
+declareTraits([rolyPoly], MoveTraits.FAST_TURNS)

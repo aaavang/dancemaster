@@ -13,6 +13,7 @@ interface DancerRecord {
   runDirection: LeftOrRight
   runDegrees: number
   spinReported: boolean
+  snapReported: boolean
 }
 
 export interface MoveSession {
@@ -73,6 +74,7 @@ export class DanceMonitor {
             runDirection: Turns.RIGHT,
             runDegrees: 0,
             spinReported: false,
+            snapReported: false,
           },
         ]),
       ),
@@ -104,6 +106,7 @@ export class DanceMonitor {
           `should turn ${wanted}, but turned ${plan.direction} ${Math.round(plan.degrees)}° to avoid nearly a full spin`,
         )
       }
+      this.checkSnap(session, record, plan)
       this.trackSpin(session, record, plan)
       record.expectedAngle += plan.direction === Turns.RIGHT ? plan.degrees : -plan.degrees
     }
@@ -173,6 +176,13 @@ export class DanceMonitor {
   abandonAll(): void {
     this.sessions.clear()
     this.turning.clear()
+  }
+
+  private checkSnap(session: MoveSession, record: DancerRecord, { snap }: TurnPlan): void {
+    if (!snap || record.snapReported || session.traits.has(MoveTraits.FAST_TURNS)) return
+    record.snapReported = true
+    const time = snap.beats === 1 ? 'a beat' : `${snap.beats} beats`
+    this.warn(session, WarningKinds.SNAP, record.dancer, `snapped around ${Math.round(snap.degrees)}° within ${time}`)
   }
 
   private trackSpin(session: MoveSession, record: DancerRecord, plan: TurnPlan): void {

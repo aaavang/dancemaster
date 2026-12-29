@@ -193,6 +193,8 @@ export const Easings = {
 export const MoveTraits = {
   /** Dancers turn 360 degrees or more in one direction */
   SPINS: 'SPINS',
+  /** Dancers whip around on purpose */
+  FAST_TURNS: 'FAST_TURNS',
   /** Dancers finish away from their named position */
   LEAVES_SPOT: 'LEAVES_SPOT',
   /** Not choreography, so nothing to check */
@@ -208,6 +210,7 @@ export const WarningKinds = {
   SHARED_SPOT: 'SHARED_SPOT',
   UNEVEN_BEATS: 'UNEVEN_BEATS',
   WRONG_LENGTH: 'WRONG_LENGTH',
+  SNAP: 'SNAP',
 } as const
 
 /** How long a beat lasts, in milliseconds */
