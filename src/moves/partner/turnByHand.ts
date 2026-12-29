@@ -24,7 +24,7 @@ export const turnByHand = (
     (dancer) => {
       const endSpot = halves % 2 === 0 ? spotOf(dancer) : relatedSpot(dancer, other)
       const endAt = positionManager.get(getDanceMaster().state.formation, endSpot)
-      return [orbit(other, hand, 180 * halves, { beats, endAt, endFacing, faceToFace: true, byHand: true })]
+      return [orbit(other, hand, 180 * halves, { beats, endAt, endFacing, faceToFace: true })]
     },
     { title, whosActive },
   )

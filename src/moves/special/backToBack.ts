@@ -92,7 +92,6 @@ const turnContraryByTheLeft = (dancer: Dancer): Action[] => {
       endAt,
       otherEndAt,
       endFacing: headingBetween(endAt, partnerEndAt),
-      alwaysTowards: true,
     }),
   ]
 }

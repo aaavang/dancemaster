@@ -73,7 +73,7 @@ describe('choreography', () => {
 
   // Where the first top lead finishes, starting from home facing the center
   it.each<[string, MoveFunction, Position, number, number]>([
-    ['turnPartnerHalfwayByTheRight', M.turnPartnerHalfwayByTheRight, FOLLOW, 270, -90],
+    ['turnPartnerHalfwayByTheRight', M.turnPartnerHalfwayByTheRight, FOLLOW, 270, 270],
     ['turnPartnerHalfwayByTheLeft', M.turnPartnerHalfwayByTheLeft, FOLLOW, 270, -90],
     ['turnPartnerHalfwayByTheRightEndFacingCenter', M.turnPartnerHalfwayByTheRightEndFacingCenter, FOLLOW, 0, 360],
     ['turnCornerHalfwayByTheRight', M.turnCornerHalfwayByTheRight, Positions.FIRST_SIDE_FOLLOW, 135, 135],
@@ -259,11 +259,11 @@ describe('choreography', () => {
   // Which part of the move is for looking at each other, after turning in and before turning out
   it.each<[string, MoveFunction, Position, number, number]>([
     ['turning your partner halfway', M.turnPartnerHalfwayByTheRight, FOLLOW, 0.77, 1],
-    ['turning your partner once', M.turnPartnerOnceByTheRight, FOLLOW, 0.2, 0.5],
+    ['turning your partner once', M.turnPartnerOnceByTheRight, FOLLOW, 0.2, 0.4],
     ['turning your corner once', M.turnCornerOnceByTheRight, Positions.FIRST_SIDE_FOLLOW, 0.2, 0.5],
     ['linking arms', M.linkLeftArmsHalfway, FOLLOW, 0.77, 1],
     ['swinging', M.swingPartner, FOLLOW, 0.26, 1],
-    ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.26, 0.75],
+    ['swinging to face the center', M.swingPartnerEndFacingCenter, FOLLOW, 0.26, 0.6],
     ['swinging to each other\'s places', M.swingToPartnersPlace, FOLLOW, 0.26, 1],
     ['going around the house', M.aroundTheHouse, FOLLOW, 0.13, 1],
     ['going around the house the other way', M.seeSaw, FOLLOW, 0.13, 0.87],
@@ -304,6 +304,22 @@ describe('choreography', () => {
     expect(turning[turning.length - 1][0] - turning[0][0]).toBeGreaterThan(180)
   })
 
+  it.each<[string, MoveFunction, typeof Role.LEAD | typeof Role.FOLLOW, number, 1 | -1]>([
+    ['leads over their left shoulder into the turn with the corner in set all round', M.setAllRound, Role.LEAD, 8, -1],
+    ['follows over their right shoulder out of a swing', M.swingPartnerEndFacingCenter, Role.FOLLOW, 6, 1],
+    ['follows over their right shoulder out of a turn', M.turnPartnerOnceByTheRight, Role.FOLLOW, 6, 1],
+    ['follows over their right shoulder at the end of set all round', M.setAllRound, Role.FOLLOW, 14, 1],
+    ['follows over their right shoulder out of dancing around', M.topsDanceAround, Role.FOLLOW, 14, 1],
+  ])('turns %s', async (_, move, role, startBeat, direction) => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const dancer = dm.state.dancers[role === Role.LEAD ? LEAD : FOLLOW]
+    const angles: number[] = []
+    await play(dm.performMove(move), () => angles.push(dancer.arrowAngle))
+    // Most of two beats, at 20 frames each
+    const turning = angles.slice(startBeat * 20 + 8, startBeat * 20 + 36)
+    for (let i = 1; i < turning.length; i++) expect((turning[i] - turning[i - 1]) * direction).toBeGreaterThan(0)
+  })
+
   it('has everyone travel equally far to get back to back', async () => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const dancers = Object.values(dm.state.dancers)
@@ -336,11 +352,11 @@ describe('choreography', () => {
   it.each<[string, MoveFunction, number?]>([
     ['turning your partner once', M.turnPartnerOnceByTheRight],
     ['turning your corner once', M.turnCornerOnceByTheRight],
-    // Leads turn to their right to face their partner, and keep going that way to swing
+    // Quick ones where dancers turn towards someone and then keep going the same way
     ['swinging to face the center', M.swingPartnerEndFacingCenter, 140],
-    ['turning your partner once in half the time', M.fastTurnPartnerOnceByTheRight],
-    ['the double quarter chain', M.doubleQuarterChain],
-    ['the chain back to your partner', M.chainBackToPartner],
+    ['turning your partner once in half the time', M.fastTurnPartnerOnceByTheRight, 140],
+    ['the double quarter chain', M.doubleQuarterChain, 140],
+    ['the chain back to your partner', M.chainBackToPartner, 140],
     ['the ladies\' chain', M.topsLadiesChain],
     ['the tops dancing around each other', M.topsDanceAround],
     ['leading around and swinging home', M.leadAroundAndSwingHome],

@@ -1,12 +1,12 @@
 import { Formations, MoveTraits, Role, Turns } from '../../enums'
 import { headerManager } from '../../header'
 import { circleInRing, coupleAt, placeInRing, placeOf } from '../core/floor'
-import { travel, turn } from '../core/actions'
+import { orbit, travel, turn } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { oppositeTurn } from '../core/turn'
+import { headingBetween, oppositeTurn } from '../core/turn'
 import { turnWith } from '../partner/turnWith'
 import { headingInRing } from './couplesInRing'
 import type { Action } from '../core/actions'
@@ -30,14 +30,17 @@ const innerRingAndTurn = (
     const numCouples = Object.keys(getDanceMaster().state.dancers).length / 2
     const couples = Array.from({ length: numCouples }, (_, i) => coupleAt(i + 1))
     await performParts(couples.map(({ lead, follow }): [Dancer, Action[]] => {
-      const dancer = who === Role.LEAD ? lead : follow
+      const [dancer, partner] = who === Role.LEAD ? [lead, follow] : [follow, lead]
       const heading = headingInRing(dancer) + signed(DEGREES_GOING_IN)
       return [dancer, [
         travel([placeInRing(ring, heading)], { beats: 2, endFacing: heading + signed(90) }),
         circleInRing(ring, way, DEGREES_AROUND, 4),
         // Turn in towards the middle
         turn(way, 180, { beats: 2 }),
-        circleInRing(ring, oppositeTurn(way), DEGREES_AROUND, 4),
+        orbit(ring.middle, oppositeTurn(way), DEGREES_AROUND, {
+          beats: 4,
+          endFacing: headingBetween(placeInRing(ring, heading), placeOf(partner)),
+        }),
       ]]
     }))
     await performParts(couples.flatMap(({ lead, follow }) =>

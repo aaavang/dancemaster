@@ -42,17 +42,7 @@ interface OrbitAction {
   options: OrbitOptions
 }
 
-interface TurningEachOther {
-  /**
-   * Turning each other by one hand or arm, instead of swinging. In a swing you always start by turning towards your
-   * partner. Turns by the hand are quicker, so there you turn in whichever way is shorter.
-   */
-  byHand?: boolean
-  /** Which way to turn out to `endFacing`, if it matters. Otherwise you go whichever way is shorter. */
-  turnOut?: LeftOrRight
-}
-
-interface OrbitOptions extends TurningEachOther {
+interface OrbitOptions {
   beats: number
   /**
    * Look at whoever you are circling, as in a turn by the hand or a swing. Dancers who were looking elsewhere turn in
@@ -79,7 +69,7 @@ interface SwingAlongAction {
   kind: typeof ActionKinds.SWING_ALONG
   middleAt: (progress: number) => Point
   turn: LeftOrRight
-  options: { beats: number; fullTurns: number; endAt: Point; endFacing?: FaceTarget } & TurningEachOther
+  options: { beats: number; fullTurns: number; endAt: Point; endFacing?: FaceTarget }
 }
 
 interface TravelAction {
@@ -286,6 +276,7 @@ function planOrbitTurn(
 const TURN_IN_BEATS = 1.5
 const LONGEST_TURN_IN_BEATS = 2
 const SMOOTH_DEGREES_PER_BEAT = 118
+const FASTEST_DEGREES_PER_BEAT = 135
 /** From this far around, someone is behind you, and you can turn towards them either way */
 const BEHIND_DEGREES = 150
 /**
@@ -294,27 +285,37 @@ const BEHIND_DEGREES = 150
  */
 const turnInBeats = (
   degrees: number,
-  { sweepPerBeat, totalBeats, turnOutBeats }: { sweepPerBeat: number; totalBeats: number; turnOutBeats: number },
+  { sweepPerBeat, totalBeats, outBeats }: { sweepPerBeat: number; totalBeats: number; outBeats: number },
 ): number => {
-  const spare = SMOOTH_DEGREES_PER_BEAT - sweepPerBeat
-  const needed = degrees <= 0 ? 0 : spare > 0 ? degrees / spare : LONGEST_TURN_IN_BEATS
-  const beats = Math.min(Math.max(TURN_IN_BEATS, needed), LONGEST_TURN_IN_BEATS)
+  const beatsAt = (degreesPerBeat: number) => {
+    if (degrees <= 0) return 0
+    return sweepPerBeat < degreesPerBeat ? degrees / (degreesPerBeat - sweepPerBeat) : Infinity
+  }
+  const comfortable = Math.min(Math.max(TURN_IN_BEATS, beatsAt(SMOOTH_DEGREES_PER_BEAT)), LONGEST_TURN_IN_BEATS)
+  const beats = Math.max(
+    Math.min(comfortable, totalBeats * 0.75),
+    Math.min(beatsAt(FASTEST_DEGREES_PER_BEAT), totalBeats * 0.9),
+  )
   // Whole tenths, so the turns after this one start on time
-  return Math.min(Math.ceil(beats * 10) / 10, totalBeats * 0.75, totalBeats - turnOutBeats)
+  return Math.min(Math.ceil(beats * 10) / 10, totalBeats - outBeats)
 }
 
 /** How much of a turn or swing dancers have left when they start to turn out to face someone else */
 const TURN_OUT_DEGREES = 180
-/** Going on turning the same way is further, so it takes more of the turn */
-const LONG_TURN_OUT_DEGREES = 270
+/** Those who go on turning the same way have further to go, so they start earlier */
+const LONG_TURN_OUT_DEGREES = 360
 const SEGMENTS_PER_TURN_OUT = 10
+/** How far from exactly facing the middle of the set still counts, as places in a square don't point right at it */
+const FACING_CENTER_DEGREES = 30
 
 /**
  * How far someone has turned after part (0 to 1) of turning out, if they have `degrees` to go. They start at the speed
- * they were already turning, given as the degrees they'd turn if they kept that up, and slow down to a stop.
+ * they were already turning, given as the degrees they'd turn if they kept that up, and slow down to `endSpeed`.
  */
-const easeTurnOut = (degrees: number, speed: number, progress: number): number =>
-  speed * progress * (1 - progress) ** 2 + degrees * progress ** 2 * (3 - 2 * progress)
+const easeTurnOut = (degrees: number, speed: number, endSpeed: number, progress: number): number =>
+  speed * progress * (1 - progress) ** 2 +
+  degrees * progress ** 2 * (3 - 2 * progress) -
+  endSpeed * progress ** 2 * (1 - progress)
 
 /** Where someone is after part (0 to 1) of a walk that may curve to one side */
 export function pointAlongWalk(
@@ -361,58 +362,71 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
   }
 
   /**
-   * Turn in to whoever is being circled, keep looking at them while they go around by `sweep` degrees, and turn out
-   * during the last half circle if need be
+   * Turn in to whoever is being circled, keep looking at them while they go around by `sweep` degrees, and turn out at
+   * the end if need be. You always turn in towards the other one. After going around to the right you go on over your
+   * right shoulder to face the middle of the set, and otherwise you turn out the shortest way.
    */
   const addFaceToFaceTurns = (
     facingBefore: number,
     direction: LeftOrRight,
-    { sweep, beats, endFacing, byHand, turnOut }: { sweep: number; beats: number; endFacing?: FaceTarget } & TurningEachOther,
+    { sweep, beats, endFacing }: { sweep: number; beats: number; endFacing?: FaceTarget },
   ) => {
     const facingAt = (progress: number) =>
       direction === Turns.RIGHT ? facingBefore + sweep * progress : facingBefore - sweep * progress
-    const endHeading = endFacing === undefined ? facingAt(1) : headingOf(endFacing, pose)
-    const isFacing = (heading: number, other: number) => shortestTurn(heading, other).degrees < 1
-    const goesOn = turnOut === direction
-    const outBeats = isFacing(endHeading, facingAt(1))
-      ? 0
-      : beats * (goesOn ? Math.min(0.75, LONG_TURN_OUT_DEGREES / sweep) : Math.min(0.5, TURN_OUT_DEGREES / sweep))
-    const towards = shortestTurn(pose.rotation, facingBefore, direction)
-    const goesShortest = byHand || towards.degrees > BEHIND_DEGREES
-    const towardsDegrees = towards.turn === direction ? towards.degrees : -towards.degrees
-    const inBeats = isFacing(pose.rotation, facingBefore)
-      ? 0
-      : turnInBeats(goesShortest ? 0 : towardsDegrees, { sweepPerBeat: sweep / beats, totalBeats: beats, turnOutBeats: outBeats })
-    const beatsTogether = beats - inBeats - outBeats
+    /** The shortest turn, as degrees in the direction everyone is going around. Less than 0 is the other way. */
+    const shortestOnwards = (from: number, to: number) => {
+      const { turn, degrees } = shortestTurn(from, to, direction)
+      return turn === direction ? degrees : -degrees
+    }
+    const addOnwards = (degrees: number, turnBeats: number, startBeat?: number) =>
+      addTurn({
+        turn: degrees < 0 ? oppositeTurn(direction) : direction,
+        degrees: Math.abs(degrees),
+        beats: turnBeats,
+        fullTurn: degrees > 359.9,
+      }, startBeat)
 
+    const sweepPerBeat = sweep / beats
+    const endHeading = endFacing === undefined ? facingAt(1) : headingOf(endFacing, pose)
+    const extra = shortestOnwards(facingAt(1), endHeading)
+    const turnsOut = Math.abs(extra) >= 1
+    const headingToCenter = headingBetween(pose, around.pivotPoint(Pivots.SET_CENTER, pose))
+    const goesOn =
+      turnsOut && direction === Turns.RIGHT && shortestTurn(endHeading, headingToCenter).degrees < FACING_CENTER_DEGREES
+    const outBeats = turnsOut ? beats * Math.min(0.5, TURN_OUT_DEGREES / sweep) : 0
+
+    const towards = shortestOnwards(pose.rotation, facingBefore)
+    const isBehind = Math.abs(towards) > BEHIND_DEGREES
+    const inBeats =
+      Math.abs(towards) < 1 ? 0 : turnInBeats(isBehind ? 0 : towards, { sweepPerBeat, totalBeats: beats, outBeats })
     if (inBeats > 0) {
-      // Not the shortest way to where the other one will be by then, which can start by turning away from them
-      const inDegrees = towardsDegrees + (sweep * inBeats) / beats
-      addTurn(
-        goesShortest
-          ? { to: facingAt(inBeats / beats), turn: Turns.SHORTEST, aboutTurn: direction, beats: inBeats }
-          : { turn: inDegrees < 0 ? oppositeTurn(direction) : direction, degrees: Math.abs(inDegrees), beats: inBeats },
-      )
+      const wanted = isBehind
+        ? shortestOnwards(pose.rotation, facingAt(inBeats / beats))
+        : towards + sweepPerBeat * inBeats
+      // In a quick turn there may be no time to catch up before turning out again
+      const isRushed = turnsOut && inBeats > beats - outBeats - 0.01
+      addOnwards(isRushed ? Math.min(wanted, FASTEST_DEGREES_PER_BEAT * inBeats) : wanted, inBeats)
     }
-    const degrees = (sweep * beatsTogether) / beats
+
+    // The faster everyone is going around, the longer it takes to get further around than that
+    const spare = Math.max(FASTEST_DEGREES_PER_BEAT - sweepPerBeat, 1)
+    const longOutBeats = goesOn
+      ? Math.min(beats - inBeats, Math.max(LONG_TURN_OUT_DEGREES / sweepPerBeat, extra / spare))
+      : outBeats
+    const beatsTogether = beats - inBeats - longOutBeats
     // Turning in and out can take up all the time
-    if (beatsTogether > 0.01) {
-      addTurn({ turn: direction, degrees, beats: beatsTogether, fullTurn: degrees > 359.9 }, beat + inBeats)
-    }
-    if (outBeats > 0) {
-      const onwards = normalizeHeading(
-        direction === Turns.RIGHT ? endHeading - pose.rotation : pose.rotation - endHeading,
-      )
-      const out = goesOn ? { turn: direction, degrees: onwards } : shortestTurn(pose.rotation, endHeading, direction)
-      const signed = (turn: LeftOrRight, amount: number) => (turn === Turns.RIGHT ? amount : -amount)
-      const turnedAt = (progress: number) =>
-        easeTurnOut(signed(out.turn, out.degrees), signed(direction, (sweep * outBeats) / beats), progress)
-      const segmentBeats = outBeats / SEGMENTS_PER_TURN_OUT
+    if (beatsTogether > 0.01) addOnwards(sweepPerBeat * beatsTogether, beatsTogether, beat + inBeats)
+    if (longOutBeats > 0) {
+      const outSweep = sweepPerBeat * longOutBeats
+      const behindBy = shortestOnwards(pose.rotation, facingAt(1 - longOutBeats / beats))
+      const degrees = goesOn ? behindBy + outSweep + extra : shortestOnwards(pose.rotation, endHeading)
+      const turnedAt = (progress: number) => easeTurnOut(degrees, outSweep, goesOn ? degrees : 0, progress)
+      const segmentBeats = longOutBeats / SEGMENTS_PER_TURN_OUT
       for (let i = 0; i < SEGMENTS_PER_TURN_OUT; i++) {
-        const change = turnedAt((i + 1) / SEGMENTS_PER_TURN_OUT) - turnedAt(i / SEGMENTS_PER_TURN_OUT)
-        addTurn(
-          { turn: change < 0 ? Turns.LEFT : Turns.RIGHT, degrees: Math.abs(change), beats: segmentBeats },
-          beat + beats - outBeats + i * segmentBeats,
+        addOnwards(
+          turnedAt((i + 1) / SEGMENTS_PER_TURN_OUT) - turnedAt(i / SEGMENTS_PER_TURN_OUT),
+          segmentBeats,
+          beat + beats - longOutBeats + i * segmentBeats,
         )
       }
     }
@@ -444,7 +458,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         beat += action.beats
         break
       case ActionKinds.ORBIT: {
-        const { beats, endFacing, carried, faceToFace, byHand, turnOut } = action.options
+        const { beats, endFacing, carried, faceToFace } = action.options
         const from = pose
         const pivotPoint = (pivot: Pivot) => around.pivotPoint(pivot, from)
         const pivot = typeof action.pivot === 'string' ? pivotPoint(action.pivot) : action.pivot
@@ -459,7 +473,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
           const plain = action.turn === Turns.RIGHT ? before + action.degrees : before - action.degrees
           const drift = shortestTurn(plain, after)
           const sweep = action.degrees + (drift.turn === action.turn ? drift.degrees : -drift.degrees)
-          addFaceToFaceTurns(before, action.turn, { sweep, beats, endFacing, byHand, turnOut })
+          addFaceToFaceTurns(before, action.turn, { sweep, beats, endFacing })
         } else {
           addTurn(planOrbitTurn(from.rotation, action, endFacing === undefined ? undefined : headingOf(endFacing, pose)))
         }
@@ -474,7 +488,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         break
       }
       case ActionKinds.SWING_ALONG: {
-        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing, byHand, turnOut } } = action
+        const { middleAt, turn: direction, options: { beats, fullTurns, endAt, endFacing } } = action
         const [startMiddle, endMiddle] = [middleAt(0), middleAt(1)]
         const startHeading = headingBetween(startMiddle, pose)
         const endHeading = headingBetween(endMiddle, endAt)
@@ -494,7 +508,7 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
           return { x: middle.x + offset.x, y: middle.y + offset.y }
         }
         addCurve(pointAt, Math.ceil(sweep / DEGREES_PER_ORBIT_SEGMENT), beats)
-        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing, byHand, turnOut })
+        addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing })
         beat += beats
         break
       }
