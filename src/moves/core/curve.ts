@@ -13,8 +13,11 @@ const curveAt = (before: number, from: number, to: number, after: number, progre
     (3 * from - before - 3 * to + after) * progress ** 3
   )
 
-/** A smooth curve through some points, followed at a steady speed: where you are after part (0 to 1) of the way */
-export function curveThrough(points: Point[]): (progress: number) => Point {
+/**
+ * A smooth curve through some points: where you are after part (0 to 1) of the way. You go at a steady speed, or with
+ * `sameTimeEach` take the same time from each point to the next.
+ */
+export function curveThrough(points: Point[], { sameTimeEach = false } = {}): (progress: number) => Point {
   const samples: Point[] = [points[0]]
   for (let i = 0; i < points.length - 1; i++) {
     const [from, to] = [points[i], points[i + 1]]
@@ -31,7 +34,8 @@ export function curveThrough(points: Point[]): (progress: number) => Point {
 
   const distances = [0]
   for (let i = 1; i < samples.length; i++) {
-    distances.push(distances[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y))
+    const length = Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y)
+    distances.push(distances[i - 1] + (sameTimeEach ? 1 : length))
   }
   const total = distances[distances.length - 1]
 

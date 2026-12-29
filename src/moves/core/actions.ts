@@ -77,6 +77,8 @@ interface TravelAction {
   points: Point[]
   beats: number
   endFacing?: FaceTarget
+  keepFacing?: boolean
+  sameTimeEach?: boolean
 }
 
 interface TogetherAction {
@@ -150,10 +152,14 @@ export const swingAlong = (
 
 /**
  * Dance along a smooth curve through some points, looking where you are going. Turns out to `endFacing` just before
- * arriving at the last one.
+ * arriving at the last one. With `keepFacing` you don't turn at all.
+ * You go at a steady speed, or with `sameTimeEach` take the same time between points, to stay beside someone whose way
+ * is longer or shorter than yours.
  */
-export const travel = (points: Point[], { beats, endFacing }: { beats: number; endFacing?: FaceTarget }): Action =>
-  ({ kind: ActionKinds.TRAVEL, points, beats, endFacing })
+export const travel = (
+  points: Point[],
+  options: { beats: number; endFacing?: FaceTarget; keepFacing?: boolean; sameTimeEach?: boolean },
+): Action => ({ kind: ActionKinds.TRAVEL, points, ...options })
 
 /** Do several lists of actions at once, such as stepping while turning. Steps ignore the turning. */
 export const together = (...tracks: Action[][]): Action => ({ kind: ActionKinds.TOGETHER, tracks })
@@ -437,23 +443,28 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         break
       }
       case ActionKinds.TRAVEL: {
-        const { points, beats, endFacing } = action
+        const { points, beats, endFacing, keepFacing, sameTimeEach } = action
         const { rotation } = pose
-        const pointAt = curveThrough([pose, ...points])
+        const pointAt = curveThrough([pose, ...points], { sameTimeEach })
         const segments = Math.ceil(beats * TRAVEL_SEGMENTS_PER_BEAT)
         addCurve(pointAt, segments, beats)
+        if (keepFacing) {
+          beat += beats
+          break
+        }
 
         const along = unwrapHeadings(headingsAlong(pointAt, segments), rotation)
         const last = along[segments]
         const [end] = endFacing === undefined ? [last] : unwrapHeadings([headingOf(endFacing, pose)], last)
         // How much of the way it takes to turn from or to another heading
-        const partFor = (degrees: number) =>
-          Math.min(0.5, Math.max(0.5, Math.abs(degrees) / TRAVEL_TURN_DEGREES_PER_BEAT) / beats)
+        const partFor = (degrees: number) => Math.max(0.5, Math.abs(degrees) / TRAVEL_TURN_DEGREES_PER_BEAT) / beats
         const [turnIn, turnOut] = [rotation - along[0], end - last]
+        const shrink = Math.min(1, 1 / (partFor(turnIn) + partFor(turnOut)))
+        const [partIn, partOut] = [partFor(turnIn) * shrink, partFor(turnOut) * shrink]
         const headingAt = (i: number) => {
           const progress = i / segments
-          const before = Math.max(0, 1 - progress / partFor(turnIn))
-          const after = Math.max(0, 1 - (1 - progress) / partFor(turnOut))
+          const before = Math.max(0, 1 - progress / partIn)
+          const after = Math.max(0, 1 - (1 - progress) / partOut)
           return along[i] + turnIn * before + turnOut * after
         }
         for (let i = 0; i < segments; i++) {

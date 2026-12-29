@@ -144,6 +144,20 @@ describe('choreography', () => {
     ['standing back to back', M.backToBack, 75],
     ['dancing around the couple on the left', M.topsDanceAroundCoupleOnLeft, 85],
     ['dancing around the couple on the right', M.topsDanceAroundCoupleOnRight, 85],
+    ['couples change places', M.couplesChangePlacesTopsRight, 75],
+    ['putting hands across', M.followsHandsAcross, 100],
+    ['the follows lead their partners around', M.followsWheelWithPartner, 90],
+    ['the leads lead their partners around', M.leadsWheelWithPartner, 90],
+    ['the leads interlace', M.leadsInterlace, 80],
+    ['the follows interlace', M.followsInterlace, 80],
+    ['the top leads dance a figure of eight', M.topLeadsFigureOfEight, 75],
+    ['the tops circle back to back', M.topsCircleBackToBack, 80],
+    ['all four leads skip across together', M.skipAcrossTogether, 75],
+    ['setting all round', M.setAllRound, 140],
+    ['swinging into line', M.swingIntoLine, 75],
+    ['the tops give right hands to the opposite follow', M.topsRightHandToOpposite, 75],
+    ['a couple sidesteps in and circles', M.firstTopsSidestepInAndCircle, 85],
+    ['a couple circles and crosses', M.firstTopsCircleAndCross, 80],
   ])('keeps dancers apart while %s', async (_, move, distance) => {
     expect(await closestApproach(setUpDance(EIGHT_HAND_SQUARE), move)).toBeGreaterThan(distance)
   })
@@ -196,6 +210,8 @@ describe('choreography', () => {
   })
 
   it.each<[string, MoveFunction, Position, Position, number]>([
+    ['right shoulders when the top leads cross by the right', M.topLeadsCrossByTheRight, LEAD, Positions.SECOND_TOP_LEAD, 1],
+    ['left shoulders when the top leads cross by the left', M.topLeadsCrossByTheLeft, LEAD, Positions.SECOND_TOP_LEAD, -1],
     ['right shoulders when the leads change places', M.leadsChangeWithNextCouple, LEAD, Positions.FIRST_SIDE_LEAD, 1],
     ['left shoulders when the follows change places', M.followsChangeWithNextCouple, FOLLOW, Positions.FIRST_SIDE_FOLLOW, -1],
   ])('passes %s', async (_, move, one, other, side) => {
@@ -216,6 +232,19 @@ describe('choreography', () => {
     ['the return chain', M.returnChain],
     ['extended sides in reel time', M.extendedSidesInReelTime],
     ['back to back', M.backToBack],
+    ['hands across', M.leadsHandsAcross],
+    ['the leads interlacing', M.leadsInterlace],
+    ['a figure of eight', M.sideLeadsFigureOfEight],
+    ['circling back to back', M.sidesCircleBackToBack],
+    ['skipping across together', M.skipAcrossTogether],
+    ['setting all round', M.setAllRound],
+    ['swinging into line', M.swingIntoLine],
+    ['right hands to the opposite follow', M.sidesRightHandToOpposite],
+    ['sidestepping in and circling', M.secondSidesSidestepInAndCircle],
+    ['circling and crossing', M.secondSidesCircleAndCross],
+    ['going all the way around in couples', async () => {
+      for (let i = 0; i < 4; i++) await M.couplesChangePlacesTopsRight()
+    }],
     ['extended sides and the chain back', async () => { await M.extendedSides(); await M.chainBackToPartner() }],
   ])('brings everyone home after %s', async (_, move) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)

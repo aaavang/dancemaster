@@ -6,7 +6,7 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 
 - **Formations**: Eight Hand Square, Two Facing Two
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
-- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel
+- **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig
 - **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor
 - **Interactive**: Click dancers to see their role and relationships
 
