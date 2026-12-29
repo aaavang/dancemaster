@@ -88,6 +88,23 @@ body {
     margin: 0 0 8px;
 }
 
+#move-text h3 {
+    margin: 0 0 2px;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #555;
+}
+
+#move-text ul {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+#sidebar #move-text a {
+    font-size: inherit;
+}
+
 #move-path {
     font-size: 11px;
     color: #555;

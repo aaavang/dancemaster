@@ -45,13 +45,46 @@ function describe(source: string, name: string, seen = new Set<string>()): strin
   return []
 }
 
+const isExported = (source: string, name: string): boolean =>
+  new RegExp(`^export (?:const|(?:async )?function) ${name}\\b`, 'm').test(source)
+
+/** Some have what they are called with in their name */
+const functionNameOf = (name: string): string => name.replace(/\(.*\)$/, '')
+
+/** The functions from other files, or exported by the same one, that a move is made with */
+export function getNamesUsedBy(name: string): Set<string> {
+  const text = getMoveText(name)
+  const used = new Set<string>()
+  if (!text) return used
+  const { source } = text
+  const imported = new Set([...source.matchAll(/^import \{([^}]*)\}/gm)].flatMap(([, names]) => names.match(/\w+/g) ?? []))
+  const seen = new Set<string>()
+  const visit = (declared: string) => {
+    if (seen.has(declared)) return
+    seen.add(declared)
+    const body = findDeclaration(source, declared)?.body
+    if (body === undefined) return
+    const code = body.replace(/\/\*[^]*?\*\/|\/\/.*|'[^'\n]*'|"[^"\n]*"/g, '')
+    // Not what comes after a dot, and not the names of properties
+    for (const [word] of code.matchAll(/(?<![.\w])[A-Za-z]\w*(?!\w|\s*:)/g)) {
+      if (imported.has(word)) used.add(word)
+      else if (findDeclaration(source, word)) {
+        // Others may have a move by the same name as something that is only for this file
+        if (isExported(source, word)) used.add(word)
+        visit(word)
+      }
+    }
+  }
+  visit(functionNameOf(name))
+  return used
+}
+
 /** What there is to read about a move */
 export function getMoveText(name: string): MoveText | undefined {
-  // Some have what they are called with in their name
-  const functionName = name.replace(/\(.*\)$/, '')
+  const functionName = functionNameOf(name)
   for (const [file, text] of Object.entries(sources)) {
     const source = text.replace(/\r\n/g, '\n')
-    if (!new RegExp(`^export (?:const|(?:async )?function) ${functionName}\\b`, 'm').test(source)) continue
+    if (!isExported(source, functionName)) continue
     return { description: describe(source, functionName), path: file.replace(/^\.\./, 'src'), source }
   }
   return undefined

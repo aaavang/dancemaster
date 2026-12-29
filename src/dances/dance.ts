@@ -1,5 +1,11 @@
 import type { Moves } from '../moves'
 
+/** Some moves of a dance, under the name of the figure or part they are */
+export interface DanceSection {
+  name: string
+  moves: Moves
+}
+
 export class Dance {
   name: string
 
@@ -7,8 +13,13 @@ export class Dance {
     this.name = name
   }
 
-  async do(): Promise<void> {
+  /** Everything in the dance, in order */
+  sections(): DanceSection[] {
     throw new Error('Must be implemented by subclass')
+  }
+
+  async do(): Promise<void> {
+    for (const { name, moves } of this.sections()) await moves.do(name ? `${this.name} / ${name}` : this.name)
   }
 }
 
@@ -35,18 +46,14 @@ export class FigureDance extends Dance {
     return this
   }
 
-  async do(): Promise<void> {
+  sections(): DanceSection[] {
     const named = Object.entries({ ...this.bodies, ...this.figures })
-    const steps = this.steps(this)
-    for (const step of steps) {
-      const [name] = named.find(([, moves]) => moves === step) ?? []
-      await step.do(name ? `${this.name} / ${name}` : this.name)
-    }
+    return this.steps(this).map((step) => ({ name: named.find(([, moves]) => moves === step)?.[0] ?? '', moves: step }))
   }
 }
 
 export class CeiliDance extends Dance {
-  parts: { name: string; moves: Moves }[] = []
+  parts: DanceSection[] = []
 
   /** Add the next part of the dance */
   withPart(name: string, moves: Moves): this {
@@ -54,7 +61,7 @@ export class CeiliDance extends Dance {
     return this
   }
 
-  async do(): Promise<void> {
-    for (const { name, moves } of this.parts) await moves.do(`${this.name} / ${name}`)
+  sections(): DanceSection[] {
+    return this.parts
   }
 }

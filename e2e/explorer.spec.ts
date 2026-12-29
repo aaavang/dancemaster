@@ -81,6 +81,8 @@ test('shows what a move is meant to do, and its source', async ({ page }) => {
   await openExplorer(page, '?move=firstTopsCircleAndCross')
   await expect(page.locator('#move-description')).toContainText('One couple goes between the opposite couple')
   await expect(page.locator('#move-path')).toHaveText('src/moves/special/circleAndCross.ts')
+  await expect(page.locator('#move-dances li')).toHaveText(['High-Cauled Cap: Circle and Cross'])
+  await expect(page.getByRole('link', { name: 'High-Cauled Cap' })).toHaveAttribute('href', '/?dance=High-Cauled%20Cap')
   await expect(page.locator('#move-source')).toBeHidden()
 
   const middle = async () => (await page.locator('#stage').boundingBox())!.width / 2

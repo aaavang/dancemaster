@@ -8,8 +8,10 @@ import { categoryLabels, moveCategories } from '../moveCatalog'
 import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
 import { pauseAnimations, resumeAnimations, setPlaybackSpeed } from '../playback'
 import { setupWarningsPanel } from '../warningsPanel'
+import { getDanceUses } from './danceUses'
 import { getMoveText } from './moveText'
 import { Trails } from './trails'
+import type { DanceUse } from './danceUses'
 import type { Formation, MoveFunction } from '../types'
 
 const FORMATIONS: Formation[] = Object.values(Formations)
@@ -93,7 +95,17 @@ async function playFromHome(): Promise<void> {
   else setPlaying(Playing.FINISHED)
 }
 
-/** What the move is meant to do, and how it does it */
+function listDance({ dance, figures }: DanceUse): HTMLLIElement {
+  const item = document.createElement('li')
+  const link = document.createElement('a')
+  link.href = `/?dance=${encodeURIComponent(dance)}`
+  link.textContent = dance
+  const where = figures.map(({ name, within }) => (within.length > 0 ? `${name} (in ${within.join(', ')})` : name))
+  item.append(link, `: ${where.join(', ')}`)
+  return item
+}
+
+/** What the move is meant to do, where it's danced, and how it does it */
 function showText(name: string): void {
   const text = getMoveText(name)
   const paragraphs = (text?.description ?? []).map((description) => {
@@ -102,6 +114,8 @@ function showText(name: string): void {
     return paragraph
   })
   find('#move-description').replaceChildren(...paragraphs)
+  const uses = getDanceUses(name).map(listDance)
+  find('#move-dances').replaceChildren(...(uses.length > 0 ? uses : ['None of the dances']))
   find('#move-path').textContent = text?.path ?? ''
   sourceText.textContent = text?.source ?? ''
   sourceText.scrollTop = 0
@@ -112,10 +126,11 @@ function select(name: string): void {
   selected = name
   const button = buttons.get(name)!
   button.setAttribute('aria-current', 'true')
-  button.scrollIntoView({ block: 'nearest' })
   find('#move-title').textContent = name
   info.textContent = ''
   showText(name)
+  // The text leaves more or less room for the list
+  button.scrollIntoView({ block: 'nearest' })
   const formations = getMoveFormations(moves.get(name)!) ?? FORMATIONS
   formationSelect.replaceChildren(...formations.map((formation) => new Option(formation)))
   formationSelect.value = formations.includes(chosenFormation) ? chosenFormation : formations[0]

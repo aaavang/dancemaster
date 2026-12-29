@@ -1,7 +1,7 @@
 import { BEATS_PER_BAR } from '../../enums'
 import { danceMonitor } from '../../danceMonitor'
 import { headerManager } from '../../header'
-import { defineMove, getMoveTraits } from './defineMove'
+import { declareSimultaneous, defineMove, getMoveTraits } from './defineMove'
 import { getDanceMaster } from './registry'
 import { getBeatsCounted, makeTickerTimeline, measureBeats } from './ticker'
 import type { MoveFunction } from '../../types'
@@ -11,7 +11,7 @@ import type { MoveFunction } from '../../types'
  * adjustments that don't count any, such as facing the center.
  */
 export const simultaneously = (title: string, ...moves: MoveFunction[]): MoveFunction =>
-  defineMove(
+  declareSimultaneous(defineMove(
     moves.map((m) => m.name).join(' + '),
     () => headerManager.keepTitle(title, async () => {
       const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => move()) }))
@@ -27,7 +27,7 @@ export const simultaneously = (title: string, ...moves: MoveFunction[]): MoveFun
       await Promise.all(dancing)
     }),
     ...moves.flatMap((m) => [...getMoveTraits(m)]),
-  )
+  ), moves)
 
 export class Moves {
   moves: MoveFunction[]
