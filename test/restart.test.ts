@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { collectWarnings, play, setUpDance } from './helpers/danceFloor'
 import { Formations } from '../src/enums'
-import { advanceAndRetire, ringingTheBells, stampAndClap } from '../src/moves'
+import { advanceAndRetire, stampAndClap } from '../src/moves'
 import { pauseAnimations, resumeAnimations } from '../src/playback'
 import type { MoveFunction } from '../src/types'
 
@@ -36,7 +36,7 @@ describe('restarting', () => {
 
   it('dances the next move without warnings', async () => {
     const dm = setUpDance(Formations.EIGHT_HAND_SQUARE)
-    void dm.performMove(ringingTheBells)
+    void dm.performMove(stampAndClap)
     await runFrames(45)
     dm.restart(Formations.TWO_FACING_TWO)
     expect(Object.keys(dm.state.dancers)).toHaveLength(4)

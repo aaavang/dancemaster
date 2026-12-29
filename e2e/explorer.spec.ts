@@ -52,7 +52,7 @@ test('finds a move and dances it from home, over and over', async ({ page }) => 
 })
 
 test('switches moves part way through, pauses, slows down and stops repeating', async ({ page }) => {
-  await openExplorer(page, '?move=ringingTheBells&formation=TWO_FACING_TWO')
+  await openExplorer(page, '?move=stampAndClap&formation=TWO_FACING_TWO')
   await expect(page.locator('#formation')).toHaveValue('TWO_FACING_TWO')
   await expect(page.locator('.dancer:visible')).toHaveCount(4)
   await page.clock.runFor(1500)

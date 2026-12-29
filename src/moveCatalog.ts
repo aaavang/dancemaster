@@ -93,8 +93,6 @@ import {
   leadsAdvanceToInnerCircle,
   topsTwoThreesToTheRight,
   sidesTwoThreesToTheRight,
-  ringingTheBells,
-  beatKnees,
   leadsChangeWithNextCouple,
   followsChangeWithNextCouple,
   fastTurnPartnerOnceByTheRight,
@@ -238,8 +236,6 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
   ],
   'moves-theatrical': [
     { name: 'stampAndClap', func: stampAndClap },
-    { name: 'ringingTheBells', func: ringingTheBells },
-    { name: 'beatKnees', func: beatKnees },
     { name: 'risingStep', func: risingStep },
     { name: 'rolyPoly', func: rolyPoly },
     { name: 'rollIn', func: rollIn },
