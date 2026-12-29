@@ -3,7 +3,7 @@ import { travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { coupleAt, floorPoint, placeOf } from '../core/floor'
-import { LINE_DISTANCE, lineSpacing } from '../core/places'
+import { HOLDING_HANDS_DISTANCE, LINE_DISTANCE, lineSpacing } from '../core/places'
 import { FigureOfEightPlaces, figureOfEightPath } from './figureOfEightPath'
 import type { Action } from '../core/actions'
 import type { FigureOfEightPlace } from './figureOfEightPath'
@@ -11,8 +11,7 @@ import type { Dancer } from '../../types'
 
 const LOOP_WIDTH = 50
 const NUM_BEATS = 16
-// In full-size pixels: how far partners holding hands are from the line between them, and couples from the middle
-const HOLDING_HANDS_DISTANCE = 41
+// In full-size pixels
 const COUPLES_LOOP_WIDTH = 100
 const COUPLES_LOOP_LENGTH = 205
 const COMING_TOGETHER_BEATS = 1.5

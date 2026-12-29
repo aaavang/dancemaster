@@ -22,6 +22,10 @@ export { anRinceMor } from './anRinceMor'
 export { rinceFada } from './rinceFada'
 export { hasteToTheWedding } from './hasteToTheWedding'
 export { glencarReel } from './glencarReel'
+export { haymakersJig } from './haymakersJig'
+export { bridgeOfAthlone } from './bridgeOfAthlone'
+export { wavesOfTory } from './wavesOfTory'
+export { gatesOfDerry } from './gatesOfDerry'
 
 import { threeTunes } from './threeTunes'
 import { bonfireDance } from './bonfireDance'
@@ -42,6 +46,10 @@ import { anRinceMor } from './anRinceMor'
 import { rinceFada } from './rinceFada'
 import { hasteToTheWedding } from './hasteToTheWedding'
 import { glencarReel } from './glencarReel'
+import { haymakersJig } from './haymakersJig'
+import { bridgeOfAthlone } from './bridgeOfAthlone'
+import { wavesOfTory } from './wavesOfTory'
+import { gatesOfDerry } from './gatesOfDerry'
 
 export const dances: Record<string, { name: string; formation: Formation; executor: FigureDance | CeiliDance }> = {
   'The Three Tunes': {
@@ -138,5 +146,25 @@ export const dances: Record<string, { name: string; formation: Formation; execut
     name: 'Glencar Reel',
     formation: Formations.THREE_COUPLE_LINES,
     executor: glencarReel,
+  },
+  "Haymakers' Jig": {
+    name: "Haymakers' Jig",
+    formation: Formations.FIVE_COUPLE_LINES,
+    executor: haymakersJig,
+  },
+  'Bridge of Athlone': {
+    name: 'Bridge of Athlone',
+    formation: Formations.FIVE_COUPLE_LINES,
+    executor: bridgeOfAthlone,
+  },
+  'Waves of Tory': {
+    name: 'Waves of Tory',
+    formation: Formations.SIX_COUPLE_LINES,
+    executor: wavesOfTory,
+  },
+  'Gates of Derry': {
+    name: 'Gates of Derry',
+    formation: Formations.ALTERNATING_LINES,
+    executor: gatesOfDerry,
   },
 }

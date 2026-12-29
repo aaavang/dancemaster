@@ -33,13 +33,17 @@ const sidesAt = (distance: number): Places => ({
 })
 
 /** How far partners in two lines stand from the line down the middle */
-export const LINE_DISTANCE = 120
+export const LINE_DISTANCE = 125
+
+/** How far partners holding both hands stand from the point between them */
+export const HOLDING_HANDS_DISTANCE = 41
 
 /** How far apart neighbours in a line of this many are */
 export const lineSpacing = (numCouples: number): number => {
   if (numCouples > 5) return 132
   // Room for partners to pass between their neighbours
   if (numCouples === 3) return 165
+  if (numCouples === 5) return 158
   // Room to swing around the next couple
   return numCouples === 4 ? 175 : 145
 }
