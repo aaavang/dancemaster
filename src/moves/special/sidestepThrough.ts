@@ -3,6 +3,7 @@ import { headerManager } from '../../header'
 import { face, together, travel } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation } from '../core/defineMove'
+import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { headingBetween } from '../core/turn'
@@ -72,7 +73,7 @@ export const sidestepDownTheCentre = (): Promise<void> =>
         { dancers: [lead, follow], goesInsideFirst: true },
         { dancers: [oppositeFollow, oppositeLead], goesInsideFirst: false },
       ],
-      alongHome: 175,
+      alongHome: TWO_COUPLES_DISTANCE,
       acrossHome: 75,
       at,
     })
@@ -88,7 +89,7 @@ export const sidestepWithOpposite = (): Promise<void> =>
         { dancers: [follow, oppositeLead], goesInsideFirst: false },
       ],
       alongHome: 75,
-      acrossHome: 175,
+      acrossHome: TWO_COUPLES_DISTANCE,
       at: (along, across) => at(across, along),
     })
   })

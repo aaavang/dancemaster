@@ -6,6 +6,7 @@ import { declareFormation, declareTraits } from '../core/defineMove'
 import { SQUARE_SETS } from '../core/formationSets'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
+import { homeDistance } from '../core/spots'
 import { headingBetween } from '../core/turn'
 import { makeRoom } from '../house/makeRoom'
 import { turnWith } from '../partner/turnWith'
@@ -18,7 +19,6 @@ import type { Dancer, LeftOrRight, Point } from '../../types'
 
 type Place = readonly [ahead: number, right: number]
 
-const HOME_DISTANCE = 200
 /** How far from the lead the follows are when they pass, and when they stretch out an arch for the other one */
 const PASSING = 88
 const ARCH = 176
@@ -27,13 +27,13 @@ const DRAWN_BACK = 130
 
 const pointsAt = ({ at }: Cast, places: readonly Place[]): Point[] => places.map((place) => at(...place))
 
-/** Around the lead, from one eighth of a circle to another. They go clockwise from in front of him. */
-const aroundLead = (from: number, to: number): Place[] => {
+/** Around the lead in the middle of the couple's place, from one eighth of a circle to another. They go clockwise from in front of him. */
+const aroundLead = (home: number, from: number, to: number): Place[] => {
   const places: Place[] = []
   const direction = Math.sign(to - from)
   for (let eighth = from; eighth !== to + direction; eighth += direction) {
     const angle = (eighth * Math.PI) / 4
-    places.push([PASSING * Math.cos(angle) - HOME_DISTANCE, PASSING * Math.sin(angle)])
+    places.push([PASSING * Math.cos(angle) - home, PASSING * Math.sin(angle)])
   }
   return places
 }
@@ -42,29 +42,30 @@ const aroundLead = (from: number, to: number): Place[] => {
 const passUnderArches = (cast: Cast): Promise<void> => {
   const { lead, follow, oppositeFollow, heading } = cast
   const ahead = heading(0)
+  const home = homeDistance(lead.role)
   const [firstBeats, nextBeats] = [6, 5]
   return performParts([
     [lead, [
-      travel(pointsAt(cast, [[-HOME_DISTANCE, 0]]), { beats: 2, keepFacing: true }),
+      travel(pointsAt(cast, [[-home, 0]]), { beats: 2, keepFacing: true }),
       turn(Turns.RIGHT, 360, { beats: firstBeats - 2, fullTurn: true }),
       turn(Turns.LEFT, 360, { beats: nextBeats, fullTurn: true }),
       turn(Turns.RIGHT, 360, { beats: nextBeats, fullTurn: true }),
     ]],
     [follow, [
       wait(1),
-      travel(pointsAt(cast, [[-HOME_DISTANCE, ARCH]]), { beats: 2, keepFacing: true }),
+      travel(pointsAt(cast, [[-home, ARCH]]), { beats: 2, keepFacing: true }),
       wait(firstBeats - 3),
-      travel(pointsAt(cast, aroundLead(1, -6)), { beats: nextBeats, endFacing: ahead }),
-      travel(pointsAt(cast, [[-HOME_DISTANCE, ARCH]]), { beats: 1.5, keepFacing: true }),
+      travel(pointsAt(cast, aroundLead(home, 1, -6)), { beats: nextBeats, endFacing: ahead }),
+      travel(pointsAt(cast, [[-home, ARCH]]), { beats: 1.5, keepFacing: true }),
       wait(nextBeats - 3),
-      travel(pointsAt(cast, [[-HOME_DISTANCE + 40, PASSING + 15]]), { beats: 1.5, keepFacing: true }),
+      travel(pointsAt(cast, [[-home + 40, PASSING + 15]]), { beats: 1.5, keepFacing: true }),
     ]],
     [oppositeFollow, [
-      travel(pointsAt(cast, [[20, -30], ...aroundLead(0, 6)]), { beats: firstBeats, endFacing: ahead }),
-      travel(pointsAt(cast, [[-HOME_DISTANCE, -ARCH]]), { beats: 1.5, keepFacing: true }),
+      travel(pointsAt(cast, [[20, -30], ...aroundLead(home, 0, 6)]), { beats: firstBeats, endFacing: ahead }),
+      travel(pointsAt(cast, [[-home, -ARCH]]), { beats: 1.5, keepFacing: true }),
       wait(nextBeats - 1.5),
       travel(
-        pointsAt(cast, [...aroundLead(-1, 5), [-HOME_DISTANCE + 60, -PASSING - 14]]),
+        pointsAt(cast, [...aroundLead(home, -1, 5), [-home + 60, -PASSING - 14]]),
         { beats: nextBeats, endFacing: ahead },
       ),
     ]],

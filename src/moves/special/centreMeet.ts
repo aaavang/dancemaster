@@ -14,7 +14,7 @@ import type { Cast, LeadingCouple } from '../core/cast'
 import type { Dancer, LeftOrRight, Point } from '../../types'
 
 // How far from the middle of the set the two who meet stop, in full-size pixels
-const MEETING_DISTANCE = 46
+const MEETING_DISTANCE = 54
 
 /** The lead and the opposite follow sidestep together, which is towards the lead's `side` */
 const sidestepTogether = ({ lead, oppositeFollow }: Cast, side: LeftOrRight, before: [Action[], Action[]], beats: number) =>

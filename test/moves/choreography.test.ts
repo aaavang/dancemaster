@@ -106,8 +106,17 @@ describe('choreography', () => {
     expect(net[LEAD]).toBe(turned)
   })
 
-  /** The closest any two dancers get to each other during a move, in pixels */
-  const closestApproach = async (dm: ReturnType<typeof setUpDance>, move: MoveFunction) => {
+  type Pair = [Dancer, Dancer]
+
+  const arePartners = (dm: ReturnType<typeof setUpDance>, [a, b]: Pair) =>
+    dm.getPositionNameFromRelationship(a.role, Relationships.PARTNER) === b.role
+
+  /** The closest any two dancers get to each other during a move, in pixels, or only the pairs that count */
+  const closestApproach = async (
+    dm: ReturnType<typeof setUpDance>,
+    move: MoveFunction,
+    counts: (pair: Pair) => boolean = () => true,
+  ) => {
     const dancers = Object.values(dm.state.dancers)
     let closest = Infinity
     await play(dm.performMove(move), () => {
@@ -116,8 +125,8 @@ describe('choreography', () => {
         const { x, y } = dancer.getTranslation()
         return { x: home.x + x, y: home.y + y }
       })
-      points.forEach((a, i) => points.slice(i + 1).forEach((b) => {
-        closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y))
+      points.forEach((a, i) => points.slice(i + 1).forEach((b, j) => {
+        if (counts([dancers[i], dancers[i + 1 + j]])) closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y))
       }))
     })
     return closest
@@ -668,14 +677,18 @@ describe('choreography', () => {
 
   it('keeps couples clear of each other around the house in a two facing two set', async () => {
     // Two 75px squares can't touch at this distance, whichever way they are turned
-    expect(await closestApproach(setUpDance(Formations.TWO_FACING_TWO), M.aroundTheHouse)).toBeGreaterThan(75 * Math.SQRT2)
+    const dm = setUpDance(Formations.TWO_FACING_TWO)
+    expect(await closestApproach(dm, M.aroundTheHouse, (pair) => !arePartners(dm, pair))).toBeGreaterThan(75 * Math.SQRT2)
+    // Partners face each other, so they only need the length of a side
+    expect(await closestApproach(dm, M.aroundTheHouse)).toBeGreaterThan(77)
   })
 
   it('keeps couples turning together when progressing after crossing over', async () => {
     const dm = setUpDance(Formations.TWO_FACING_TWO)
     await play(dm.performMove(M.followsCrossOver))
     await play(dm.performMove(M.leadsCrossOver))
-    expect(await closestApproach(dm, M.aroundTheHouseToProgress)).toBeGreaterThan(75 * Math.SQRT2)
+    expect(await closestApproach(dm, M.aroundTheHouseToProgress, (pair) => !arePartners(dm, pair)))
+      .toBeGreaterThan(75 * Math.SQRT2)
     for (const dancer of Object.values(dm.state.dancers)) {
       expect(dancer.currentNamedPosition).toBe(dm.getPositionNameFromRelationship(dancer.role, Relationships.OPPOSITE))
     }

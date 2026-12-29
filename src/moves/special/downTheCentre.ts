@@ -3,6 +3,7 @@ import { headerManager } from '../../header'
 import { face, together, travel } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
+import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { getDanceMaster } from '../core/registry'
 import { pointSeenFrom, spotOf } from '../core/spots'
 import { turnByHand } from '../partner/turnByHand'
@@ -21,7 +22,7 @@ const changeEnds = (): Promise<void> =>
       const points = [
         { ahead: -80, right: side * beside },
         { ahead: 80, right: side * beside },
-        { ahead: 175, right: side * 75 },
+        { ahead: TWO_COUPLES_DISTANCE, right: side * 75 },
       ]
       return [
         together(

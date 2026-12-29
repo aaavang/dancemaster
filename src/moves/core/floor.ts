@@ -64,3 +64,7 @@ export const evenRing = (dancers: Dancer[], middle: Point): Map<Dancer, number> 
   const start = offsets.reduce((sum, offset) => sum + offset, 0) / offsets.length
   return new Map(around.map(({ dancer }, i) => [dancer, start + i * degreesApart]))
 }
+
+/** The `bulge` for `walkTo` that curves this many full-size pixels away from the straight line, however long that is */
+export const bulgeOf = (curve: number, from: Point, to: Point): number =>
+  (curve * positionManager.scaleFactor) / Math.hypot(to.x - from.x, to.y - from.y)

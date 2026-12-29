@@ -32,6 +32,9 @@ const sidesAt = (distance: number): Places => ({
   [Positions.SECOND_SIDE_FOLLOW]: { x: -distance, y: 75, rotation: RIGHT },
 })
 
+/** How far two couples facing each other stand from the middle of the set, without any couples at their sides */
+export const TWO_COUPLES_DISTANCE = 140
+
 /** How far partners in two lines stand from the line down the middle */
 export const LINE_DISTANCE = 125
 
@@ -111,7 +114,7 @@ const threeFacingThree: Places = {
 export const PLACES: Record<Formation, Places> = {
   [Formations.EIGHT_HAND_SQUARE]: { ...topsAt(200), ...sidesAt(200) },
   // The sides' places are for circling around the set
-  [Formations.TWO_FACING_TWO]: { ...topsAt(175), ...sidesAt(175) },
+  [Formations.TWO_FACING_TWO]: { ...topsAt(TWO_COUPLES_DISTANCE), ...sidesAt(TWO_COUPLES_DISTANCE) },
   [Formations.THREE_FACING_THREE]: threeFacingThree,
   [Formations.FOUR_FACING_FOUR]: fourFacingFour,
   [Formations.TWO_COUPLE_LINES]: lines(2),

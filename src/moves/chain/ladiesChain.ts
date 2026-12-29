@@ -3,6 +3,7 @@ import { headerManager } from '../../header'
 import { face, together, walkTo } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { SQUARE_SETS } from '../core/formationSets'
+import { bulgeOf } from '../core/floor'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -11,6 +12,9 @@ import { titleFor } from '../core/title'
 import { headingBetween } from '../core/turn'
 import { turnByHand } from '../partner/turnByHand'
 import type { Group } from '../core/title'
+
+// How far to the side of the middle the follows pass, in full-size pixels
+const PASSING_DISTANCE = 51
 
 /** The follows give right hands as they pass in the middle, into each other's places */
 const followsPassInTheMiddle = (couples: Group): Promise<void> =>
@@ -21,7 +25,7 @@ const followsPassInTheMiddle = (couples: Group): Promise<void> =>
       const to = positionManager.get(formation, spotAfterQuarters(dancer, Directions.RIGHT, 2))
       return [
         together(
-          [walkTo(to, { beats: 4, veer: Turns.LEFT, bulge: 0.12 })],
+          [walkTo(to, { beats: 4, veer: Turns.LEFT, bulge: bulgeOf(PASSING_DISTANCE, from, to) })],
           [face(headingBetween(from, to), { beats: 1 })],
         ),
       ]

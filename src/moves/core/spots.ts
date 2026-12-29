@@ -38,6 +38,14 @@ export function pointSeenFrom(spot: Position, { ahead, right }: { ahead: number;
   return { x: setCenter.x + forward.x + sideways.x, y: setCenter.y + forward.y + sideways.y }
 }
 
+/** How far a couple's place is behind the middle of the set, in full-size pixels */
+export function homeDistance(spot: Position): number {
+  const { setCenter, scaleFactor } = positionManager
+  const { x, y, rotation } = positionManager.get(getDanceMaster().state.formation, spot)
+  const forward = forwardOffset(rotation, 1)
+  return ((setCenter.x - x) * forward.x + (setCenter.y - y) * forward.y) / scaleFactor
+}
+
 /** Which way it is from one spot to another */
 export function headingToSpot(from: Position, to: Position): number {
   const { formation } = getDanceMaster().state

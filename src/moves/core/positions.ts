@@ -1,9 +1,11 @@
-import { FormationGroups, Group, Positions } from '../../enums'
+import { FormationGroups, Formations, Group, Positions } from '../../enums'
 import { PLACES } from './places'
 import type { Point, Pose, Position } from '../../types'
 
 export const HEADER_OFFSET = 100
 export const INNER_CIRCLE_OFFSET = 100
+/** Two couples stand closer together, so the inner circle is further in to go past the ones outside */
+const TWO_COUPLES_INNER_CIRCLE_OFFSET = 115
 
 export const TABLE_SIZE = 300
 export const TABLE_MARGIN = 30
@@ -105,7 +107,8 @@ positionManager.recalculate(window.innerWidth, window.innerHeight)
 export const getInnerCirclePosition = (formation: string, position: Position): Point => {
   const normalPosition = positionManager.get(formation, position)
   const group = FormationGroups[formation][position]
-  const offset = INNER_CIRCLE_OFFSET * positionManager.scaleFactor
+  const distance = formation === Formations.TWO_FACING_TWO ? TWO_COUPLES_INNER_CIRCLE_OFFSET : INNER_CIRCLE_OFFSET
+  const offset = distance * positionManager.scaleFactor
   switch (group) {
     case Group.TOP:
       return { x: normalPosition.x, y: normalPosition.y + offset }

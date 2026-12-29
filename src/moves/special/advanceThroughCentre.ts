@@ -3,6 +3,7 @@ import { headerManager } from '../../header'
 import { face, step, together, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { oppositeTurn } from '../core/turn'
@@ -16,10 +17,9 @@ import type { Dancer, LeftOrRight } from '../../types'
 /** How far from the line down the middle the leading couple walk, and the others stand to let them through */
 const WALKING = 45
 const OUT_OF_THE_WAY = 128
-const OPPOSITE_PLACE = 175
 const MAKE_WAY_DISTANCE = OUT_OF_THE_WAY - 75
 /** Where the leading couple finish turning the others */
-const AFTER_TURN = 95
+const AFTER_TURN = TWO_COUPLES_DISTANCE - 80
 const TURN_APART = 88
 
 /** What to do for a lead, and the same mirrored for his partner */
@@ -50,8 +50,8 @@ const passThroughAndReverse = (cast: Cast): Promise<void> =>
   performParts(SIDES.map((side): [Dancer, Action[]] => {
     const [leading] = pairOn(cast, side)
     const direction = side === -1 ? Turns.RIGHT : Turns.LEFT
-    const beyond = travel([cast.at(268, side * WALKING)], { beats: 1.75 })
-    const back = travel([cast.at(225, side * WALKING)], { beats: 0.75, keepFacing: true })
+    const beyond = travel([cast.at(TWO_COUPLES_DISTANCE + 93, side * WALKING)], { beats: 1.75 })
+    const back = travel([cast.at(TWO_COUPLES_DISTANCE + 50, side * WALKING)], { beats: 0.75, keepFacing: true })
     return [leading, [beyond, face(cast.heading(180), { beats: 1.5, direction }), back]]
   }))
 
@@ -61,7 +61,7 @@ const turnOpposites = (cast: Cast, leadHand: LeftOrRight, beats: number): Promis
     const [leading, opposite] = pairOn(cast, side)
     const hand = side === -1 ? leadHand : oppositeTurn(leadHand)
     const leadingEnd = cast.at(AFTER_TURN, side * TURN_APART)
-    const oppositeEnd = cast.at(OPPOSITE_PLACE, side * OUT_OF_THE_WAY)
+    const oppositeEnd = cast.at(TWO_COUPLES_DISTANCE, side * OUT_OF_THE_WAY)
     return [
       [leading, [turnWith(leading, opposite, hand, {
         beats, degrees: 360, endAt: leadingEnd, otherEndAt: oppositeEnd, endFacing: cast.heading(180),
@@ -121,11 +121,11 @@ const turnPartnerHome = (cast: Cast): Promise<void> => {
 const advanceThroughCentre = (couple: LeadingCouple, title: string): Promise<void> =>
   headerManager.keepTitle(title, async () => {
     const cast = castFor(couple)
-    await advance(cast, 90, WALKING)
+    await advance(cast, TWO_COUPLES_DISTANCE - 85, WALKING)
     await passThroughAndReverse(cast)
     await turnOpposites(cast, Turns.RIGHT, 4)
     await leadBack(cast)
-    await advance(cast, 80, TURN_APART)
+    await advance(cast, TWO_COUPLES_DISTANCE - 95, TURN_APART)
     await turnOpposites(cast, Turns.LEFT, 4)
     await turnPartnerHome(cast)
   })

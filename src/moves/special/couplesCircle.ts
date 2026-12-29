@@ -6,14 +6,13 @@ import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { pointSeenFrom, spotOf } from '../core/spots'
+import { homeDistance, pointSeenFrom, spotOf } from '../core/spots'
 import { makeRoom } from '../house/makeRoom'
 
 // In full-size pixels: how far from the middle of the set couples pass each other, and how far from the middle of the
 // couple each partner is by then
 const PASSING_DISTANCE = 95
 const BESIDE_PARTNER = 42
-const HOME_DISTANCE = 200
 const HOME_BESIDE_PARTNER = 75
 const NUM_POINTS = 12
 const NUM_BEATS = 8
@@ -31,7 +30,7 @@ const couplesCircle = (couples: typeof Couples.TOPS | typeof Couples.SIDES, titl
         const closeness = Math.sin(angle / 2)
         const besidePartner = HOME_BESIDE_PARTNER + (BESIDE_PARTNER - HOME_BESIDE_PARTNER) * closeness
         points.push(pointSeenFrom(spot, {
-          ahead: -HOME_DISTANCE * Math.cos(angle),
+          ahead: -homeDistance(spot) * Math.cos(angle),
           // Clockwise is to your left, seen from your own place
           right: -PASSING_DISTANCE * Math.sin(angle) + side * besidePartner,
         }))

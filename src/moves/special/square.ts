@@ -2,6 +2,7 @@ import { Formations, MoveTraits, Relationships, StepDirections, Turns } from '..
 import { headerManager } from '../../header'
 import { together, turn, walkTo } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { bulgeOf } from '../core/floor'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -26,10 +27,9 @@ export const square = (): Promise<void> =>
           const isLead = danceMaster.isLead(dancer.role)
           const from = positionManager.get(formation, dancer.currentNamedPosition)
           const to = positionManager.get(formation, relatedSpot(dancer, next))
-          const distance = Math.hypot(to.x - from.x, to.y - from.y) / positionManager.scaleFactor
           return [
             // Behind is on your right as you go to your right, and in front is on your right as you go to your left
-            walkTo(to, { beats: 4, veer: Turns.RIGHT, bulge: (isLead ? BEHIND : IN_FRONT) / distance }),
+            walkTo(to, { beats: 4, veer: Turns.RIGHT, bulge: bulgeOf(isLead ? BEHIND : IN_FRONT, from, to) }),
             // Look in from the next side of the square
             together(
               twoThreesSteps(isLead ? StepDirections.RIGHT : StepDirections.LEFT),

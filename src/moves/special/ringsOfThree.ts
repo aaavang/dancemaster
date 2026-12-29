@@ -3,6 +3,7 @@ import { headerManager } from '../../header'
 import { orbit, step, swingAlong, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { headingBetween, oppositeTurn } from '../core/turn'
@@ -15,15 +16,18 @@ import type { Dancer, LeftOrRight, Point } from '../../types'
 
 type Place = readonly [ahead: number, right: number]
 
+/** The opposite couple's places are this far ahead, and the leading couple's own places this far behind the middle */
+const HOME = TWO_COUPLES_DISTANCE
+
 /** The leading couple stand on the near side of the first ring, and the opposite follow on the far side */
-const FIRST_RING = { middle: [-118, 0], lead: [-149, -54], follow: [-149, 54], guest: [-56, 0] } as const
+const FIRST_RING = { middle: [57 - HOME, 0], lead: [26 - HOME, -54], follow: [26 - HOME, 54], guest: [119 - HOME, 0] } as const
 /** The same with the opposite lead, nearer his own place */
-const SECOND_RING = { middle: [118, 0], lead: [87, -54], follow: [87, 54], guest: [180, 0] } as const
+const SECOND_RING = { middle: [HOME - 57, 0], lead: [HOME - 88, -54], follow: [HOME - 88, 54], guest: [HOME + 5, 0] } as const
 
 // Through between the opposite couple and around the follow, through again and around the lead
 const FIGURE_OF_EIGHT: Place[] = [
-  [175, 0], [262, -60], [262, -165], [175, -215], [92, -160], [100, -55],
-  [175, 0], [262, 60], [262, 165], [175, 215], [80, 180], [-50, 115],
+  [HOME, 0], [HOME + 87, -60], [HOME + 87, -165], [HOME, -215], [HOME - 83, -160], [HOME - 75, -55],
+  [HOME, 0], [HOME + 87, 60], [HOME + 87, 165], [HOME, 215], [HOME - 95, 180], [-50, 115],
 ]
 const MAKE_WAY_DISTANCE = 45
 
@@ -45,7 +49,7 @@ const figureOfEight = (cast: Cast): Promise<void> => {
   return performParts([
     [lead, [
       travel(pointsAt(cast, [[30, -45]]), { beats: 4 }),
-      travel(pointsAt(cast, [[-175, -75]]), { beats: 4, keepFacing: true }),
+      travel(pointsAt(cast, [[-HOME, -75]]), { beats: 4, keepFacing: true }),
       wait(6),
       joinRing(cast, [FIRST_RING.lead], middle, 2),
     ]],
@@ -91,7 +95,7 @@ const passFollowUnderArch = (cast: Cast): Promise<void> => {
   return performParts([
     [lead, [joinRing(cast, [[-70, -105], SECOND_RING.lead], middle, 4)]],
     [follow, [joinRing(cast, [[-70, 105], SECOND_RING.follow], middle, 4)]],
-    [oppositeFollow, [travel(pointsAt(cast, [[-120, 5], [-165, 35], [-175, 75]]), { beats: 4, endFacing: heading(0) })]],
+    [oppositeFollow, [travel(pointsAt(cast, [[55 - HOME, 5], [10 - HOME, 35], [-HOME, 75]]), { beats: 4, endFacing: heading(0) })]],
     [oppositeLead, [joinRing(cast, [SECOND_RING.guest], middle, 4)]],
   ])
 }
@@ -100,12 +104,12 @@ const passFollowUnderArch = (cast: Cast): Promise<void> => {
 const passLeadUnderArch = (cast: Cast): Promise<void> => {
   const { lead, follow, oppositeLead, heading } = cast
   return performParts([
-    [lead, [travel(pointsAt(cast, [[95, -112], [175, -75]]), { beats: 4, endFacing: heading(90) })]],
-    [follow, [travel(pointsAt(cast, [[95, 112], [175, 75]]), { beats: 4, endFacing: heading(-90) })]],
+    [lead, [travel(pointsAt(cast, [[HOME - 80, -112], [HOME, -75]]), { beats: 4, endFacing: heading(90) })]],
+    [follow, [travel(pointsAt(cast, [[HOME - 80, 112], [HOME, 75]]), { beats: 4, endFacing: heading(-90) })]],
     [oppositeLead, [
       // Once the arch is wide enough
       wait(0.5),
-      travel(pointsAt(cast, [[60, 0], [-80, -20], [-175, -75]]), { beats: 3.5, endFacing: heading(90) }),
+      travel(pointsAt(cast, [[60, 0], [95 - HOME, -20], [-HOME, -75]]), { beats: 3.5, endFacing: heading(90) }),
     ]],
   ])
 }
@@ -117,7 +121,7 @@ const swingHome = (cast: Cast): Promise<void> => {
     const home = positionManager.get(formation, dancer.role)
     const middleAt = (progress: number) => {
       const angle = Math.PI * progress
-      return cast.at(sign * 175 * Math.cos(angle), -sign * PASSING_DISTANCE * Math.sin(angle))
+      return cast.at(sign * HOME * Math.cos(angle), -sign * PASSING_DISTANCE * Math.sin(angle))
     }
     return [dancer, [swingAlong(middleAt, Turns.RIGHT, { beats: 16, fullTurns: 3, endAt: home, endFacing: home.rotation })]]
   }

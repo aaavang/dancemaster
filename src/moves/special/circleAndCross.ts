@@ -22,13 +22,15 @@ type Group = typeof Couples.TOPS | typeof Couples.SIDES
 interface FloorPoint {
   ahead: number
   right: number
+  /** On the way over there, how much of it to leave out when the couples are closer together than in a square */
+  shorten?: number
 }
 
 // One point for every beat. There's only room for one between the opposite couple, so the follow goes first.
 /** Through the gap and around the opposite lead */
 const FOLLOW_GOES: FloorPoint[] = [
-  { ahead: -297, right: 42 },
-  { ahead: -180, right: 10 },
+  { ahead: -297, right: 42, shorten: 0.6 },
+  { ahead: -180, right: 10, shorten: 0.25 },
   { ahead: -52, right: 0 },
   { ahead: 62, right: 14 },
   { ahead: 72, right: 114 },
@@ -37,8 +39,8 @@ const FOLLOW_GOES: FloorPoint[] = [
 ]
 /** Through the gap just behind her, and around the opposite follow */
 const LEAD_GOES: FloorPoint[] = [
-  { ahead: -340, right: -66 },
-  { ahead: -260, right: -50 },
+  { ahead: -340, right: -66, shorten: 0.5 },
+  { ahead: -260, right: -50, shorten: 0.22 },
   { ahead: -140, right: -8 },
   { ahead: -32, right: 0 },
   { ahead: 80, right: -18 },
@@ -49,6 +51,7 @@ const LEAD_GOES: FloorPoint[] = [
 const STAR_MIDDLE: FloorPoint = { ahead: -120, right: 0 }
 const IN_STAR = 48
 const COUPLE_HALF_WIDTH = 75
+const SQUARE_HOME_DISTANCE = 200
 const CIRCLING_BEATS = 8
 const STEPPING_IN_BEATS = 1
 const STAR_BEATS = 4
@@ -61,7 +64,8 @@ const planStar = (couple: LeadingCouple) => {
   const home = positionManager.get(getDanceMaster().state.formation, spotOf(cast.oppositeLead))
   const fromCenter = Math.hypot(home.x - setCenter.x, home.y - setCenter.y) / scaleFactor
   const oppositeLine = Math.sqrt(fromCenter ** 2 - COUPLE_HALF_WIDTH ** 2)
-  const at = ({ ahead, right }: FloorPoint) => cast.at(oppositeLine + ahead, right)
+  const closer = 2 * (SQUARE_HOME_DISTANCE - oppositeLine)
+  const at = ({ ahead, right, shorten = 0 }: FloorPoint) => cast.at(oppositeLine + ahead + shorten * closer, right)
   const middle = at(STAR_MIDDLE)
   const inStar = (ahead: number, right: number) => at({ ahead: STAR_MIDDLE.ahead + ahead * IN_STAR, right: right * IN_STAR })
   return {

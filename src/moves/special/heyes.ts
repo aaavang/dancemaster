@@ -8,7 +8,7 @@ import { followsTwoThreesToTheRight, leadsTwoThreesToTheRight, twoThreesToTheRig
 import { crossByTheShoulder } from './crossByTheShoulder'
 import type { LeftOrRight } from '../../types'
 
-const PASSING_DISTANCE = 45
+const PASSING_DISTANCE = 50
 
 /** Partners sidestep past each other. Then the follows change places with each other, and then the leads. */
 const halfHeyes = async (followsPassBy: LeftOrRight): Promise<void> => {

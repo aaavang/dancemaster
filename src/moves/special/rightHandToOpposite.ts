@@ -16,17 +16,21 @@ import type { EndFacingType, LeftOrRight } from '../../types'
 
 // In full-size pixels
 const TURNING_DISTANCE = 45
+const LEAVING = { ahead: 50, right: -20 }
 
 /** The two leads turn each other in the middle, and go on to each other's places */
 const leadsTurnInTheMiddle = (couples: Group): Promise<void> =>
   perform(
     (dancer) => {
       const opposite = spotAcross(dancer)
+      const { formation } = getDanceMaster().state
+      // Clear of each other before turning towards their places. In a big ring, those are straight ahead already.
+      const leaving = formation === Formations.EIGHT_COUPLE_RING ? [] : [pointSeenFrom(spotOf(dancer), LEAVING)]
       const inTheMiddle = pointSeenFrom(spotOf(dancer), { ahead: 0, right: -TURNING_DISTANCE })
       return [
         travel([inTheMiddle], { beats: 1.5, endFacing: headingBetween(inTheMiddle, positionManager.setCenter) }),
         orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 3, faceToFace: true }),
-        travel([positionManager.get(getDanceMaster().state.formation, opposite)], {
+        travel([...leaving, positionManager.get(formation, opposite)], {
           beats: 1.5,
           endFacing: EndFacing.PARTNER,
         }),

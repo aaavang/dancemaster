@@ -5,7 +5,7 @@ import { SQUARE_SETS } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { pointSeenFrom, spotOf } from '../core/spots'
+import { homeDistance, pointSeenFrom, spotOf } from '../core/spots'
 import { titleFor } from '../core/title'
 import type { Group } from '../core/title'
 import type { Point } from '../../types'
@@ -32,10 +32,9 @@ const rightAndLeftChain = (couples: Group): Promise<void> =>
       for (const next of [Relationships.OPPOSITE, Relationships.PARTNER, Relationships.OPPOSITE, Relationships.PARTNER]) {
         places.push(danceMaster.getPositionNameFromRelationship(places.at(-1)!, next))
       }
-      const homeAhead = formation === Formations.TWO_FACING_TWO ? -175 : -200
       const across = side * (isLead ? OUTSIDE : INSIDE)
       // The leads are nearer the middle when they pass their partner
-      const pastPartner = Math.abs(homeAhead) - (isLead ? 1 : -1) * PASSING_PARTNER
+      const pastPartner = homeDistance(home) - (isLead ? 1 : -1) * PASSING_PARTNER
       const passing: Point[] = [
         pointSeenFrom(home, { ahead: 0, right: across }),
         pointSeenFrom(home, { ahead: pastPartner, right: 0 }),

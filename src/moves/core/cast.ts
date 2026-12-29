@@ -17,7 +17,7 @@ export interface Cast {
   oppositeFollow: Dancer
   /**
    * A point in full-size pixels from the middle of the set, facing it from the leading couple's place. Their own places
-   * are at `ahead` -200 (-175 with only two couples), the lead's at `right` -75 and the follow's at 75.
+   * are at `ahead` -200 (or -TWO_COUPLES_DISTANCE with only two couples), the lead's at `right` -75 and the follow's at 75.
    */
   at: (ahead: number, right: number) => Point
   /** A heading that many degrees clockwise from looking straight ahead, from the leading couple's place */
