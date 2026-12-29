@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { measureRotation, play, setUpDance } from '../helpers/danceFloor'
 import { EndFacing, Formations, Positions, Relationships, Turns, Role } from '../../src/enums'
 import * as M from '../../src/moves'
-import type { Formation, MoveFunction, Position } from '../../src/types'
+import type { Dancer, Formation, MoveFunction, Position } from '../../src/types'
 
-const { EIGHT_HAND_SQUARE } = Formations
+const { EIGHT_HAND_SQUARE, SIX_COUPLE_RING } = Formations
 const LEAD = Positions.FIRST_TOP_LEAD
 const FOLLOW = Positions.FIRST_TOP_FOLLOW
 
@@ -311,6 +311,30 @@ describe('choreography', () => {
     for (const angle of await trackAngles(move, role, beats)) {
       expect(M.shortestTurn(angle, heading).degrees).toBeLessThan(5)
     }
+  })
+
+  it('swings every follow all the way around in the flirtation, before the lead moves on', async () => {
+    const dm = setUpDance(SIX_COUPLE_RING)
+    const { dancers } = dm.state
+    const placeOf = (dancer: Dancer) => {
+      const { x, y } = M.positionManager.get(SIX_COUPLE_RING, dancer.role)
+      const moved = dancer.getTranslation()
+      return { x: x + moved.x, y: y + moved.y }
+    }
+    // How far each lead goes around a follow while they are close enough to hold hands
+    const [lead, follow] = [dancers[Positions.COUPLE_1_LEAD], dancers[Positions.COUPLE_2_FOLLOW]]
+    let [around, before] = [0, 0]
+    await play(dm.performMove(M.flirtation), () => {
+      const [a, b] = [placeOf(lead), placeOf(follow)]
+      const heading = M.headingBetween(b, a)
+      if (Math.hypot(a.x - b.x, a.y - b.y) < 95) {
+        const { turn, degrees } = M.shortestTurn(before, heading)
+        around += turn === Turns.RIGHT ? degrees : -degrees
+      }
+      before = heading
+    })
+    expect(around).toBeGreaterThan(350)
+    expect(around).toBeLessThan(450)
   })
 
   it('never turns anyone back the other way halfway through a turn with their corner', async () => {

@@ -14,14 +14,16 @@ import type { Dancer } from '../../types'
 
 const NUM_COUPLES = 6
 const BEATS_PER_TURN = 4
-const PASSING_ON_BEATS = 1.5
-// Where the leads arrive at each follow, and where they leave her, as headings from hers. They go anticlockwise.
-const [ARRIVING_DEGREES, LEAVING_DEGREES] = [20, -17]
-const MEETING_RADIUS = 215
+const PASSING_ON_BEATS = 1
+// Where the leads arrive at each follow, and where they leave her, as headings from hers. They go anticlockwise. The two
+// are close together, so that it's a full turn and not much more.
+const [ARRIVING_DEGREES, LEAVING_DEGREES] = [8, -8]
+const MEETING_RADIUS = 185
 
 /**
- * Partners turn each other by both hands. The leads pass on to the next follow on their right, turning everyone on the
- * way, until they are back with their partner. They finish on the inside with their backs to the centre.
+ * Partners swing each other once around by both hands. The leads pass on to the next follow on their right, with a full
+ * turn for everyone on the way, until they are back with their partner. They finish on the inside with their backs to the
+ * centre.
  */
 export const flirtation = (): Promise<void> =>
   headerManager.keepTitle('Flirtation', async () => {
@@ -46,7 +48,7 @@ export const flirtation = (): Promise<void> =>
         const nextFollow = pairs[(i + 1) % NUM_COUPLES].follow
         const nextLead = beside(pairs[(i + NUM_COUPLES - 1) % NUM_COUPLES].follow, LEAVING_DEGREES)
         const [leadEnd, followEnd] = [beside(follow, LEAVING_DEGREES), placeOf(follow)]
-        const options = { beats, degrees: 180 }
+        const options = { beats, degrees: 360 }
         return [
           [lead, [turnWith(lead, follow, Turns.RIGHT, {
             ...options,
