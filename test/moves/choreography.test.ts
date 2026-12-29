@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { measureRotation, play, setUpDance } from '../helpers/danceFloor'
-import { EndFacing, Formations, Positions, Relationships, Turns } from '../../src/enums'
+import { EndFacing, Formations, Positions, Relationships, Turns, Role } from '../../src/enums'
 import * as M from '../../src/moves'
 import type { Formation, MoveFunction, Position } from '../../src/types'
 
@@ -290,6 +290,47 @@ describe('choreography', () => {
     await play(dm.performMove(move), () => angles.push(lead.arrowAngle))
     // They start facing the center, with their partner on their right. This is the first beat.
     for (let i = 1; i < 20; i++) expect(angles[i]).toBeGreaterThan(angles[i - 1])
+  })
+
+  it('turns follows over their right shoulder all the way when their partner turns them into place', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const follows = Object.values(dm.state.dancers).filter((dancer) => M.isActive(dancer, Role.FOLLOW))
+    const frames: number[][] = []
+    await play(dm.performMove(M.backToBack), () => frames.push(follows.map((follow) => follow.arrowAngle)))
+    const turning = frames.slice(Math.ceil((frames.length * 3) / 4) + 2)
+    for (let i = 1; i < turning.length; i++) {
+      follows.forEach((_, f) => expect(turning[i][f]).toBeGreaterThan(turning[i - 1][f] - 0.01))
+    }
+    expect(turning[turning.length - 1][0] - turning[0][0]).toBeGreaterThan(180)
+  })
+
+  it('has everyone travel equally far to get back to back', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const dancers = Object.values(dm.state.dancers)
+    const frames: { x: number; y: number }[][] = []
+    await play(dm.performMove(M.backToBack), () => frames.push(dancers.map((dancer) => dancer.getTranslation())))
+    const goingIn = frames.slice(0, Math.floor(frames.length / 4))
+    const distances = dancers.map((_, d) =>
+      goingIn.slice(1).reduce((sum, frame, i) => sum + Math.hypot(frame[d].x - goingIn[i][d].x, frame[d].y - goingIn[i][d].y), 0),
+    )
+    expect(Math.max(...distances) / Math.min(...distances)).toBeLessThan(1.1)
+  })
+
+  it('turns leads left around the contrary follow, and then right around their partner in back to back', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    const leads = Object.values(dm.state.dancers).filter((dancer) => M.isActive(dancer, Role.LEAD))
+    const frames: number[][] = []
+    await play(dm.performMove(M.backToBack), () => frames.push(leads.map((lead) => lead.arrowAngle)))
+    // The follow's turn starts half way through the move, and their partner's after three quarters. At the end of each
+    // they turn out to face someone else, so this looks at the first half.
+    const framesPerBeat = frames.length / 16
+    for (const [startBeat, direction] of [[8, -1], [12, 1]]) {
+      const turning = frames.slice(Math.ceil(startBeat * framesPerBeat) + 2, Math.floor((startBeat + 2) * framesPerBeat) - 2)
+      expect(turning.length).toBeGreaterThan(20)
+      for (let i = 1; i < turning.length; i++) {
+        leads.forEach((_, lead) => expect((turning[i][lead] - turning[i - 1][lead]) * direction).toBeGreaterThan(0))
+      }
+    }
   })
 
   it.each<[string, MoveFunction, number?]>([

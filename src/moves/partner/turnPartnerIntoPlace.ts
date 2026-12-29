@@ -19,6 +19,8 @@ export const turnPartnerIntoPlace = (): Promise<void> =>
           endAt: positionManager.get(formation, dancer.role),
           otherEndAt: positionManager.get(formation, partner),
           endFacing: EndFacing.CENTER,
+          // Follows keep going over their right shoulder
+          turnOut: danceMaster.isLead(dancer.role) ? undefined : Turns.RIGHT,
         }),
       ]
     },

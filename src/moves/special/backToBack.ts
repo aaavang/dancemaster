@@ -1,105 +1,112 @@
-import { EndFacing, MoveTraits, Relationships, Role, StepDirections, Turns } from '../../enums'
-import { face, orbit, together, travel, turn, walkTo } from '../core/actions'
-import { declareTraits } from '../core/defineMove'
-import { isActive } from '../core/isActive'
+import { Formations, MoveTraits, Relationships, StepDirections, Turns } from '../../enums'
+import { headerManager } from '../../header'
+import { declareFormation, declareTraits } from '../core/defineMove'
+import { placeInRing } from '../core/floor'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { relatedSpot, spotOf } from '../core/spots'
-import { forwardOffset, headingBetween, normalizeHeading } from '../core/turn'
+import { dancerOn, pointSeenFrom, spotOf } from '../core/spots'
+import { headingBetween } from '../core/turn'
+import { turnPartnerIntoPlace } from '../partner/turnPartnerIntoPlace'
+import { turnWith } from '../partner/turnWith'
 import { twoThreesSteps } from '../steps/shared'
 import type { Action } from '../core/actions'
-import type { Dancer, Point } from '../../types'
+import type { Dancer, Point, Position, Relationship } from '../../types'
 
-// Full-size pixels between the middle of a ring and the leads standing back to back in it
-const BACK_TO_BACK_DISTANCE = 45
-// How close the leads go around the contrary follow
-const CIRCLING_DISTANCE = 90
+const { PARTNER, CONTRARY } = Relationships
 
-const toward = (from: Point, to: Point, distance: number): Point => {
-  const offset = forwardOffset(headingBetween(from, to), distance * positionManager.scaleFactor)
-  return { x: from.x + offset.x, y: from.y + offset.y }
-}
+/**
+ * The middle of a ring in full-size pixels from the middle of the set, as seen by its top couple, and how far the ring is
+ * turned clockwise from having the follows in line with their homes. This way all four dancers go equally far to get
+ * into the ring, although the top couple have to turn each other further.
+ */
+const RING_MIDDLE = { ahead: -170, right: 50 }
+const RING_TILT = 40
+// From the middle of the ring to the follows, and to the leads who stand back to back
+const [FOLLOW_DISTANCE, LEAD_DISTANCE] = [150, 52]
+// How far from the contrary follow the leads finish turning them, which leaves room to pass the other lead
+const TURNED_DISTANCE = 112
 
-const between = (from: Point, to: Point, part: number): Point => ({
-  x: from.x + (to.x - from.x) * part,
-  y: from.y + (to.y - from.y) * part,
-})
+const related = (spot: Position, relationship: Relationship): Position =>
+  getDanceMaster().getPositionNameFromRelationship(spot, relationship)
 
-/** Where a lead stands in the ring, facing out, and where they leave the contrary follow to go home */
-const planForLead = (home: Point, partner: Point, contrary: Point) => {
-  const middle = between(partner, contrary, 0.5)
-  // Their partner is on their right hand, and the contrary follow on their left
-  const facingOut = normalizeHeading(headingBetween(middle, partner) - 90)
-  const outwards = forwardOffset(facingOut, BACK_TO_BACK_DISTANCE * positionManager.scaleFactor)
-  const inRing = { x: middle.x + outwards.x, y: middle.y + outwards.y }
-  const leaveFrom = toward(contrary, home, CIRCLING_DISTANCE)
-  const degrees = normalizeHeading(headingBetween(contrary, inRing) - headingBetween(contrary, leaveFrom))
-  return { facingOut, inRing, leaveFrom, degrees }
-}
-
-const placeOf = (dancer: Dancer, ...path: (typeof Relationships.PARTNER | typeof Relationships.CONTRARY)[]): Point => {
-  const danceMaster = getDanceMaster()
-  const spot = path.reduce((from, next) => danceMaster.getPositionNameFromRelationship(from, next), spotOf(dancer))
-  return positionManager.get(danceMaster.state.formation, spot)
-}
-
-/** Leads of the tops go past the other lead to get to the far side of the ring, so those take their places first */
-const enterRing = (dancer: Dancer, partner: Point, { facingOut, inRing }: { facingOut: number; inRing: Point }): Action => {
-  if (!spotOf(dancer).includes('-top-')) {
-    return together([walkTo(inRing, { beats: 2.5 })], [face(facingOut, { beats: 4 })])
-  }
-  // The other lead ends up behind you
-  const behind = forwardOffset(facingOut, 2 * BACK_TO_BACK_DISTANCE * positionManager.scaleFactor)
-  const otherLead = { x: inRing.x - behind.x, y: inRing.y - behind.y }
-  // Curve around your partner, then between the two of them, and around the other lead
-  const beside = (from: Point, heading: number): Point => {
-    const offset = forwardOffset(heading, CIRCLING_DISTANCE * positionManager.scaleFactor)
-    return { x: from.x + offset.x, y: from.y + offset.y }
-  }
-  return travel(
-    [
-      beside(partner, headingBetween(partner, placeOf(dancer)) + 45),
-      between(partner, otherLead, 0.5),
-      beside(otherLead, facingOut + 45),
-      inRing,
-    ],
-    { beats: 4, endFacing: facingOut },
+/** Where a couple stand in the ring with their contrary couple, going by the lead's spot */
+const placesInRing = (leadSpot: Position) => {
+  const { formation } = getDanceMaster().state
+  const contraryFollow = related(leadSpot, CONTRARY)
+  const topSpot = [leadSpot, contraryFollow].find((spot) => spot.includes('-top-'))!
+  const middle = pointSeenFrom(topSpot, RING_MIDDLE)
+  const homesHeading = headingBetween(
+    positionManager.get(formation, contraryFollow),
+    positionManager.get(formation, related(leadSpot, PARTNER)),
   )
+  const towardsFollow = homesHeading + RING_TILT
+  // The leads face out, with their partner on their right hand and the contrary follow on their left
+  const facingOut = towardsFollow - 90
+  const contraryPlace = placeInRing({ middle, radius: FOLLOW_DISTANCE }, towardsFollow + 180)
+  const lead = placeInRing({ middle, radius: LEAD_DISTANCE }, facingOut)
+  return {
+    lead,
+    facingOut,
+    follow: placeInRing({ middle, radius: FOLLOW_DISTANCE }, towardsFollow),
+    followFacing: towardsFollow + 180,
+    /** Where the lead is after turning the contrary follow */
+    leadAfterTurn: placeInRing({ middle: contraryPlace, radius: TURNED_DISTANCE }, headingBetween(contraryPlace, lead)),
+  }
 }
 
-const leadActions = (dancer: Dancer): Action[] => {
-  const [home, partner] = [placeOf(dancer), placeOf(dancer, Relationships.PARTNER)]
-  const contrary = positionManager.get(getDanceMaster().state.formation, relatedSpot(dancer, Relationships.CONTRARY))
-  const plan = planForLead(home, partner, contrary)
+/** Turn your partner by the right into the ring, and dance two threes there */
+const turnIntoRing = (dancer: Dancer): Action[] => {
+  const spot = spotOf(dancer)
+  const partnerSpot = related(spot, PARTNER)
+  const isLead = getDanceMaster().isLead(spot)
+  const { lead, follow, facingOut, followFacing } = placesInRing(isLead ? spot : partnerSpot)
   return [
-    enterRing(dancer, partner, plan),
-    ...twoThreesSteps(StepDirections.LEFT),
-    orbit(contrary, Turns.LEFT, plan.degrees, { beats: 4, endAt: plan.leaveFrom, faceToFace: true, byHand: true }),
-    travel([home], { beats: 4, endFacing: EndFacing.CENTER }),
+    turnWith(dancer, dancerOn(partnerSpot), Turns.RIGHT, {
+      beats: 4,
+      degrees: 90,
+      endAt: isLead ? lead : follow,
+      otherEndAt: isLead ? follow : lead,
+      endFacing: isLead ? facingOut : followFacing,
+      // The leads cross on the way, so give them time to turn first
+      movesLate: true,
+    }),
+    ...twoThreesSteps(isLead ? StepDirections.LEFT : StepDirections.RIGHT),
   ]
 }
 
-/** Follows stay in their places, looking across the ring and then at whoever goes around them */
-const followActions = (dancer: Dancer): Action[] => {
-  const { CONTRARY, PARTNER } = Relationships
-  const place = placeOf(dancer)
-  const otherFollow = placeOf(dancer, CONTRARY, PARTNER)
-  const { inRing, degrees } = planForLead(placeOf(dancer, CONTRARY), otherFollow, place)
+/** Once around by the left, nearly back to where they started, and turning out to their own partner on the way */
+const turnContraryByTheLeft = (dancer: Dancer): Action[] => {
+  const spot = spotOf(dancer)
+  const contrarySpot = related(spot, CONTRARY)
+  const isLead = getDanceMaster().isLead(spot)
+  const own = placesInRing(isLead ? spot : related(spot, PARTNER))
+  const others = placesInRing(isLead ? related(contrarySpot, PARTNER) : contrarySpot)
+  const [endAt, otherEndAt, partnerEndAt]: Point[] = isLead
+    ? [own.leadAfterTurn, others.follow, own.follow]
+    : [own.follow, others.leadAfterTurn, own.leadAfterTurn]
   return [
-    face(headingBetween(place, otherFollow), { beats: 4 }),
-    ...twoThreesSteps(StepDirections.RIGHT),
-    face(headingBetween(place, inRing) - degrees / 4, { beats: 1 }),
-    turn(Turns.LEFT, (degrees * 3) / 4, { beats: 3 }),
-    face(EndFacing.CENTER, { beats: 4 }),
+    turnWith(dancer, dancerOn(contrarySpot), Turns.LEFT, {
+      beats: 4,
+      degrees: 360,
+      endAt,
+      otherEndAt,
+      endFacing: headingBetween(endAt, partnerEndAt),
+      alwaysTowards: true,
+    }),
   ]
 }
 
 /**
- * In rings with the contrary couple, the leads stand back to back and the follows face each other. Then the leads let
- * go of their partner, go around the contrary follow by the left, and come home.
+ * Partners turn by the right into a ring with the contrary couple, where the leads stand back to back and the follows
+ * face each other. Then the leads turn the contrary follow once by the left, and their partner by the right into place.
  */
 export const backToBack = (): Promise<void> =>
-  perform((dancer) => (isActive(dancer, Role.LEAD) ? leadActions(dancer) : followActions(dancer)), { title: 'Back to Back' })
+  headerManager.keepTitle('Back to Back', async () => {
+    await perform(turnIntoRing, { title: '' })
+    await perform(turnContraryByTheLeft, { title: '' })
+    await turnPartnerIntoPlace()
+  })
 
 declareTraits([backToBack], MoveTraits.SPINS)
+declareFormation([backToBack], Formations.EIGHT_HAND_SQUARE)
