@@ -140,6 +140,10 @@ describe('choreography', () => {
     ['dancing the double quarter chain', M.doubleQuarterChain, 140],
     ['dancing extended sides', M.extendedSides, 75],
     ['leading around and swinging home', M.leadAroundAndSwingHome, 85],
+    ['skipping across', M.skipAcross, 85],
+    ['standing back to back', M.backToBack, 75],
+    ['dancing around the couple on the left', M.topsDanceAroundCoupleOnLeft, 85],
+    ['dancing around the couple on the right', M.topsDanceAroundCoupleOnRight, 85],
   ])('keeps dancers apart while %s', async (_, move, distance) => {
     expect(await closestApproach(setUpDance(EIGHT_HAND_SQUARE), move)).toBeGreaterThan(distance)
   })
@@ -208,6 +212,10 @@ describe('choreography', () => {
     ['the tops dancing around each other', M.topsDanceAround],
     ['the sides dancing around each other', M.sidesDanceAround],
     ['leading around and swinging home', M.leadAroundAndSwingHome],
+    ['skipping across', M.skipAcross],
+    ['the return chain', M.returnChain],
+    ['extended sides in reel time', M.extendedSidesInReelTime],
+    ['back to back', M.backToBack],
     ['extended sides and the chain back', async () => { await M.extendedSides(); await M.chainBackToPartner() }],
   ])('brings everyone home after %s', async (_, move) => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)

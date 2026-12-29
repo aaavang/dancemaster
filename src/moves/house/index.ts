@@ -1,6 +1,7 @@
 export * from './aroundTheHouse'
 export * from './aroundTheHouseToProgress'
 export * from './couplesDanceAround'
+export * from './danceAroundNextCouple'
 export * from './leadAround'
 export * from './leadAroundAndReturn'
 export * from './leadAroundAndSwingHome'

@@ -1,5 +1,6 @@
 import { DancerLayouts, Positions } from '../../enums'
 import { positionManager } from './positions'
+import { forwardOffset } from './turn'
 import { getDanceMaster } from './registry'
 import type { Dancer, Direction, Formation, Point, Position, Relationship } from '../../types'
 
@@ -16,6 +17,25 @@ export function spotAt(formation: Formation, point: Point): Position | undefined
     const { x, y } = positionManager.get(formation, name)
     return Math.hypot(point.x - x, point.y - y) <= SPOT_TOLERANCE
   })
+}
+
+/** Whoever is on a spot right now */
+export function dancerOn(spot: Position): Dancer {
+  const dancer = Object.values(getDanceMaster().state.dancers).find((d) => spotOf(d) === spot)
+  if (!dancer) throw new Error(`nobody is on ${spot}`)
+  return dancer
+}
+
+/**
+ * A point on the floor as seen from a couple's place, facing the middle of the set. Both distances are from the middle
+ * in full-size pixels: in a square your own couple is 200 behind it, and the couple on your right 200 to its right.
+ */
+export function pointSeenFrom(spot: Position, { ahead, right }: { ahead: number; right: number }): Point {
+  const { setCenter, scaleFactor } = positionManager
+  const { rotation } = positionManager.get(getDanceMaster().state.formation, spot)
+  const forward = forwardOffset(rotation, ahead * scaleFactor)
+  const sideways = forwardOffset(rotation + 90, right * scaleFactor)
+  return { x: setCenter.x + forward.x + sideways.x, y: setCenter.y + forward.y + sideways.y }
 }
 
 /** The spot where a dancer's partner, corner or opposite belongs */

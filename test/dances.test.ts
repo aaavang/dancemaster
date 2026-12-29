@@ -12,6 +12,7 @@ const BARS_IN_THE_BOOK: Record<string, number> = {
   'Walls of Limerick': 32,
   'The Sweets of May': 208,
   "St. Patrick's Day": 456,
+  'Eight-Hand Reel': 360,
 }
 
 const danceAll = async (name: string) => {
@@ -32,7 +33,7 @@ describe('dances', () => {
     expect(bars).toBe(BARS_IN_THE_BOOK[name])
   }, 30000)
 
-  it.each(['The Three Tunes', 'The Sweets of May', "St. Patrick's Day"])('%s brings everyone home facing the center', async (name) => {
+  it.each(['The Three Tunes', 'The Sweets of May', "St. Patrick's Day", 'Eight-Hand Reel'])('%s brings everyone home facing the center', async (name) => {
     const { danceMaster } = await danceAll(name)
     for (const dancer of Object.values(danceMaster.state.dancers)) {
       expect(dancer.currentNamedPosition).toBe(dancer.role)

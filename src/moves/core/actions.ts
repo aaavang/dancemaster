@@ -1,5 +1,6 @@
 import { ActionKinds, Easings, EndFacing, Pivots, StepDirections, Turns } from '../../enums'
 import { forwardOffset, headingBetween, normalizeHeading, oppositeTurn, planTurn, shortestTurn } from './turn'
+import { curveThrough, headingsAlong, unwrapHeadings } from './curve'
 import type { TurnBy, TurnSpec } from './turn'
 import type { Easing, EndFacingType, LeftOrRight, Pivot, Point, Pose, StepDirection } from '../../types'
 
@@ -71,6 +72,13 @@ interface SwingAlongAction {
   options: { beats: number; fullTurns: number; endAt: Point; endFacing?: FaceTarget }
 }
 
+interface TravelAction {
+  kind: typeof ActionKinds.TRAVEL
+  points: Point[]
+  beats: number
+  endFacing?: FaceTarget
+}
+
 interface TogetherAction {
   kind: typeof ActionKinds.TOGETHER
   tracks: Action[][]
@@ -83,6 +91,7 @@ export type Action =
   | OrbitAction
   | WalkToAction
   | SwingAlongAction
+  | TravelAction
   | TogetherAction
 
 /** Move in a straight line without turning. Distances are in full-size pixels and shrink on small screens. */
@@ -139,6 +148,13 @@ export const swingAlong = (
   options: SwingAlongAction['options'],
 ): Action => ({ kind: ActionKinds.SWING_ALONG, middleAt, turn: direction, options })
 
+/**
+ * Dance along a smooth curve through some points, looking where you are going. Turns out to `endFacing` just before
+ * arriving at the last one.
+ */
+export const travel = (points: Point[], { beats, endFacing }: { beats: number; endFacing?: FaceTarget }): Action =>
+  ({ kind: ActionKinds.TRAVEL, points, beats, endFacing })
+
 /** Do several lists of actions at once, such as stepping while turning. Steps ignore the turning. */
 export const together = (...tracks: Action[][]): Action => ({ kind: ActionKinds.TOGETHER, tracks })
 
@@ -172,6 +188,10 @@ const STEP_ANGLES: Record<StepDirection, number> = {
 // Curves are drawn as short straight lines
 const DEGREES_PER_ORBIT_SEGMENT = 15
 const SEGMENTS_PER_CURVED_WALK = 8
+
+const TRAVEL_SEGMENTS_PER_BEAT = 6
+// How fast travelling dancers turn on top of following the curve, when they set off and arrive
+const TRAVEL_TURN_DEGREES_PER_BEAT = 80
 
 // How close partners hold each other when they swing along, and how long they take to get there
 const SWING_RADIUS = 45
@@ -413,6 +433,36 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         }
         addCurve(pointAt, Math.ceil(sweep / DEGREES_PER_ORBIT_SEGMENT), beats)
         addFaceToFaceTurns(startHeading + 180, direction, { sweep, beats, endFacing })
+        beat += beats
+        break
+      }
+      case ActionKinds.TRAVEL: {
+        const { points, beats, endFacing } = action
+        const { rotation } = pose
+        const pointAt = curveThrough([pose, ...points])
+        const segments = Math.ceil(beats * TRAVEL_SEGMENTS_PER_BEAT)
+        addCurve(pointAt, segments, beats)
+
+        const along = unwrapHeadings(headingsAlong(pointAt, segments), rotation)
+        const last = along[segments]
+        const [end] = endFacing === undefined ? [last] : unwrapHeadings([headingOf(endFacing, pose)], last)
+        // How much of the way it takes to turn from or to another heading
+        const partFor = (degrees: number) =>
+          Math.min(0.5, Math.max(0.5, Math.abs(degrees) / TRAVEL_TURN_DEGREES_PER_BEAT) / beats)
+        const [turnIn, turnOut] = [rotation - along[0], end - last]
+        const headingAt = (i: number) => {
+          const progress = i / segments
+          const before = Math.max(0, 1 - progress / partFor(turnIn))
+          const after = Math.max(0, 1 - (1 - progress) / partFor(turnOut))
+          return along[i] + turnIn * before + turnOut * after
+        }
+        for (let i = 0; i < segments; i++) {
+          const change = headingAt(i + 1) - headingAt(i)
+          addTurn(
+            { turn: change < 0 ? Turns.LEFT : Turns.RIGHT, degrees: Math.abs(change), beats: beats / segments },
+            beat + (i * beats) / segments,
+          )
+        }
         beat += beats
         break
       }

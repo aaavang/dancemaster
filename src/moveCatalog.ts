@@ -109,6 +109,17 @@ import {
   topsDanceAround,
   sidesDanceAround,
   risingStep,
+  extendedSidesInReelTime,
+  returnChain,
+  topsDanceAroundCoupleOnLeft,
+  topsDanceAroundCoupleOnRight,
+  aroundTheHouseEndFacingCenter,
+  skipAcross,
+  topLeadsCrossOver,
+  sideLeadsCrossOver,
+  leadsPassOnToTheRight,
+  leadsPassOnToTheLeft,
+  backToBack,
 } from './moves'
 import type { MoveFunction } from './types'
 
@@ -136,6 +147,12 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'sideCouplesCrossOver', func: sideCouplesCrossOver },
     { name: 'leadsChangeWithNextCouple', func: leadsChangeWithNextCouple },
     { name: 'followsChangeWithNextCouple', func: followsChangeWithNextCouple },
+    { name: 'skipAcross', func: skipAcross },
+    { name: 'topLeadsCrossOver', func: topLeadsCrossOver },
+    { name: 'sideLeadsCrossOver', func: sideLeadsCrossOver },
+    { name: 'leadsPassOnToTheRight', func: leadsPassOnToTheRight },
+    { name: 'leadsPassOnToTheLeft', func: leadsPassOnToTheLeft },
+    { name: 'backToBack', func: backToBack },
   ],
   'moves-partner': [
     { name: 'swingPartner', func: swingPartner },
@@ -165,6 +182,7 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'topsAndSidesAdvanceAndRetire', func: topsAndSidesAdvanceAndRetire },
     { name: 'topsAdvanceAndRetire', func: topsAdvanceAndRetire },
     { name: 'sidesAdvanceAndRetire', func: sidesAdvanceAndRetire },
+    { name: 'extendedSidesInReelTime', func: extendedSidesInReelTime },
   ],
   'moves-circle': [
     { name: 'quarterCircleLeft', func: quarterCircleLeft },
@@ -194,6 +212,7 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'chainBackToPartner', func: chainBackToPartner },
     { name: 'topsLadiesChain', func: topsLadiesChain },
     { name: 'sidesLadiesChain', func: sidesLadiesChain },
+    { name: 'returnChain', func: returnChain },
   ],
   'moves-facing': [
     { name: 'faceCenter', func: faceCenter },
@@ -233,6 +252,9 @@ export const moveCategories: Record<string, Array<{ name: string; func: MoveFunc
     { name: 'sidesDanceAround', func: sidesDanceAround },
     { name: 'seeSaw', func: seeSaw },
     { name: 'aroundTheHouseToProgress', func: aroundTheHouseToProgress },
+    { name: 'topsDanceAroundCoupleOnLeft', func: topsDanceAroundCoupleOnLeft },
+    { name: 'topsDanceAroundCoupleOnRight', func: topsDanceAroundCoupleOnRight },
+    { name: 'aroundTheHouseEndFacingCenter', func: aroundTheHouseEndFacingCenter },
   ],
   'moves-theatrical': [
     { name: 'stampAndClap', func: stampAndClap },

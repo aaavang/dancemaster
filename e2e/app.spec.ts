@@ -64,7 +64,7 @@ test('loads with eight dancers and all the controls', async ({ page }) => {
   await expect(page.locator('#formations button')).toHaveText([
     'EIGHT_HAND_SQUARE', 'TWO_FACING_TWO', 'THREE_FACING_THREE',
   ])
-  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May', "St. Patrick's Day"])
+  await expect(page.locator('#dances button')).toHaveText(['The Three Tunes', 'Bonfire Dance', 'Walls of Limerick', 'The Sweets of May', "St. Patrick's Day", 'Eight-Hand Reel'])
   const categories = page.locator('.accordion-body')
   await expect(categories).toHaveCount(8)
   for (const category of await categories.all()) expect(await category.locator('button').count()).toBeGreaterThan(0)
@@ -123,6 +123,7 @@ for (const [dance, lastMove] of [
   ['Walls of Limerick', 'Dance Around'],
   ['The Sweets of May', 'Two Threes'],
   ["St. Patrick's Day", 'Lead Around and Swing Home'],
+  ['Eight-Hand Reel', 'Around the House'],
 ]) {
   test(`dances ${dance} to the end without warnings`, async ({ page }) => {
     test.setTimeout(150_000)
