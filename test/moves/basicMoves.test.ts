@@ -46,6 +46,61 @@ describe('basic moves to put dances together from', () => {
     expect(new Set(Object.values(await measureRotation(dm, M.quarterTurnLeft)))).toEqual(new Set([-90]))
   })
 
+  it.each([EIGHT_HAND_SQUARE, TWO_FACING_TWO, Formations.SIX_COUPLE_RING])(
+    'turns in over the shoulder closest to the centre and out over the other one in %s',
+    async (formation) => {
+      for (const [move, leadTurn] of [[M.quarterTurnIn, 90], [M.quarterTurnOut, -90]] as const) {
+        const dm = setUpDance(formation)
+        const net = await measureRotation(dm, move)
+        // Partners turn towards each other or away from each other
+        for (const { role } of Object.values(dm.state.dancers)) expect(net[role]).toBe(dm.isLead(role) ? leadTurn : -leadTurn)
+      }
+    },
+  )
+
+  it('faces the centre again after turning in twice', async () => {
+    const dm = setUpDance(EIGHT_HAND_SQUARE)
+    await play(dm.performMove(M.quarterTurnIn))
+    const net = await measureRotation(dm, M.quarterTurnIn)
+    expect([net[LEAD], net[Positions.FIRST_TOP_FOLLOW]]).toEqual([-90, 90])
+  })
+
+  it.each<[string, MoveFunction[]]>([
+    ['switching with their partner', [M.switchWithPartner]],
+    ['going to the next couple\'s place', [M.quarterHouseRight]],
+    ['circling', [M.quarterCircleLeft]],
+    ['advancing', [M.advance]],
+    ['sidestepping past the middle', [M.sidestepOneWayRight]],
+    ['turning around', [M.allTurnAround]],
+    ['turning and advancing', [M.quarterTurnRight, M.advance]],
+  ])('goes by where everyone is now after %s', async (_, before) => {
+    for (const [move, isIn] of [[M.quarterTurnIn, true], [M.quarterTurnOut, false]] as const) {
+      const dm = setUpDance(EIGHT_HAND_SQUARE)
+      for (const earlier of before) await play(dm.performMove(earlier))
+      const dancers = Object.values(dm.state.dancers)
+      // How far the centre is to each dancer's right, from where they are and the way they face
+      const toTheRight = dancers.map((dancer) => {
+        const { x, y, rotation } = M.poseOf(dancer)
+        const right = M.forwardOffset(rotation + 90, 1)
+        const { setCenter } = M.positionManager
+        return (setCenter.x - x) * right.x + (setCenter.y - y) * right.y
+      })
+      const net = await measureRotation(dm, move)
+      dancers.forEach(({ role }, i) => {
+        expect(Math.abs(toTheRight[i])).toBeGreaterThan(1)
+        expect(net[role], role).toBe(toTheRight[i] > 0 === isIn ? 90 : -90)
+      })
+    }
+  })
+
+  it('turns in towards the middle of the lines', async () => {
+    const dm = setUpDance(Formations.SIX_COUPLE_LINES)
+    const net = await measureRotation(dm, M.quarterTurnIn)
+    // Couples 1 and 6 are at opposite ends
+    expect(net[Positions.COUPLE_1_LEAD]).toBe(-net[Positions.COUPLE_6_LEAD])
+    expect(net[Positions.COUPLE_1_LEAD]).toBe(-net[Positions.COUPLE_1_FOLLOW])
+  })
+
   it('knows that two quarter turns are half way around', async () => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
     const lead = dm.state.dancers[LEAD]
