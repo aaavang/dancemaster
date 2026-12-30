@@ -11,6 +11,14 @@ import type { Formation, MoveFunction } from './types'
 
 let danceMaster: DanceMaster | undefined
 
+/** Keep the address pointing at the dance on the floor, so it can be copied and shared. Null when it isn't a dance. */
+const showInAddress = (dance: string | null) => {
+  const url = new URL(window.location.href)
+  if (dance === null) url.searchParams.delete('dance')
+  else url.searchParams.set('dance', dance)
+  window.history.replaceState(null, '', url)
+}
+
 window.onload = async () => {
   const danceFloor = document.getElementById('dance-floor') as HTMLDivElement
 
@@ -63,6 +71,7 @@ window.onload = async () => {
     const button = document.createElement('button')
     button.innerHTML = formation
     button.onclick = async () => {
+      showInAddress(null)
       await danceMaster!.transitionToFormation(formation)
     }
     formationButtons.appendChild(button)
@@ -70,10 +79,11 @@ window.onload = async () => {
 
   // Dances
   const danceButtons = document.getElementById('dances')!
-  for (const dance of Object.values(dances)) {
+  for (const [key, dance] of Object.entries(dances)) {
     const button = document.createElement('button')
     button.innerHTML = dance.name
     button.onclick = async () => {
+      showInAddress(key)
       await performDance(dance)
     }
     danceButtons.appendChild(button)
@@ -92,6 +102,7 @@ window.onload = async () => {
       const button = document.createElement('button')
       button.innerHTML = move.name
       button.onclick = () => {
+        showInAddress(null)
         danceMaster!.runMove(move.func)
       }
       container.appendChild(button)
@@ -301,6 +312,7 @@ window.onload = async () => {
   playQueueBtn.addEventListener('click', async () => {
     if (moveQueue.length === 0) return
     playQueueBtn.disabled = true
+    showInAddress(null)
 
     for (const move of moveQueue) {
       await danceMaster!.runMove(move.func)

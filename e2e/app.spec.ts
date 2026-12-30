@@ -209,6 +209,30 @@ test('saves, reloads and plays a list of moves', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('puts the dance in the address, to copy and share', async ({ page }) => {
+  await openApp(page)
+  const danceInAddress = () => new URL(page.url()).searchParams.get('dance')
+  expect(danceInAddress()).toBeNull()
+  await page.getByRole('button', { name: "St. Patrick's Day" }).click()
+  expect(danceInAddress()).toBe("St. Patrick's Day")
+  // The controls close when you choose a dance
+  await page.locator('#panel-toggle').click()
+  await page.clock.runFor(1000)
+  await page.getByRole('button', { name: 'Humours of Bandon' }).click()
+  expect(danceInAddress()).toBe('Humours of Bandon')
+
+  // Whoever opens the link sees the same dance, which is for four
+  await page.goto(page.url())
+  await page.clock.runFor(6000)
+  await expect(page.locator('.dancer[id^="table-"]')).toHaveCount(4)
+  await expect(page.locator('#header')).toContainText('Lead Around')
+  expect(danceInAddress()).toBe('Humours of Bandon')
+
+  // It isn't that dance any more after choosing something else
+  await page.getByRole('button', { name: 'TWO_FACING_TWO' }).click()
+  expect(danceInAddress()).toBeNull()
+})
+
 test('shares a list of moves as a link', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await openApp(page)
