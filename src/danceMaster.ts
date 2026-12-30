@@ -1,7 +1,7 @@
 import { danceMonitor } from './danceMonitor'
 import { canBeDancedIn, forgetParts, getMoveFormations, getMoveTraits, goHome, mingle, positionManager, startOnTheBeat } from './moves'
 import { stopAnimations } from './playback'
-import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
+import { DancerLayouts, Directions, Formations, MoveTraits, Positions, Relationships } from './enums'
 import { Dancer, POOL_COLORS } from './dancer'
 import type { HeaderManager } from './header'
 import type { DanceMasterInstance, DanceMasterState, Direction, Formation, MoveFunction, Position, Relationship } from './types'
@@ -240,12 +240,12 @@ export class DanceMaster implements DanceMasterInstance {
       throw new Error(`${moveName} is danced in ${getMoveFormations(move)!.join(' or ')}`)
     }
     this.latestMove = label ? `${label} ${moveName}` : moveName
-    const session = danceMonitor.beginMove(
-      this.latestMove,
-      Object.values(this.state.dancers),
-      getMoveTraits(move),
-      getSpot,
-    )
+    const traits = getMoveTraits(move)
+    if (traits.has(MoveTraits.CHECKED_IN_PARTS)) {
+      await move()
+      return
+    }
+    const session = danceMonitor.beginMove(this.latestMove, Object.values(this.state.dancers), traits, getSpot)
     try {
       await move()
       danceMonitor.endMove(session, getSpot)

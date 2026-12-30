@@ -248,12 +248,16 @@ export const MoveTraits = {
   LEAVES_SPOT: 'LEAVES_SPOT',
   /** Not choreography, so nothing to check */
   UNCHECKED: 'UNCHECKED',
+  /** Its parts are danced as moves of their own, and checked one by one */
+  CHECKED_IN_PARTS: 'CHECKED_IN_PARTS',
 } as const
 
 export const WarningKinds = {
   FULL_SPIN: 'FULL_SPIN',
   WRONG_WAY: 'WRONG_WAY',
   OVERLAPPING_TURNS: 'OVERLAPPING_TURNS',
+  /** Two moves at the same time want the same dancer in different places */
+  OVERLAPPING_PATHS: 'OVERLAPPING_PATHS',
   UNEXPECTED_HEADING: 'UNEXPECTED_HEADING',
   OFF_SPOT: 'OFF_SPOT',
   SHARED_SPOT: 'SHARED_SPOT',

@@ -49,6 +49,7 @@ function findSharedSpots(dancers: Dancer[]): Map<Position, Dancer[]> {
 export class DanceMonitor {
   private sessions = new Set<MoveSession>()
   private turning = new Set<Dancer>()
+  private walking = new Set<Dancer>()
   private listeners = new Set<(warning: DanceWarning) => void>()
 
   onWarning(listener: (warning: DanceWarning) => void): () => void {
@@ -114,6 +115,20 @@ export class DanceMonitor {
     }
   }
 
+  pathStarted(dancer: Dancer): void {
+    const isOverlapping = this.walking.has(dancer)
+    this.walking.add(dancer)
+    if (!isOverlapping) return
+    for (const session of this.sessions) {
+      if (!session.records.has(dancer) || session.traits.has(MoveTraits.UNCHECKED)) continue
+      this.warn(session, WarningKinds.OVERLAPPING_PATHS, dancer, 'has two places to go to at the same time')
+    }
+  }
+
+  pathFinished(dancer: Dancer): void {
+    this.walking.delete(dancer)
+  }
+
   turnFinished(dancer: Dancer): void {
     this.turning.delete(dancer)
   }
@@ -141,8 +156,7 @@ export class DanceMonitor {
   }
 
   endMove(session: MoveSession, getSpot: SpotLookup): void {
-    this.sessions.delete(session)
-    for (const dancer of session.records.keys()) this.turning.delete(dancer)
+    this.abandonMove(session)
     // When two moves ran at once there is no telling which one was responsible
     if (session.overlapped || session.traits.has(MoveTraits.UNCHECKED)) return
 
@@ -171,13 +185,17 @@ export class DanceMonitor {
   /** Stop watching a move that threw part way through */
   abandonMove(session: MoveSession): void {
     this.sessions.delete(session)
-    for (const dancer of session.records.keys()) this.turning.delete(dancer)
+    for (const dancer of session.records.keys()) {
+      this.turning.delete(dancer)
+      this.walking.delete(dancer)
+    }
   }
 
   /** Stop watching everything, when the dancing is called off */
   abandonAll(): void {
     this.sessions.clear()
     this.turning.clear()
+    this.walking.clear()
   }
 
   private checkSnap(session: MoveSession, record: DancerRecord, { snap }: TurnPlan): void {

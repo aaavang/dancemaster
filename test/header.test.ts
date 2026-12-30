@@ -15,6 +15,12 @@ describe('HeaderManager', () => {
     expect(el.innerHTML).toBe('Advance and Retire - 1')
   })
 
+  it('shows a title as it is written, as anyone can name their own moves', () => {
+    header.update('<img src=x>')
+    expect(el.children).toHaveLength(0)
+    expect(el.textContent).toBe('<img src=x> - 1')
+  })
+
   it('update() with no arg keeps previous text', () => {
     header.update('Swing')
     header.update()

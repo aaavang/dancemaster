@@ -25,11 +25,11 @@ export class HeaderManager {
     if (text && this.keepers === 0) {
       this.text = text
     }
-    this.el.innerHTML = `${this.text} - ${(this.count % 8) + 1}`
+    this.el.textContent = `${this.text} - ${(this.count % 8) + 1}`
   }
 
   clear(): void {
-    this.el.innerHTML = ''
+    this.el.textContent = ''
   }
 
   tick(): void {

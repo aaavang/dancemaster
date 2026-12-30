@@ -1,5 +1,6 @@
 import anime from 'animejs'
 import { BEATS, EndFacing, Pivots, Positions, Relationships, Role } from '../../enums'
+import { danceMonitor } from '../../danceMonitor'
 import { headerManager } from '../../header'
 import { planActions } from './actions'
 import { isActive } from './isActive'
@@ -118,7 +119,12 @@ export async function perform(
 
   const timelines: anime.AnimeInstance[] = [...alongside]
   for (const { dancer, start, plan } of plans) {
-    if (plan.path.length > 0) timelines.push(makePathAnimation(dancer, start, plan))
+    if (plan.path.length > 0) {
+      const walk = makePathAnimation(dancer, start, plan)
+      danceMonitor.pathStarted(dancer)
+      void walk.finished.then(() => danceMonitor.pathFinished(dancer))
+      timelines.push(walk)
+    }
     if (plan.turns.length > 0) timelines.push(makeTurnTimeline(dancer, plan.turns))
   }
   if (countBeats) timelines.push(makeTickerTimeline(Math.max(0, ...plans.map(({ plan }) => plan.beats))))
