@@ -4,7 +4,7 @@
  */
 
 const REPO = 'aaavang/dancemaster'
-// Not the label that starts the agent. Somebody has to read a report before that.
+// How the work-on-feedback skill finds the reports
 const LABEL = 'feedback'
 // A flood of reports stays in the form's own answers instead of filling up GitHub
 const MOST_ISSUES_A_DAY = 20

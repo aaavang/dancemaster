@@ -14,7 +14,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { browserName: 'chromium' },
+      // For example BROWSER_CHANNEL=chrome, to use the one that's installed already
+      use: { browserName: 'chromium', channel: process.env.BROWSER_CHANNEL },
     },
   ],
   webServer: {

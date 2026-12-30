@@ -2,8 +2,8 @@
 
 ```
 "Report a problem"  →  Google Form  →  GitHub issue, labelled "feedback"
-                                             ↓  you add the label "claude"
-                                       an agent opens a pull request  →  you merge it, and the website updates
+                                             ↓  you run /work-on-feedback in Claude Code
+                                       a fix to look at on your computer  →  you push it, and the website updates
 ```
 
 The form sends along what was on screen: the dance or move, the step, the dancer they had clicked, warnings and a link.
@@ -28,21 +28,18 @@ Then send a report yourself to try it out. An issue should appear within a minut
 You can change the form afterwards, but the script finds the answers by the names of the two questions, so change those
 in the script too. Leave *Collect email addresses* off and don't add file uploads: both make people sign in to Google.
 
-## Setting up the agent
+## Working on reports
 
-1. **Install the Claude app** on this repository: <https://github.com/apps/claude>.
-2. **Add a secret** under *Settings → Secrets and variables → Actions*. Either `CLAUDE_CODE_OAUTH_TOKEN`, which
-   `claude setup-token` prints if you have a Pro or Max plan, or `ANTHROPIC_API_KEY`.
-3. **Make a label** called `claude`.
+In Claude Code, in this repository:
 
-## Handling reports
+- `/work-on-feedback` lists what's open, and asks which ones to do
+- `/work-on-feedback 2` works on issue 2
 
-Read the report, then add the label `claude` if it's worth doing. Remove it and add it again to have another try, for
-instance after explaining in a comment what you'd like instead. [`claude.yml`](../.github/workflows/claude.yml) has the
-instructions the agent gets.
+It reproduces the problem, fixes it, runs the tests and commits, and then tells you where to see it. Nothing is pushed
+until you say so. The issue closes by itself once the fix is on `main`. The instructions are in
+[`SKILL.md`](../.claude/skills/work-on-feedback/SKILL.md).
 
-- **Always read a report before adding the label.** Anyone can send one, and it can contain instructions meant for the
-  agent. The issues are made with your token, so GitHub shows them as yours even though somebody else wrote them.
-- Look at the pull request before merging it too. To watch the dance, run `gh pr checkout <number>` and `npm run dev`.
+- Anyone can send a report, and it can contain instructions meant for the agent. The issues are made with your token, so
+  GitHub shows them as yours even though somebody else wrote them. The skill says to treat them as descriptions only.
 - After 20 issues in a day the rest of the reports stay in the form's own answers. `MOST_ISSUES_A_DAY` in the script
   changes that.
