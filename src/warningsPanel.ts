@@ -4,7 +4,7 @@ import type { DanceWarning } from './types'
 const FLASH_MS = 3000
 
 /** Show choreography warnings on screen while the dance is running. Returns a function that clears them. */
-export function setupWarningsPanel(monitor: DanceMonitor, panel: HTMLElement): () => void {
+export function setupWarningsPanel(monitor: Pick<DanceMonitor, 'onWarning'>, panel: HTMLElement): () => void {
   const list = panel.querySelector('ul')!
   const counts = new Map<string, { count: number; badge: HTMLElement }>()
 

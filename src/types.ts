@@ -56,6 +56,7 @@ export interface DanceMasterInstance {
   minglingTimelinesPromise: Promise<unknown[]> | null
   moveSet: MoveFunction[]
   danceFloor: HTMLDivElement
+  latestMove: string
   runMove(move: MoveFunction): Promise<void>
   performMove(move: MoveFunction, label?: string): Promise<void>
   run(): Promise<void>

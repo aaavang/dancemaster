@@ -1,13 +1,15 @@
 import './style.css'
 import { Formations } from './enums'
 import {
-  canBeDancedIn, getMoveFormations, positionManager, registerDanceMaster, mingle, randomizeDancerOffsets,
+  canBeDancedIn, positionManager, registerDanceMaster, mingle, randomizeDancerOffsets,
 } from './moves'
 import { categoryLabels, moveCategories } from './moveCatalog'
+import { compress, decompress } from './compress'
 import { danceMonitor } from './danceMonitor'
 import { setupWarningsPanel } from './warningsPanel'
 import { dances } from './dances'
 import { DanceMaster } from './danceMaster'
+import { describeFormations } from './describeFormations'
 import { describeDance, describeWhatsGoingOn } from './feedback/details'
 import { setUpFormButton } from './feedback/formButton'
 import { headerManager } from './header'
@@ -29,15 +31,6 @@ const choose = (what: Record<string, string>, dance: string | null = null) => {
 }
 
 const isSupported = (move: MoveFunction): boolean => canBeDancedIn(move, danceMaster!.state.formation)
-
-const MOST_FORMATIONS = 3
-
-/** Where you can dance a move that isn't for this formation */
-const describeFormations = (move: MoveFunction): string => {
-  const formations = getMoveFormations(move) ?? []
-  const more = formations.length - MOST_FORMATIONS
-  return `Only in ${formations.slice(0, MOST_FORMATIONS).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
-}
 
 /** Say why a move is gray, if it is */
 const explainUnsupported = (item: HTMLElement, move: MoveFunction, addTo: HTMLElement): void => {
@@ -154,7 +147,7 @@ window.onload = async () => {
   }
   updateMoveButtons()
 
-  // Move Builder
+  // Move List
   const allMoves: Array<{ name: string; func: MoveFunction; category: string }> = []
   for (const [containerId, moves] of Object.entries(moveCategories)) {
     for (const move of moves) {
@@ -165,28 +158,6 @@ window.onload = async () => {
   const movesByName = new Map<string, MoveFunction>()
   for (const move of allMoves) {
     movesByName.set(move.name, move.func)
-  }
-
-  const compressMoveNames = async (names: string[]): Promise<string> => {
-    const text = names.join('|')
-    const blob = new Blob([text])
-    const stream = blob.stream().pipeThrough(new CompressionStream('deflate-raw'))
-    const compressed = new Uint8Array(await new Response(stream).arrayBuffer())
-    let binary = ''
-    for (const b of compressed) binary += String.fromCharCode(b)
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  }
-
-  const decompressMoveNames = async (encoded: string): Promise<string[]> => {
-    let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/')
-    while (base64.length % 4) base64 += '='
-    const binary = atob(base64)
-    const bytes = new Uint8Array(binary.length)
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-    const blob = new Blob([bytes])
-    const stream = blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))
-    const text = await new Response(stream).text()
-    return text.split('|')
   }
 
   const loadQueueFromNames = (names: string[]) => {
@@ -396,7 +367,7 @@ window.onload = async () => {
     const url = new URL(window.location.href)
     url.searchParams.delete('dance')
     url.searchParams.set('formation', danceMaster!.state.formation)
-    url.searchParams.set('moves', await compressMoveNames(moveQueue.map((m) => m.name)))
+    url.searchParams.set('moves', await compress(moveQueue.map((m) => m.name).join('|')))
     return url.toString()
   }
 
@@ -430,8 +401,7 @@ window.onload = async () => {
     choose({ Dance: danceName }, danceName)
     await performDance(dances[danceName])
   } else if (sharedMoves) {
-    const names = await decompressMoveNames(sharedMoves)
-    loadQueueFromNames(names)
+    loadQueueFromNames((await decompress(sharedMoves)).split('|'))
     const cleanUrl = new URL(window.location.href)
     cleanUrl.searchParams.delete('moves')
     cleanUrl.searchParams.delete('formation')

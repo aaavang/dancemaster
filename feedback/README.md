@@ -1,7 +1,7 @@
 # Feedback from the website
 
 ```
-"Report a problem", or "Submit" in the Move Builder
+"Report a problem", or "Submit" in a builder
                      ↓
                 Google Form  →  GitHub issue, labelled "feedback"
                                              ↓  you run /work-on-feedback in Claude Code
@@ -9,7 +9,7 @@
 ```
 
 The form sends along what was on screen: the dance or move, the step, the dancer they had clicked, warnings and a link.
-A submitted dance comes with its formation, its moves and a link that opens it.
+A submitted move or dance comes with its formation, what it's made of, how long it takes and a link that opens it.
 The buttons only appear once `src/feedback/formLink.ts` has a link, so nothing changes on the website before then.
 
 ## Setting up the form

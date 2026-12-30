@@ -78,6 +78,38 @@ test('submits a dance from the move builder', async ({ page }) => {
   expect(new URL(page.url()).search).toBe('')
 })
 
+test('submits a move and a dance from the builders', async ({ page }) => {
+  await useTestForm(page)
+  await page.goto('/move-builder.html')
+  const submit = page.getByRole('button', { name: 'Submit' })
+  await expect(submit).toBeDisabled()
+  await page.locator('#made-name').fill('Tops In')
+  await page.locator('#made-name').press('Enter')
+  await page.locator('#move-list').getByRole('button', { name: 'topsAdvanceAndRetire', exact: true }).click()
+  await submit.click()
+  await expect(page.getByRole('dialog', { name: 'Submit your move' })).toContainText('Your move is filled in already')
+  const move = await sentAlong(page)
+  expect(move).toContain('Submitted move: Tops In')
+  expect(move).toContain('Length: 4 bars · everyone ends at home')
+  expect(move).toContain('Made of: topsAdvanceAndRetire')
+
+  await page.goto('/dance-builder.html')
+  await page.locator('#move-list').getByRole('button', { name: 'Tops In', exact: true }).click()
+  await submit.click()
+  await expect(page.getByRole('dialog', { name: 'Submit your dance' })).toBeVisible()
+  const dance = await sentAlong(page)
+  expect(dance).toContain('Submitted dance: My dance')
+  expect(dance).toContain('Made of: Figure 1: “Tops In”')
+  expect(dance).toContain('Their own moves: “Tops In” = topsAdvanceAndRetire')
+
+  // The link has everything, for somebody who doesn't have that move
+  await page.evaluate(() => localStorage.clear())
+  await page.goto(dance.find((line) => line.startsWith('Link: '))!.replace('Link: ', ''))
+  await expect(page.locator('#dance-title')).toHaveText('My dance')
+  await expect(page.locator('#dance-info')).toHaveText('4 bars · everyone ends at home')
+  await expect(page.locator('#move-list').getByRole('button', { name: 'Tops In', exact: true })).toBeVisible()
+})
+
 test('reports a problem with a move and the dancer you clicked', async ({ page }) => {
   await useTestForm(page)
   await page.clock.install()

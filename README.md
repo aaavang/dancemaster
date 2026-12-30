@@ -9,8 +9,10 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 - **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage, Siege of Carrick, Antrim Reel, An Rince Mór, Rince Fada, Haste to the Wedding, Glencar Reel, Haymakers' Jig, Bridge of Athlone, Waves of Tory, Gates of Derry, Harvest-Time Jig, Fairy Reel, Rakes of Mallow, Siege of Ennis, Duke Reel, Lannigan's Ball, Sixteen-Hand Reel
 - **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor, next to what the book *Ár Rincí Fóirne* says about it (or our own description, if it isn't in there), the dances it's in and its source
 - **Dance Explorer**: Watch any dance at `/dance-explorer.html`, next to a list of its figures, the moves in them and what those are made of. Click any of them to jump there
+- **Move Builder**: Put moves together into new ones at `/move-builder.html`, one after another or at the same time
+- **Dance Builder**: Make a dance out of figures at `/dance-builder.html`, with any of the moves and the ones you made. Both builders keep what you make in your browser, say how long it takes, who doesn't end at home and what looks wrong, and make links to share it
 - **Interactive**: Click dancers to see their role and relationships
-- **Feedback**: "Report a problem" sends what was on screen along with a report, and "Submit" in the Move Builder sends a dance you made. Both become GitHub issues. In Claude Code, `/work-on-feedback` fetches those and works on them. See [`feedback/README.md`](feedback/README.md) for how it works and how to set it up
+- **Feedback**: "Report a problem" sends what was on screen along with a report, and "Submit" in the builders sends a move or dance you made. Both become GitHub issues. In Claude Code, `/work-on-feedback` fetches those and works on them. See [`feedback/README.md`](feedback/README.md) for how it works and how to set it up
 
 ## Getting Started
 
@@ -122,6 +124,7 @@ src/
   moveCatalog.ts    The moves that have buttons, by category
   playback.ts       Pause, stop, slow down and skip ahead in whatever is being danced
   explorer/         The Move Explorer and Dance Explorer pages
+  builder/          The Move Builder and Dance Builder pages
   feedback/         The buttons for reporting a problem and submitting a dance
   warningsPanel.ts  On-screen choreography warnings
   dances.ts         Dance definitions (Three Tunes, Bonfire)

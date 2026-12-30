@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Move Builder - Dance Master</title>
+</head>
+<body>
+<nav id="sidebar">
+    <header>
+        <h1>Move Builder</h1>
+        <a href="/">Dance Master</a>
+        <a href="/dance-builder.html">Dance Builder</a>
+        <a href="/dance-explorer.html">Dance Explorer</a>
+        <a href="/explorer.html">Move Explorer</a>
+        <input type="search" id="explorer-search" placeholder="Search moves..." aria-label="Search moves" autocomplete="off" />
+        <p id="adding-to" role="status"></p>
+    </header>
+    <div id="move-list" class="choices"></div>
+</nav>
+<main>
+    <div id="toolbar">
+        <div id="move-heading">
+            <h2 id="dance-title"></h2>
+            <div id="dance-info"></div>
+        </div>
+        <button id="play">Play</button>
+        <button id="restart">Restart</button>
+        <label>Speed
+            <select id="speed">
+                <option value="0.25">¼×</option>
+                <option value="0.5">½×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+            </select>
+        </label>
+        <label>Formation <select id="formation"></select></label>
+        <label title="Click a dancer to only see their path"><input type="checkbox" id="show-paths" checked /> Show paths</label>
+        <button id="report" hidden>Report a problem</button>
+    </div>
+    <div id="floor-and-text">
+        <div id="stage">
+            <svg id="trails" aria-hidden="true"></svg>
+            <div id="dance-floor"></div>
+            <div id="header"></div>
+            <div id="dance-warnings" role="status" hidden>
+                <button aria-label="Clear warnings">&#10005;</button>
+                <strong>Choreography warnings</strong>
+                <ul></ul>
+            </div>
+        </div>
+        <aside id="about" aria-label="Your move">
+            <div id="made-file">
+                <select id="made-choice" aria-label="Your moves"></select>
+                <button id="made-new">New</button>
+                <button id="made-delete">Delete</button>
+                <label>Name <input id="made-name" maxlength="60" autocomplete="off" /></label>
+                <p id="made-note" role="status"></p>
+            </div>
+            <div id="parts-heading">
+                <h3>Steps</h3>
+                <button id="made-undo">Undo</button>
+            </div>
+            <div id="dance-parts"></div>
+            <div id="made-actions">
+                <button id="add-figure" hidden>Add figure</button>
+                <button id="made-share">Share</button>
+                <button id="made-submit" hidden>Submit</button>
+            </div>
+        </aside>
+    </div>
+</main>
+<script type="module" src="/src/builder/moveBuilder.ts"></script>
+</body>
+</html>

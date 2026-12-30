@@ -5,7 +5,7 @@ interface FormOptions {
   /** What the form is for this time */
   title: string
   /** What to write, if the form's own question doesn't say it */
-  hint?: string
+  hint?: string | (() => Promise<string>)
   /** What to send along */
   describe: () => string | Promise<string>
   /** Hold everything still while someone writes, and carry on afterwards */
@@ -43,11 +43,12 @@ export function setUpFormButton(button: HTMLButtonElement, options: FormOptions)
   button.hidden = false
   button.addEventListener('click', async () => {
     const link = fillIn(FORM_LINK, await options.describe())
+    const advice = typeof options.hint === 'function' ? await options.hint() : options.hint ?? ''
     if (dialog.open) return
     options.pause()
     dialog.setAttribute('aria-label', options.title)
-    hint.textContent = options.hint ?? ''
-    hint.hidden = !options.hint
+    hint.textContent = advice
+    hint.hidden = !advice
     newTab.href = link
     form.src = `${link}&embedded=true`
     dialog.addEventListener('close', () => {

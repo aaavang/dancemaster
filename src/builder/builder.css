@@ -1,0 +1,200 @@
+.choices button:disabled {
+    color: #767676;
+    cursor: default;
+}
+
+.choices button:disabled:hover {
+    background: none;
+}
+
+.own-move {
+    display: flex;
+    align-items: center;
+}
+
+.own-move[hidden] {
+    display: none;
+}
+
+.own-move a {
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+#adding-to {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #555;
+    overflow-wrap: anywhere;
+}
+
+#made-file,
+#made-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #ccc;
+    font-size: 13px;
+}
+
+#made-choice {
+    flex: 1;
+    min-width: 0;
+}
+
+#made-file label {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    gap: 6px;
+}
+
+#made-name {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+}
+
+#made-note:empty {
+    display: none;
+}
+
+#made-note {
+    margin: 0;
+    color: #a33;
+}
+
+#made-actions {
+    border-top: 1px solid #ccc;
+    border-bottom: none;
+}
+
+#made-actions button {
+    flex: 1;
+    padding: 6px 10px;
+}
+
+#made-actions button[hidden] {
+    display: none;
+}
+
+#made-submit:not(:disabled) {
+    border: 1px solid #3a6ce7;
+    border-radius: 4px;
+    background: #3a6ce7;
+    color: white;
+}
+
+.part input {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 5px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: bold;
+}
+
+.part input:hover,
+.part input:focus {
+    border-color: #999;
+}
+
+/* Only its bars, next to its name */
+.part input + .jump {
+    flex: none;
+}
+
+.part .jump {
+    align-items: center;
+}
+
+.part .jump:first-child {
+    margin-left: 0;
+}
+
+.part .edit,
+.together .edit {
+    flex: 0 0 22px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: 14px;
+    opacity: 0.65;
+    cursor: pointer;
+}
+
+.part .edit:not(:disabled):hover,
+.together .edit:hover {
+    background: rgba(0, 0, 0, 0.15);
+    opacity: 1;
+}
+
+.part .edit:disabled {
+    opacity: 0.2;
+    cursor: default;
+}
+
+.part .unsupported small,
+.together .unsupported small {
+    display: block;
+}
+
+#dance-parts .together {
+    margin-left: 14px;
+}
+
+.together li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 0 2px 6px;
+    overflow-wrap: anywhere;
+}
+
+/* Where the next move goes */
+.target > .part {
+    box-shadow: inset 3px 0 #3a6ce7;
+}
+
+.drop-here {
+    box-shadow: 0 -2px #3a6ce7;
+}
+
+.empty {
+    padding: 4px 6px;
+    color: #555;
+}
+
+/* There's too much here for a small screen, so there you scroll through it */
+@media (max-width: 768px) {
+    html,
+    body {
+        height: auto;
+        overflow: visible;
+    }
+
+    body {
+        grid-template-rows: 45vh auto;
+    }
+
+    #stage {
+        flex: 0 0 55vh;
+    }
+
+    #about:has(#dance-parts) {
+        flex-basis: auto;
+    }
+
+    .part .edit,
+    .together .edit {
+        flex-basis: 30px;
+        min-height: 30px;
+    }
+}

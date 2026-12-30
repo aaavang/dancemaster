@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { setUpDance } from './helpers/danceFloor'
 import { Formations } from '../src/enums'
-import { describeDance, describeWhatsGoingOn, fillIn } from '../src/feedback/details'
+import { describeDance, describeMade, describeWhatsGoingOn, fillIn } from '../src/feedback/details'
 
 const REPORT = 'What looks wrong, or what could be better?'
 const DETAILS = 'What was on screen (filled in for you, please leave it as it is)'
@@ -94,6 +94,25 @@ describe('what is sent along with a report', () => {
       'Version: development',
       'Move list: heyes, seeSaw',
     ])
+  })
+
+  it('says what is in something from the builders, without a link that would be cut off', () => {
+    const formation = Formations.EIGHT_HAND_SQUARE
+    const made = { name: 'My dance', formation, figures: [{ name: 'In', steps: [['seeSaw'], ['Over, Back', 'fullChain']] }, { name: 'Out', steps: [['seeSaw']] }] }
+    const moves = [{ name: 'Over, Back', formation, figures: [{ name: '', steps: [['heyes']] }] }]
+    const describe = (link: string) =>
+      describeMade({ label: 'Dance', made, moves, length: '8 bars', warnings: ['one', 'two'], link }).split('\n')
+    expect(describe('https://example.com/?made=abc')).toEqual([
+      'Submitted dance: My dance',
+      'Formation: EIGHT_HAND_SQUARE',
+      'Length: 8 bars',
+      'Link: https://example.com/?made=abc',
+      'Version: development',
+      'Made of: In: seeSaw, “Over, Back” + fullChain | Out: seeSaw',
+      'Their own moves: “Over, Back” = heyes',
+      'Warnings: one; two',
+    ])
+    expect(describe('x'.repeat(1400))[3]).toBe('Link: too long to fill in, so it should be in the report')
   })
 
   it('fits in the link to the form', () => {

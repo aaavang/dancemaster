@@ -7,10 +7,10 @@ import { BEATS_PER_BAR } from '../enums'
 import { describeWhatsGoingOn } from '../feedback/details'
 import { setUpFormButton } from '../feedback/formButton'
 import { headerManager } from '../header'
-import { positionManager, registerDanceMaster, watchParts } from '../moves'
-import { isSkipping } from '../playback'
+import { positionManager, registerDanceMaster } from '../moves'
 import { setupWarningsPanel } from '../warningsPanel'
-import { danceFrom, outlineDance } from './outline'
+import { DancePlayer } from './dancePlayer'
+import { outlineDance } from './outline'
 import { PartTree } from './partTree'
 import { PlayControls, Playing } from './playControls'
 import { Trails } from './trails'
@@ -45,10 +45,6 @@ const controls = new PlayControls(() => {
 const buttons = new Map<string, HTMLButtonElement>()
 const outlines = new Map<string, OutlinePart[]>()
 let selected = ''
-/** The move of the dance that's being danced, or the last one */
-let currentMove: string | undefined
-// Goes up every time something starts, so anything left over from before knows to give up
-let currentRun = 0
 
 /** So it can be copied and shared */
 const setAddress = (part?: string) => {
@@ -59,53 +55,14 @@ const setAddress = (part?: string) => {
   window.history.replaceState(null, '', url)
 }
 
-// Figures are '0' and the moves in them are '0.0'
-const isMoveOfTheDance = (id: string) => id.split('.').length === 2
-
-/** Parts that are being danced. While skipping, only the ones that haven't ended when it gets there matter. */
-const danced = new Set<string>()
-watchParts({
-  onStart: ({ id }) => {
-    danced.add(id)
-    if (isMoveOfTheDance(id)) currentMove = id
-    if (isSkipping()) return
-    // The paths of a whole dance would cover the floor
-    if (isMoveOfTheDance(id)) trails.clear()
-    tree.start(id)
-  },
-  onEnd: ({ id }) => {
-    danced.delete(id)
-    if (!isSkipping()) tree.end(id)
-  },
-})
-
 const explain = (error: unknown) => {
   console.error(error)
   info.textContent = `Something went wrong: ${(error as Error).message}`
   controls.state = Playing.FINISHED
 }
 
-/** Dance from a part of the dance on, or all of it */
-async function playFrom(id?: string): Promise<void> {
-  const run = ++currentRun
-  tree.endAll()
-  danced.clear()
-  currentMove = undefined
-  controls.state = Playing.YES
-  try {
-    const { dancing } = await danceFrom(danceMaster, dances[selected], id)
-    // Those before it were danced out of sight
-    if (id !== undefined) {
-      clearWarnings()
-      danced.forEach((part) => tree.start(part))
-    }
-    trails.clear()
-    await dancing
-    if (run === currentRun) controls.state = Playing.FINISHED
-  } catch (e) {
-    if (run === currentRun) explain(e)
-  }
-}
+const player = new DancePlayer({ danceMaster, controls, trails, clearWarnings, list: tree, onError: explain })
+const playFrom = (id?: string) => player.playFrom(dances[selected], id)
 
 async function select(name: string, part?: string): Promise<void> {
   buttons.get(selected)?.removeAttribute('aria-current')
@@ -117,17 +74,17 @@ async function select(name: string, part?: string): Promise<void> {
   info.textContent = ''
   tree.show([])
 
-  const run = ++currentRun
+  const isCurrent = player.begin()
   let outline = outlines.get(name)
   if (!outline) {
     try {
       outline = await outlineDance(danceMaster, dances[name])
       outlines.set(name, outline)
     } catch (e) {
-      if (run === currentRun) explain(e)
+      if (isCurrent()) explain(e)
       return
     }
-    if (run !== currentRun) return
+    if (!isCurrent()) return
   }
   clearWarnings()
   tree.show(outline)
@@ -159,7 +116,7 @@ for (const [key, { name }] of Object.entries(dances)) {
 openAll.addEventListener('change', () => (openAll.checked ? tree.openAll() : tree.openFigures()))
 window.addEventListener('resize', () => {
   fitToStage()
-  void playFrom(currentMove)
+  void playFrom(player.currentMove)
 })
 
 const params = new URLSearchParams(window.location.search)

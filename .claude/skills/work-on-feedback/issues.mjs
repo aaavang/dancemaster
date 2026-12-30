@@ -27,7 +27,7 @@ async function list() {
   const issues = await ask(`/issues?labels=${LABEL}&state=open&sort=created&direction=asc&per_page=100`)
   if (issues.length === 0) console.log('There is no open feedback.')
   for (const issue of issues) {
-    const about = issue.body?.match(/^(Submitted dance|Dance|Move|Move list): .*/m)?.[0] ?? 'It does not say which dance or move'
+    const about = issue.body?.match(/^(Submitted dance|Submitted move|Dance|Move|Move list): .*/m)?.[0] ?? 'It does not say which dance or move'
     console.log(`#${issue.number} ${issue.title}\n    ${about} | ${labelsOf(issue)} | ${day(issue.created_at)} | ${issue.comments} comments`)
   }
 }
