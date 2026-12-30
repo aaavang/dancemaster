@@ -1,12 +1,12 @@
 import { Relationships, Turns } from '../../enums'
 import { turn } from '../core/actions'
 import { WITH_COUPLES } from '../core/formationSets'
-import { perform, poseOf } from '../core/perform'
+import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { relatedSpot } from '../core/spots'
 import { headingBetween, oppositeTurn, shortestTurn } from '../core/turn'
 import { updateTurnedAround } from '../core/turnedAround'
+import { poseOf, whereIs } from '../core/whereabouts'
 import type { Dancer, LeftOrRight, Point, Pose } from '../../types'
 
 /** Which shoulder is closest to a point, or neither when it's straight ahead or behind */
@@ -24,7 +24,7 @@ const inwards = (dancer: Dancer): LeftOrRight => {
   const pose = poseOf(dancer)
   const partnerShoulder = () =>
     WITH_COUPLES.includes(formation)
-      ? shoulderClosestTo(pose, positionManager.get(formation, relatedSpot(dancer, Relationships.PARTNER)))
+      ? shoulderClosestTo(pose, whereIs(dancer, Relationships.PARTNER))
       : undefined
   return shoulderClosestTo(pose, positionManager.setCenter) ?? partnerShoulder() ?? Turns.RIGHT
 }

@@ -1,6 +1,6 @@
 import { walkTo } from '../core/actions'
 import { performParts } from '../core/cast'
-import { poseOf } from '../core/perform'
+import { poseOf } from '../core/whereabouts'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { turnWith } from '../partner/turnWith'

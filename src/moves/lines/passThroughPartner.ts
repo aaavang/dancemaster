@@ -2,8 +2,9 @@ import { Formations, Turns } from '../../enums'
 import { travel, turn } from '../core/actions'
 import { declareFormation } from '../core/defineMove'
 import { placeOf } from '../core/floor'
-import { perform, poseOf } from '../core/perform'
+import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
+import { poseOf } from '../core/whereabouts'
 import type { Point } from '../../types'
 
 // How far each partner keeps to their left, in full-size pixels

@@ -284,6 +284,9 @@ const TURN_IN_BEATS = 1.5
 const LONGEST_TURN_IN_BEATS = 2
 const SMOOTH_DEGREES_PER_BEAT = 118
 const FASTEST_DEGREES_PER_BEAT = 135
+/** Faster than this is a snap, so in a turn this short it's better to turn the other way */
+const SNAP_DEGREES_PER_BEAT = 150
+const SHORT_TURN_BEATS = 2
 /** From this far around, someone is behind you, and you can turn towards them either way */
 const BEHIND_DEGREES = 150
 /**
@@ -439,12 +442,16 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
 
     const towards = shortestOnwards(pose.rotation, facingBefore)
     const isBehind = Math.abs(towards) > BEHIND_DEGREES
-    const inBeats =
+    const shortestAfter = (someBeats: number) => shortestOnwards(pose.rotation, facingAt(someBeats / beats))
+    const comfortableInBeats =
       Math.abs(towards) < 1 ? 0 : turnInBeats(isBehind ? 0 : towards, { sweepPerBeat, totalBeats: beats, outBeats })
+    const comfortable = isBehind ? shortestAfter(comfortableInBeats) : towards + sweepPerBeat * comfortableInBeats
+    // Someone who faces nearly the other way before a short turn can't catch up, so they meet the other one at the end
+    const isTooFast =
+      !turnsOut && beats <= SHORT_TURN_BEATS && Math.abs(comfortable) > SNAP_DEGREES_PER_BEAT * comfortableInBeats
+    const inBeats = isTooFast ? beats : comfortableInBeats
     if (inBeats > 0) {
-      const wanted = isBehind
-        ? shortestOnwards(pose.rotation, facingAt(inBeats / beats))
-        : towards + sweepPerBeat * inBeats
+      const wanted = isTooFast ? shortestAfter(beats) : comfortable
       // In a quick turn there may be no time to catch up before turning out again
       const isRushed = turnsOut && inBeats > beats - outBeats - 0.01
       addOnwards(isRushed ? Math.min(wanted, FASTEST_DEGREES_PER_BEAT * inBeats) : wanted, inBeats)

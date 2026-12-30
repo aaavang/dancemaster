@@ -1,5 +1,5 @@
 import anime from 'animejs'
-import { BEATS, EndFacing, Pivots, Positions, Role } from '../../enums'
+import { BEATS, EndFacing, Pivots, Positions, Relationships, Role } from '../../enums'
 import { headerManager } from '../../header'
 import { planActions } from './actions'
 import { isActive } from './isActive'
@@ -8,8 +8,9 @@ import { getDanceMaster } from './registry'
 import { SPOT_TOLERANCE, relatedSpot, spotAt, spotOf } from './spots'
 import { makeTickerTimeline } from './ticker'
 import { headingBetween, headingForEndFacing, makeTurnTimeline } from './turn'
+import { distanceBetween, poseOf } from './whereabouts'
 import type { Action, ActionPlan, Surroundings } from './actions'
-import type { Dancer, Pivot, Point, Pose, Relationship, WhosActive } from '../../types'
+import type { Dancer, Pivot, Point, Pose, Position, Relationship, WhosActive } from '../../types'
 
 interface PerformOptions {
   title: string
@@ -18,27 +19,36 @@ interface PerformOptions {
   countBeats?: boolean
   /** Extra animation to play alongside, such as sounds */
   alongside?: anime.AnimeTimelineInstance[]
+  /** Whose place each dancer takes, for when that isn't on a spot, such as after advancing */
+  endsOn?: (dancer: Dancer) => Position
   /** Called for each active dancer once everyone has finished */
   onFinish?: (dancer: Dancer) => void
 }
 
-/** Where a dancer is on the floor right now, and which way they face */
-export function poseOf(dancer: Dancer): Pose {
-  const home = positionManager.get(getDanceMaster().state.formation, dancer.role)
-  const translation = dancer.getTranslation()
-  return { x: home.x + translation.x, y: home.y + translation.y, rotation: dancer.arrowAngle }
+/** Where a dancer started, and the spot that was theirs. The place may not be on that spot, or on any. */
+interface Whereabouts {
+  start: Pose
+  spot: Position
 }
 
-const distanceBetween = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const whoStartedAt = (everyone: Whereabouts[], point: Point) =>
+  everyone.find(({ start }) => distanceBetween(start, point) <= SPOT_TOLERANCE)
 
-function surroundingsOf(dancer: Dancer, start: Pose): Surroundings {
+function surroundingsOf(dancer: Dancer, start: Pose, everyone: Whereabouts[]): Surroundings {
   const { state } = getDanceMaster()
   const spotPose = (relationship: Relationship) =>
     positionManager.get(state.formation, relatedSpot(dancer, relationship))
 
   const headingOf: Surroundings['headingOf'] = (target, from) => {
-    // Dancers who have walked to another spot face their partner or corner from there
-    const spot = spotAt(state.formation, from) ?? dancer.currentNamedPosition
+    // Dancers who have walked to another spot face their partner or corner from there. Off the spots, they're in the
+    // place of whoever was there before, and face where the others really are.
+    const onSpot = spotAt(state.formation, from)
+    const spot = onSpot ?? whoStartedAt(everyone, from)?.spot ?? dancer.currentNamedPosition
+    if (!onSpot && target in Relationships) {
+      const otherSpot = getDanceMaster().getPositionNameFromRelationship(spot, target as Relationship)
+      const other = everyone.find((someone) => someone.spot === otherSpot)
+      if (other) return headingBetween(from, other.start)
+    }
     if (spot !== Positions.OUT_OF_POSITION) return headingForEndFacing(target, spot)!
     switch (target) {
       case EndFacing.CENTER:
@@ -90,18 +100,20 @@ function makePathAnimation(dancer: Dancer, start: Pose, { path }: ActionPlan): a
  */
 export async function perform(
   actions: Action[] | ((dancer: Dancer) => Action[]),
-  { title, whosActive = Role.ALL, countBeats = true, alongside = [], onFinish }: PerformOptions,
+  { title, whosActive = Role.ALL, countBeats = true, alongside = [], endsOn, onFinish }: PerformOptions,
 ): Promise<void> {
   headerManager.update(title)
   const { state } = getDanceMaster()
 
   // Plan everyone before anyone moves, so dancers agree on where the others are
+  const everyone = Object.values(state.dancers).map((dancer) => ({ start: poseOf(dancer), spot: spotOf(dancer) }))
   const plans = Object.values(state.dancers)
     .filter((dancer) => isActive(dancer, whosActive))
     .map((dancer) => {
       const start = poseOf(dancer)
       const ownActions = typeof actions === 'function' ? actions(dancer) : actions
-      return { dancer, start, plan: planActions(start, ownActions, surroundingsOf(dancer, start)) }
+      const newSpot = endsOn?.(dancer)
+      return { dancer, start, newSpot, plan: planActions(start, ownActions, surroundingsOf(dancer, start, everyone)) }
     })
 
   const timelines: anime.AnimeInstance[] = [...alongside]
@@ -114,9 +126,10 @@ export async function perform(
   timelines.forEach((timeline) => timeline.play())
   await Promise.all(timelines.map((timeline) => timeline.finished))
 
-  for (const { dancer, start, plan } of plans) {
+  for (const { dancer, start, plan, newSpot } of plans) {
     if (distanceBetween(plan.end, start) > SPOT_TOLERANCE) {
-      dancer.currentNamedPosition = spotAt(state.formation, plan.end) ?? dancer.currentNamedPosition
+      dancer.currentNamedPosition = 
+        spotAt(state.formation, plan.end) ?? newSpot ?? dancer.currentNamedPosition
     }
     onFinish?.(dancer)
   }

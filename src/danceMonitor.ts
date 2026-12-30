@@ -8,6 +8,7 @@ const PIXEL_TOLERANCE = 2
 interface DancerRecord {
   dancer: Dancer
   expectedAngle: number
+  startSpot: Position
   startDrift: Point | null
   // Rotation in one direction without turning back
   runDirection: LeftOrRight
@@ -70,6 +71,7 @@ export class DanceMonitor {
           {
             dancer,
             expectedAngle: dancer.arrowAngle,
+            startSpot: dancer.currentNamedPosition,
             startDrift: driftFromSpot(dancer, getSpot),
             runDirection: Turns.RIGHT,
             runDegrees: 0,
@@ -212,10 +214,19 @@ export class DanceMonitor {
     if (session.traits.has(MoveTraits.LEAVES_SPOT)) return
     const drift = driftFromSpot(record.dancer, getSpot)
     if (!drift) return
-    const start = record.startDrift ?? { x: 0, y: 0 }
     const distance = Math.hypot(drift.x, drift.y)
-    const change = Math.hypot(drift.x - start.x, drift.y - start.y)
-    if (distance <= PIXEL_TOLERANCE || change <= PIXEL_TOLERANCE) return
+    if (distance <= PIXEL_TOLERANCE) return
+    // Off the spots already, or in the place of someone who was
+    const { currentNamedPosition } = record.dancer
+    const before = [...session.records.values()].find(({ startSpot }) => startSpot === currentNamedPosition)
+    for (const someone of [record, before]) {
+      const start = someone?.startDrift
+      if (start && Math.hypot(drift.x - start.x, drift.y - start.y) <= PIXEL_TOLERANCE) return
+    }
+    // As far from the new spot as they were from the last one, but in another direction, after circling
+    const { startDrift, startSpot } = record
+    const hasMovedOn = startSpot !== currentNamedPosition
+    if (hasMovedOn && startDrift && Math.abs(distance - Math.hypot(startDrift.x, startDrift.y)) <= PIXEL_TOLERANCE) return
     this.warn(
       session,
       WarningKinds.OFF_SPOT,

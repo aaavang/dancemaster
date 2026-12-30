@@ -9,6 +9,7 @@ import { getDanceMaster } from '../core/registry'
 import { relatedSpot, spotOf } from '../core/spots'
 import { headingBetween, shortestTurn } from '../core/turn'
 import { updateTurnedAround } from '../core/turnedAround'
+import { placesWith } from '../core/whereabouts'
 import type { Dancer, Relationship } from '../../types'
 import type { Action } from '../core/actions'
 
@@ -26,22 +27,22 @@ const ACROSS_INSIDE = 36
  * left passes in front.
  */
 const sidestepPast = (dancer: Dancer, other: Relationship, beats: number): Action => {
-  const { formation } = getDanceMaster().state
-  const [from, to] = [spotOf(dancer), relatedSpot(dancer, other)].map((spot) => positionManager.get(formation, spot))
-  const least = (LEAST_PASSING_DISTANCE * positionManager.scaleFactor) / Math.hypot(to.x - from.x, to.y - from.y)
-  return walkTo(to, { beats, veer: Turns.RIGHT, bulge: Math.max(BULGE, least) })
+  const { own, others } = placesWith(dancer, other)
+  const least = bulgeOf(LEAST_PASSING_DISTANCE, own, others)
+  return walkTo(others, { beats, veer: Turns.RIGHT, bulge: Math.max(BULGE, least) })
 }
 
 export const switchWithPartner = (numBeats = 4): Promise<void> =>
-  perform((dancer) => [sidestepPast(dancer, Relationships.PARTNER, numBeats)], { title: 'Switch With Partner' })
+  perform((dancer) => [sidestepPast(dancer, Relationships.PARTNER, numBeats)], {
+    title: 'Switch With Partner',
+    endsOn: (dancer) => relatedSpot(dancer, Relationships.PARTNER),
+  })
 
 export const fastSwitchWithPartner = (): Promise<void> => switchWithPartner(2)
 
 /** With only two couples, your corner is across the set. Whoever goes to their right passes behind here too. */
 const sidestepAcross = (dancer: Dancer, beats: number): Action => {
-  const { formation } = getDanceMaster().state
-  const from = positionManager.get(formation, spotOf(dancer))
-  const to = positionManager.get(formation, relatedSpot(dancer, Relationships.CORNER))
+  const { own: from, others: to } = placesWith(dancer, Relationships.CORNER)
   const middle = shortestTurn(headingBetween(from, to), headingBetween(from, positionManager.setCenter))
   const curve = middle.turn === Turns.RIGHT ? ACROSS_INSIDE : ACROSS_OUTSIDE
   return walkTo(to, { beats, veer: Turns.RIGHT, bulge: bulgeOf(curve, from, to) })
@@ -63,7 +64,11 @@ export const switchWithCorner = (numBeats = 4): Promise<void> =>
       const looksIn = shortestTurn(dancer.arrowAngle, here.rotation).degrees < FACING_CENTER_DEGREES
       return looksIn ? [together([walk], [face(there.rotation, { beats: numBeats })])] : [walk]
     },
-    { title: 'Switch With Corner', onFinish: updateTurnedAround },
+    {
+      title: 'Switch With Corner',
+      endsOn: (dancer) => relatedSpot(dancer, Relationships.CORNER),
+      onFinish: updateTurnedAround,
+    },
   )
 
 declareFormation([switchWithPartner, fastSwitchWithPartner], ...PARTNERS_SIDE_BY_SIDE)

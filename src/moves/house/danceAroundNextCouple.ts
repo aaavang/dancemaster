@@ -1,10 +1,11 @@
 import { Directions, EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
 import { rotateAround, swingAlong } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
-import { perform, poseOf } from '../core/perform'
+import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { dancerOn, relatedSpot, spotOf } from '../core/spots'
+import { poseOf } from '../core/whereabouts'
 import { middleOfCouple } from './leadingAround'
 import type { Dancer, Direction, Point } from '../../types'
 

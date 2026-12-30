@@ -1,13 +1,14 @@
 import { Directions, Formations } from '../../enums'
 import { declareFormation } from '../core/defineMove'
 import { perform } from '../core/perform'
+import { spotAfterQuarters } from '../core/spots'
 import { circleAround } from './circling'
 import type { Direction } from '../../types'
 
 const quarterCircle = (direction: Direction): Promise<void> =>
   perform(
     (dancer) => circleAround(dancer, direction, [{ quarters: 1, beats: 4 }]),
-    { title: `Quarter Circle ${direction}` },
+    { title: `Quarter Circle ${direction}`, endsOn: (dancer) => spotAfterQuarters(dancer, direction, 1) },
   )
 
 export const quarterCircleLeft = (): Promise<void> => quarterCircle(Directions.LEFT)

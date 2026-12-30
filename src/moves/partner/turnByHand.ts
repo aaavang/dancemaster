@@ -1,8 +1,7 @@
 import { orbit } from '../core/actions'
 import { perform } from '../core/perform'
-import { positionManager } from '../core/positions'
-import { getDanceMaster } from '../core/registry'
 import { relatedSpot, spotOf } from '../core/spots'
+import { placesWith } from '../core/whereabouts'
 import type { Dancer, EndFacingType, LeftOrRight, Relationship, WhosActive } from '../../types'
 
 export interface TurnByHandOptions {
@@ -23,10 +22,10 @@ export const turnByHand = (
 ): Promise<void> =>
   perform(
     (dancer) => {
-      const endSpot = halves % 2 === 0 ? spotOf(dancer) : relatedSpot(dancer, other)
-      const endAt = positionManager.get(getDanceMaster().state.formation, endSpot)
+      const { own, others } = placesWith(dancer, other)
+      const endAt = halves % 2 === 0 ? own : others
       const facing = typeof endFacing === 'function' ? endFacing(dancer) : endFacing
       return [orbit(other, hand, 180 * halves, { beats, endAt, endFacing: facing, faceToFace: true })]
     },
-    { title, whosActive },
+    { title, whosActive, endsOn: (dancer) => (halves % 2 === 0 ? spotOf(dancer) : relatedSpot(dancer, other)) },
   )

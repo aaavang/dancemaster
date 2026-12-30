@@ -1,5 +1,5 @@
 import { swingAlong } from '../core/actions'
-import { poseOf } from '../core/perform'
+import { poseOf } from '../core/whereabouts'
 import { headingBetween, normalizeHeading } from '../core/turn'
 import { Turns } from '../../enums'
 import type { Action, FaceTarget } from '../core/actions'
