@@ -115,7 +115,8 @@ quote(ST_PATRICKS_DAY, 'Double Quarter Chain', 28,
   'turnPartnerOnceByTheRight', 'fastTurnPartnerOnceByTheRight')
 quote(BONFIRE, 'Link Arms', 47,
   'Linking right arms, partners dance two ‘threes’ clockwise, to partner’s place. Release arms. Link left arms and return to face each other as before.',
-  'linkRightArmsHalfway', 'linkLeftArmsHalfway')
+  'linkRightArmsHalfway', 'linkRightArmsHalfwayEndFacingCenter',
+  'linkLeftArmsHalfway', 'linkLeftArmsHalfwayEndFacingCenter')
 quote('The Siege of Carrick', 'Down Centre and Turn', 22,
   'All clap hands together twice to one bar of music, and then hook right arms and turn once in place, (4 bars).',
   'linkRightArmsOnce', 'clapTwice')

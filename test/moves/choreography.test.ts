@@ -80,6 +80,7 @@ describe('choreography', () => {
     ['swingPartner', M.swingPartner, LEAD, 90, 810],
     ['swingToPartnersPlace', M.swingToPartnersPlace, FOLLOW, 270, 630],
     ['linkRightArmsHalfway', M.linkRightArmsHalfway, FOLLOW, 270, 270],
+    ['linkRightArmsHalfwayEndFacingCenter', M.linkRightArmsHalfwayEndFacingCenter, FOLLOW, 0, 360],
     ['turnPartnerOnceByTheRight', M.turnPartnerOnceByTheRight, LEAD, 0, 360],
     ['turnCornerOnceByTheRight', M.turnCornerOnceByTheRight, LEAD, 90, 90],
     ['topCouplesCrossOver', M.topCouplesCrossOver, Positions.SECOND_TOP_LEAD, 180, -180],

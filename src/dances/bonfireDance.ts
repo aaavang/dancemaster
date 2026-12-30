@@ -11,8 +11,8 @@ import {
   sidestepRight,
   sidestepLeft,
   linkRightArmsHalfway,
+  linkRightArmsHalfwayEndFacingCenter,
   linkLeftArmsHalfway,
-  faceCenter,
   followsFaceCenter,
   followsAdvanceToInnerCircle,
   followsInnerQuarterCircleRight,
@@ -43,7 +43,7 @@ export const bonfireDance = new CeiliDance('Bonfire Dance')
   .withPart('Sidestep In and Out', new Moves([sidestepRight], { bars: 4 }))
   .withPart('Link Arms', new Moves([linkRightArmsHalfway, linkLeftArmsHalfway], { bars: 4 }))
   .withPart('Sidestep In and Out', new Moves([sidestepLeft], { bars: 4 }))
-  .withPart('Link Arms', new Moves([linkLeftArmsHalfway, linkRightArmsHalfway, faceCenter], { bars: 4 }))
+  .withPart('Link Arms', new Moves([linkLeftArmsHalfway, linkRightArmsHalfwayEndFacingCenter], { bars: 4 }))
   .withPart(
     'The Rose (Follows)',
     new Moves([

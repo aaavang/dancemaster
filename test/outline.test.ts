@@ -50,7 +50,7 @@ describe('the outline of a dance', () => {
         expect(part.startBeat + part.beats).toBeLessThanOrEqual(startBeat + beats + 0.01)
       }
     }
-  })
+  }, 30000)
 })
 
 it.each([

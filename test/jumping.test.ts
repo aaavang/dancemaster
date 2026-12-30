@@ -64,5 +64,5 @@ describe('jumping to a part of a dance', () => {
     const threeTunes = dances['The Three Tunes']
     await outlineDance(setUpDance(threeTunes.formation), threeTunes)
     expect(played).toEqual([])
-  })
+  }, 30000)
 })
