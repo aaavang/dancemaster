@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { setUpDance } from './helpers/danceFloor'
 import { Formations } from '../src/enums'
-import { describeWhatsGoingOn, fillIn } from '../src/feedback/details'
+import { describeDance, describeWhatsGoingOn, fillIn } from '../src/feedback/details'
 
 const REPORT = 'What looks wrong, or what could be better?'
 const DETAILS = 'What was on screen (filled in for you, please leave it as it is)'
@@ -83,6 +83,17 @@ describe('what is sent along with a report', () => {
     expect(details).toContain('Step: Humours of Bandon / Body #2 square')
     expect(details).toContain(`Link: ${window.location.href}`)
     expect(details.join('\n')).not.toMatch(/Clicked dancer|Warnings/)
+  })
+
+  it('says what is in a dance somebody made', () => {
+    const details = describeDance(Formations.TWO_FACING_TWO, ['heyes', 'seeSaw'], 'https://example.com/?moves=abc')
+    expect(details.split('\n')).toEqual([
+      'Submitted dance: 2 moves',
+      'Formation: TWO_FACING_TWO',
+      'Link: https://example.com/?moves=abc',
+      'Version: development',
+      'Move list: heyes, seeSaw',
+    ])
   })
 
   it('fits in the link to the form', () => {

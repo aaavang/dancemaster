@@ -5,7 +5,7 @@ import { DanceMaster } from '../danceMaster'
 import { dances } from '../dances'
 import { BEATS_PER_BAR } from '../enums'
 import { describeWhatsGoingOn } from '../feedback/details'
-import { setUpReportButton } from '../feedback/reportButton'
+import { setUpFormButton } from '../feedback/formButton'
 import { headerManager } from '../header'
 import { positionManager, registerDanceMaster, watchParts } from '../moves'
 import { isSkipping } from '../playback'
@@ -141,7 +141,8 @@ async function select(name: string, part?: string): Promise<void> {
   void playFrom(start)
 }
 
-setUpReportButton(find<HTMLButtonElement>('#report'), {
+setUpFormButton(find<HTMLButtonElement>('#report'), {
+  title: 'Report a problem',
   describe: () => describeWhatsGoingOn(danceMaster, { Dance: selected, 'Clicked dancer': trails.followed }),
   pause: () => controls.pauseForReport(),
   resume: () => controls.resumeAfterReport(),

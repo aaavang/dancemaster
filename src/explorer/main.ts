@@ -4,7 +4,7 @@ import { danceMonitor } from '../danceMonitor'
 import { DanceMaster } from '../danceMaster'
 import { BEATS_PER_BAR, Formations, MoveTraits } from '../enums'
 import { describeWhatsGoingOn } from '../feedback/details'
-import { setUpReportButton } from '../feedback/reportButton'
+import { setUpFormButton } from '../feedback/formButton'
 import { headerManager } from '../header'
 import { categoryLabels, moveCategories } from '../moveCatalog'
 import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
@@ -154,7 +154,8 @@ function startOver(): void {
   void playFromHome()
 }
 
-setUpReportButton(find<HTMLButtonElement>('#report'), {
+setUpFormButton(find<HTMLButtonElement>('#report'), {
+  title: 'Report a problem',
   describe: () => describeWhatsGoingOn(danceMaster, { Move: selected, 'Clicked dancer': trails.followed }),
   pause: () => controls.pauseForReport(),
   resume: () => controls.resumeAfterReport(),

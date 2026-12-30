@@ -239,6 +239,7 @@ body {
 
 #move-builder-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-top: 8px;
 }
@@ -463,6 +464,10 @@ body > #report {
     display: flex;
     align-items: center;
     justify-content: space-between;
+}
+
+#report-dialog p {
+    margin: 0;
 }
 
 #report-dialog iframe {

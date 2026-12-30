@@ -8,8 +8,8 @@ import { danceMonitor } from './danceMonitor'
 import { setupWarningsPanel } from './warningsPanel'
 import { dances } from './dances'
 import { DanceMaster } from './danceMaster'
-import { describeWhatsGoingOn } from './feedback/details'
-import { setUpReportButton } from './feedback/reportButton'
+import { describeDance, describeWhatsGoingOn } from './feedback/details'
+import { setUpFormButton } from './feedback/formButton'
 import { headerManager } from './header'
 import { pauseAnimations, resumeAnimations } from './playback'
 import type { Formation, MoveFunction } from './types'
@@ -65,7 +65,8 @@ window.onload = async () => {
     danceMaster!.adjustPositions()
   })
 
-  setUpReportButton(document.getElementById('report') as HTMLButtonElement, {
+  setUpFormButton(document.getElementById('report') as HTMLButtonElement, {
+    title: 'Report a problem',
     describe: () => describeWhatsGoingOn(danceMaster!, chosen),
     pause: pauseAnimations,
     resume: resumeAnimations,
@@ -206,6 +207,7 @@ window.onload = async () => {
   const saveQueueBtn = document.getElementById('save-queue') as HTMLButtonElement
   const loadQueueBtn = document.getElementById('load-queue') as HTMLButtonElement
   const shareQueueBtn = document.getElementById('share-queue') as HTMLButtonElement
+  const submitQueueBtn = document.getElementById('submit-queue') as HTMLButtonElement
   let highlightedIndex = -1
   let isPlayingQueue = false
 
@@ -217,6 +219,7 @@ window.onload = async () => {
     clearQueueBtn.disabled = !hasItems
     saveQueueBtn.disabled = !hasItems
     shareQueueBtn.disabled = !hasItems
+    submitQueueBtn.disabled = !hasItems
     loadQueueBtn.disabled = !localStorage.getItem(STORAGE_KEY)
   }
 
@@ -388,15 +391,29 @@ window.onload = async () => {
     loadQueueFromNames(JSON.parse(stored))
   })
 
-  shareQueueBtn.addEventListener('click', async () => {
-    if (moveQueue.length === 0) return
-    const encoded = await compressMoveNames(moveQueue.map((m) => m.name))
+  /** Opens the list for somebody else, in the formation it's for */
+  const linkToQueue = async (): Promise<string> => {
     const url = new URL(window.location.href)
     url.searchParams.delete('dance')
-    url.searchParams.set('moves', encoded)
-    await navigator.clipboard.writeText(url.toString())
+    url.searchParams.set('formation', danceMaster!.state.formation)
+    url.searchParams.set('moves', await compressMoveNames(moveQueue.map((m) => m.name)))
+    return url.toString()
+  }
+
+  shareQueueBtn.addEventListener('click', async () => {
+    if (moveQueue.length === 0) return
+    await navigator.clipboard.writeText(await linkToQueue())
     shareQueueBtn.textContent = 'Copied!'
     setTimeout(() => { shareQueueBtn.textContent = 'Share' }, 1500)
+  })
+
+  setUpFormButton(submitQueueBtn, {
+    title: 'Submit your dance',
+    hint: "Tell us what your dance is called, and anything else we should know about it. The moves are filled in already.",
+    describe: async () =>
+      describeDance(danceMaster!.state.formation, moveQueue.map(({ name }) => name), await linkToQueue()),
+    pause: pauseAnimations,
+    resume: resumeAnimations,
   })
 
   danceMaster.onFormationChange = () => {
@@ -417,11 +434,14 @@ window.onload = async () => {
     loadQueueFromNames(names)
     const cleanUrl = new URL(window.location.href)
     cleanUrl.searchParams.delete('moves')
+    cleanUrl.searchParams.delete('formation')
     window.history.replaceState(null, '', cleanUrl.toString())
     if (window.innerWidth <= 768) {
       controls.classList.add('panel-open')
       panelToggle.innerHTML = '&#10005;'
     }
+    const formation = Object.values(Formations).find((name) => name === params.get('formation'))
+    if (formation && formation !== danceMaster.state.formation) await danceMaster.transitionToFormation(formation)
   } else {
     await danceMaster.runMove(randomizeDancerOffsets)
     await danceMaster.runMove(mingle)

@@ -52,6 +52,11 @@ What the report says was on screen:
 **Stop and ask the user** if you can't reproduce it, if it could mean different things, or if the book says that the
 dancing is right already. Say what you measured, and offer words for a reply on the issue.
 
+**A line that says `Submitted dance`** means somebody made a dance with the Move Builder and would like it on the website.
+Nothing is broken. `Link` opens it with all its moves in the right formation; `Move list` can be cut off. Tell the user
+what it's called and how it looks: the moves in order, how long it takes, any warnings, and whether everyone ends up
+home. Add it to `src/dances/` only if the user wants it.
+
 ## 4. Fix it
 
 - Write the test that fails first, then the smallest change that makes it pass, in the style of the code around it.
