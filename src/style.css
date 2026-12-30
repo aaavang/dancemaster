@@ -413,6 +413,43 @@ body {
     bottom: 50px;
 }
 
+/* Feedback */
+body > #report {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 999;
+}
+
+#report-dialog {
+    width: min(660px, 95vw);
+    height: min(800px, 90vh);
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: sans-serif;
+    font-size: 13px;
+}
+
+#report-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#report-dialog div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#report-dialog iframe {
+    flex: 1;
+    min-height: 0;
+    border: none;
+}
+
 /* Choreography warnings */
 #dance-warnings {
     position: fixed;

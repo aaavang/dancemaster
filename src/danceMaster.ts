@@ -42,6 +42,8 @@ export class DanceMaster implements DanceMasterInstance {
   moveSet: MoveFunction[]
   danceFloor: HTMLDivElement
   pool: Dancer[]
+  /** The move being danced, or the last one, with where it is in its dance */
+  latestMove = ''
   private headerManager: HeaderManager
 
   constructor(options: { formation: Formation; danceFloor: HTMLDivElement; headerManager: HeaderManager }) {
@@ -232,8 +234,9 @@ export class DanceMaster implements DanceMasterInstance {
     if (formations && !formations.includes(this.state.formation)) {
       throw new Error(`${moveName} is danced in ${formations.join(' or ')}`)
     }
+    this.latestMove = label ? `${label} ${moveName}` : moveName
     const session = danceMonitor.beginMove(
-      label ? `${label} ${moveName}` : moveName,
+      this.latestMove,
       Object.values(this.state.dancers),
       getMoveTraits(move),
       getSpot,

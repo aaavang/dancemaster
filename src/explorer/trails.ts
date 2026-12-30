@@ -35,7 +35,7 @@ export class Trails {
   }
 
   /** The only dancer to show, unless their place isn't in this formation */
-  private get followed(): Position | null {
+  get followed(): Position | null {
     return this.chosen && this.danceMaster.state.dancers[this.chosen] ? this.chosen : null
   }
 

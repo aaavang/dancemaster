@@ -3,6 +3,8 @@ import './explorer.css'
 import { danceMonitor } from '../danceMonitor'
 import { DanceMaster } from '../danceMaster'
 import { BEATS_PER_BAR, Formations, MoveTraits } from '../enums'
+import { describeWhatsGoingOn } from '../feedback/details'
+import { setUpReportButton } from '../feedback/reportButton'
 import { headerManager } from '../header'
 import { categoryLabels, moveCategories } from '../moveCatalog'
 import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
@@ -174,6 +176,18 @@ function togglePlaying(): void {
     void playFromHome()
   }
 }
+
+let isPausedForReport = false
+setUpReportButton(find<HTMLButtonElement>('#report'), {
+  describe: () => describeWhatsGoingOn(danceMaster, { Move: selected, 'Clicked dancer': trails.followed }),
+  pause: () => {
+    isPausedForReport = playing === Playing.YES
+    if (isPausedForReport) togglePlaying()
+  },
+  resume: () => {
+    if (isPausedForReport && playing === Playing.PAUSED) togglePlaying()
+  },
+})
 
 for (const [category, entries] of Object.entries(moveCategories)) {
   const section = document.createElement('section')

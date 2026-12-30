@@ -6,13 +6,20 @@ import { danceMonitor } from './danceMonitor'
 import { setupWarningsPanel } from './warningsPanel'
 import { dances } from './dances'
 import { DanceMaster } from './danceMaster'
+import { describeWhatsGoingOn } from './feedback/details'
+import { setUpReportButton } from './feedback/reportButton'
 import { headerManager } from './header'
+import { pauseAnimations, resumeAnimations } from './playback'
 import type { Formation, MoveFunction } from './types'
 
 let danceMaster: DanceMaster | undefined
 
-/** Keep the address pointing at the dance on the floor, so it can be copied and shared. Null when it isn't a dance. */
-const showInAddress = (dance: string | null) => {
+/** What was chosen last, for reports */
+let chosen: Record<string, string> = {}
+
+/** Remember what was chosen, and keep the address pointing at it if it's a dance, so it can be copied and shared */
+const choose = (what: Record<string, string>, dance: string | null = null) => {
+  chosen = what
   const url = new URL(window.location.href)
   if (dance === null) url.searchParams.delete('dance')
   else url.searchParams.set('dance', dance)
@@ -34,6 +41,12 @@ window.onload = async () => {
   window.addEventListener('resize', function () {
     positionManager.recalculate(window.innerWidth, window.innerHeight)
     danceMaster!.adjustPositions()
+  })
+
+  setUpReportButton(document.getElementById('report') as HTMLButtonElement, {
+    describe: () => describeWhatsGoingOn(danceMaster!, chosen),
+    pause: pauseAnimations,
+    resume: resumeAnimations,
   })
 
   // Panel toggle
@@ -71,7 +84,7 @@ window.onload = async () => {
     const button = document.createElement('button')
     button.innerHTML = formation
     button.onclick = async () => {
-      showInAddress(null)
+      choose({})
       await danceMaster!.transitionToFormation(formation)
     }
     formationButtons.appendChild(button)
@@ -83,7 +96,7 @@ window.onload = async () => {
     const button = document.createElement('button')
     button.innerHTML = dance.name
     button.onclick = async () => {
-      showInAddress(key)
+      choose({ Dance: key }, key)
       await performDance(dance)
     }
     danceButtons.appendChild(button)
@@ -102,7 +115,7 @@ window.onload = async () => {
       const button = document.createElement('button')
       button.innerHTML = move.name
       button.onclick = () => {
-        showInAddress(null)
+        choose({ Move: move.name })
         danceMaster!.runMove(move.func)
       }
       container.appendChild(button)
@@ -312,7 +325,7 @@ window.onload = async () => {
   playQueueBtn.addEventListener('click', async () => {
     if (moveQueue.length === 0) return
     playQueueBtn.disabled = true
-    showInAddress(null)
+    choose({ 'Move list': moveQueue.map(({ name }) => name).join(', ') })
 
     for (const move of moveQueue) {
       await danceMaster!.runMove(move.func)
@@ -354,6 +367,7 @@ window.onload = async () => {
   const danceName = params.get('dance')
   const sharedMoves = params.get('moves')
   if (danceName && dances[danceName]) {
+    choose({ Dance: danceName }, danceName)
     await performDance(dances[danceName])
   } else if (sharedMoves) {
     const names = await decompressMoveNames(sharedMoves)
