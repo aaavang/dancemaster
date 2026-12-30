@@ -3,7 +3,7 @@ import { BEATS } from '../../enums'
 import { headerManager } from '../../header'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
-import { clapSound } from './sounds'
+import { clapSound, playSound } from './sounds'
 
 export const clapThrice = async (numBeats = 3): Promise<unknown[]> => {
   headerManager.update('Clap Three Times')
@@ -22,10 +22,7 @@ export const clapThrice = async (numBeats = 3): Promise<unknown[]> => {
 
   for (let i = 0; i < 3; i++) {
     clapTimeline.add({
-      begin: () => {
-        clapSound.currentTime = 0
-        clapSound.play().catch(() => {})
-      },
+      begin: () => playSound(clapSound),
     })
   }
   clapTimeline.add({}) // silent 4th sub-beat

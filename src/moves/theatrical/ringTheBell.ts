@@ -4,7 +4,7 @@ import { headerManager } from '../../header'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
-import { bellSound } from './sounds'
+import { bellSound, playSound } from './sounds'
 
 export const ringTheBell = async (numBeats: number): Promise<unknown[]> => {
   headerManager.update('Ring the Bell')
@@ -13,10 +13,7 @@ export const ringTheBell = async (numBeats: number): Promise<unknown[]> => {
 
   const bellTimeline = anime.timeline({ duration: numBeats * BEATS, autoplay: false })
   bellTimeline.add({
-    begin: () => {
-      bellSound.currentTime = 0
-      bellSound.play().catch(() => {})
-    },
+    begin: () => playSound(bellSound),
   })
   timelines.push(bellTimeline)
 

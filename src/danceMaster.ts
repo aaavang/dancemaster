@@ -1,5 +1,5 @@
 import { danceMonitor } from './danceMonitor'
-import { getMoveFormations, getMoveTraits, goHome, mingle, positionManager } from './moves'
+import { forgetParts, getMoveFormations, getMoveTraits, goHome, mingle, positionManager } from './moves'
 import { stopAnimations } from './playback'
 import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
 import { Dancer, POOL_COLORS } from './dancer'
@@ -123,6 +123,7 @@ export class DanceMaster implements DanceMasterInstance {
     stopAnimations()
     danceMonitor.abandonAll()
     this.headerManager.reset()
+    forgetParts()
     this.mingling = false
     this.minglingTimelinesPromise = null
     this.makeEnoughDancers(rolesIn(formation).length)

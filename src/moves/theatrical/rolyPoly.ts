@@ -1,6 +1,6 @@
 import { Formations, MoveTraits } from '../../enums'
-import { headerManager } from '../../header'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { switchWithPartner } from '../partner/switchWithPartner'
 import { followsAdvanceWithStomps, leadsAdvanceWithStomps } from './advanceWithStomps'
 import { clapThrice } from './clapThrice'
@@ -9,37 +9,37 @@ import { rollIn, rollOut } from './roll'
 import { singleClap } from './singleClap'
 
 export const rolyPoly = (): Promise<void> =>
-  headerManager.keepTitle('Roly Poly', async () => {
+  inParts('Roly Poly', async (part) => {
     // 2 counts roll in
-    await rollIn()
+    await part(rollIn)
     // 2 counts roll out
-    await rollOut()
+    await part(rollOut)
     // 2 counts full turn in place (360°)
-    await fullTurnInPlace(2)
+    await part('fullTurnInPlace', () => fullTurnInPlace(2))
     // 2 count single clap
-    await singleClap(2)
+    await part('singleClap', () => singleClap(2))
     // 4 counts leads advance (stomps on 1 and 3), 2 counts back up
-    await leadsAdvanceWithStomps()
+    await part(leadsAdvanceWithStomps)
     // 2 counts with 3 equally spaced claps
-    await clapThrice(2)
+    await part('clapThrice', () => clapThrice(2))
     // 4 counts switch with partner, 4 counts switch back
-    await switchWithPartner()
-    await switchWithPartner()
+    await part(switchWithPartner)
+    await part(switchWithPartner)
     // face center before follows repeat
-    await rollIn()
+    await part(rollIn)
     // 2 counts roll out
-    await rollOut()
+    await part(rollOut)
     // 2 counts full turn in place (360°)
-    await fullTurnInPlace(2)
+    await part('fullTurnInPlace', () => fullTurnInPlace(2))
     // 2 count single clap
-    await singleClap(2)
+    await part('singleClap', () => singleClap(2))
     // 4 counts leads advance (stomps on 1 and 3), 2 counts back up
-    await followsAdvanceWithStomps()
+    await part(followsAdvanceWithStomps)
     // 2 counts with 3 equally spaced claps
-    await clapThrice(2)
+    await part('clapThrice', () => clapThrice(2))
     // 4 counts switch with partner, 4 counts switch back
-    await switchWithPartner()
-    await switchWithPartner()
+    await part(switchWithPartner)
+    await part(switchWithPartner)
   })
 
 // Everyone spins all the way around in two beats

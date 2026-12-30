@@ -1,9 +1,9 @@
 import { Formations, MoveTraits, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { travel, wait } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { circleInRing, coupleAt, drift, placeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { headingBetween } from '../core/turn'
 import { makeRoom } from '../house/makeRoom'
 import { turnWith } from '../partner/turnWith'
@@ -26,7 +26,7 @@ const HOME_BEATS = 3.5
  * back to turn each other in their places.
  */
 const figureOfEightAroundCouple = (visitors: number, hosts: number): Promise<void> =>
-  headerManager.keepTitle('Figure of Eight', async () => {
+  inParts('Figure of Eight', async (part) => {
     const [visiting, standing] = [coupleAt(visitors), coupleAt(hosts)]
     const { at, out, side } = viewOf(standing)
     const ring = { middle: at(RING_OUT, 0), radius: RING_RADIUS }
@@ -62,20 +62,21 @@ const figureOfEightAroundCouple = (visitors: number, hosts: number): Promise<voi
         drift([place], headingBetween(place, ring.middle), 1.5),
       ]]
     }
-    await performParts([
+    await part('figureOfEight', () => performParts([
       visit(visiting.follow, 1, 0),
       visit(visiting.lead, -1, FOLLOWING_BEATS),
       // They go into the ring as soon as the one around them has passed
       stand(standing.follow, 1, 14.5),
       stand(standing.lead, -1, 12.7),
-    ], { others: () => makeRoom(NUM_BEATS) })
+    ], { others: () => makeRoom(NUM_BEATS) }))
 
     const four = [visiting.lead, visiting.follow, standing.lead, standing.follow]
     const aroundToTheLeft = [circleInRing(ring, Turns.RIGHT, 360, 4), ...twoThreesSteps(Turns.LEFT)]
-    await performParts(four.map((dancer) => [dancer, aroundToTheLeft]))
+    await part('ringOfFour', () => performParts(four.map((dancer) => [dancer, aroundToTheLeft])))
 
     // Go home before turning each other, as there isn't room for both couples to swing near the ring
-    await performParts(four.map((dancer) => [dancer, [drift([placeOf(dancer)], placeOf(dancer).rotation, HOME_BEATS)]]))
+    await part('goHome', () =>
+      performParts(four.map((dancer) => [dancer, [drift([placeOf(dancer)], placeOf(dancer).rotation, HOME_BEATS)]])))
     const turnAtHome = (dancer: Dancer, partner: Dancer): [Dancer, Action[]] => [dancer, [
       turnWith(dancer, partner, Turns.RIGHT, {
         beats: 8 - HOME_BEATS,
@@ -85,7 +86,8 @@ const figureOfEightAroundCouple = (visitors: number, hosts: number): Promise<voi
         endFacing: placeOf(dancer).rotation,
       }),
     ]]
-    await performParts([visiting, standing].flatMap(({ lead, follow }) => [turnAtHome(lead, follow), turnAtHome(follow, lead)]))
+    await part('turnPartner', () =>
+      performParts([visiting, standing].flatMap(({ lead, follow }) => [turnAtHome(lead, follow), turnAtHome(follow, lead)])))
   })
 
 export const firstCoupleFigureOfEight = (): Promise<void> => figureOfEightAroundCouple(1, 2)

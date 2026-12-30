@@ -8,6 +8,7 @@ A web app for visualizing Irish ceili dance choreography. See formations, moves,
 - **Moves**: Sidesteps, two-threes, swings, quarter circles, house moves, advance & retire, and more
 - **Dances**: The Three Tunes, Bonfire Dance, Walls of Limerick, The Sweets of May, St. Patrick's Day, Eight-Hand Reel, Morris Reel, The Cross Reel, High-Cauled Cap, Eight-Hand Jig, Four-Hand Reel, Humours of Bandon, Trip to the Cottage, Siege of Carrick, Antrim Reel, An Rince Mór, Rince Fada, Haste to the Wedding, Glencar Reel, Haymakers' Jig, Bridge of Athlone, Waves of Tory, Gates of Derry, Harvest-Time Jig, Fairy Reel, Rakes of Mallow, Siege of Ennis, Duke Reel, Lannigan's Ball, Sixteen-Hand Reel
 - **Move Explorer**: Watch any move on its own at `/explorer.html`, on repeat, in slow motion and with everyone's paths drawn on the floor, next to what the book *Ár Rincí Fóirne* says about it (or our own description, if it isn't in there), the dances it's in and its source
+- **Dance Explorer**: Watch any dance at `/dance-explorer.html`, next to a list of its figures, the moves in them and what those are made of. Click any of them to jump there
 - **Interactive**: Click dancers to see their role and relationships
 - **Feedback**: "Report a problem" sends what was on screen along with a report, which becomes a GitHub issue. In Claude Code, `/work-on-feedback` fetches those and fixes them. See [`feedback/README.md`](feedback/README.md) for how it works and how to set it up
 
@@ -74,7 +75,10 @@ combine them, such as `[Couples.TOPS, Role.FOLLOW]`.
 
 In a dance, `simultaneously('Title to Show', moveA, moveB)` does two moves at once, such as one for the leads and one
 for the follows. It works out the number of beats itself, so the moves should all be the same length.
-For a move that dances others one after another, wrap them in `headerManager.keepTitle('Title to Show', async () => {…})`.
+For a move that is made of others, one after another, use
+`inParts('Title to Show', async (part) => {…})`, and start each of them with `await part(switchWithPartner)`, or
+`await part('turnPartnerIntoPlace', () => turnByHand(…))` to give it a name. That's what the Dance Explorer shows, and lets
+you jump to.
 
 Say how much music a figure takes with `new Moves([...], { bars: 8 })`, and you'll be warned if its moves don't add up.
 There are 2 beats in a bar.
@@ -116,8 +120,8 @@ src/
   danceMaster.ts    Core DanceMaster class - dancer creation and state
   danceMonitor.ts   Watches moves and reports choreography bugs
   moveCatalog.ts    The moves that have buttons, by category
-  playback.ts       Pause, stop and slow down whatever is being danced
-  explorer/         The Move Explorer page
+  playback.ts       Pause, stop, slow down and skip ahead in whatever is being danced
+  explorer/         The Move Explorer and Dance Explorer pages
   feedback/         The button for reporting a problem
   warningsPanel.ts  On-screen choreography warnings
   dances.ts         Dance definitions (Three Tunes, Bonfire)

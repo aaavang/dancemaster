@@ -1,7 +1,7 @@
 import { EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, together, travel } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { perform } from '../core/perform'
 import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { getDanceMaster } from '../core/registry'
@@ -39,15 +39,15 @@ const changeEnds = (): Promise<void> =>
  * do the same again, with the other couple in the centre.
  */
 export const downTheCentre = (): Promise<void> =>
-  headerManager.keepTitle('Down the Centre', async () => {
+  inParts('Down the Centre', async (part) => {
     for (let i = 0; i < 2; i++) {
-      await changeEnds()
-      await turnByHand(Relationships.PARTNER, Turns.RIGHT, {
+      await part(changeEnds)
+      await part('turnPartnerByTheRight', () => turnByHand(Relationships.PARTNER, Turns.RIGHT, {
         title: '',
         halves: 1,
         beats: 4,
         endFacing: EndFacing.CENTER,
-      })
+      }))
     }
   })
 

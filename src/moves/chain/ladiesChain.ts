@@ -1,9 +1,9 @@
 import { Couples, Directions, EndFacing, Formations, MoveTraits, Relationships, Role, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, together, walkTo } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { SQUARE_SETS } from '../core/formationSets'
 import { bulgeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -38,16 +38,16 @@ const followsPassInTheMiddle = (couples: Group): Promise<void> =>
  * do the same with their partner.
  */
 const ladiesChain = (couples: Group): Promise<void> =>
-  headerManager.keepTitle(titleFor(couples, "Ladies' Chain"), async () => {
+  inParts(titleFor(couples, "Ladies' Chain"), async (part) => {
     for (let i = 0; i < 2; i++) {
-      await followsPassInTheMiddle(couples)
-      await turnByHand(Relationships.PARTNER, Turns.LEFT, {
+      await part('followsPassInTheMiddle', () => followsPassInTheMiddle(couples))
+      await part('turnByTheLeft', () => turnByHand(Relationships.PARTNER, Turns.LEFT, {
         title: '',
         halves: 2,
         beats: 4,
         endFacing: EndFacing.CENTER,
         whosActive: couples,
-      })
+      }))
     }
   })
 

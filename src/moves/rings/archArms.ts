@@ -1,9 +1,9 @@
 import { Couples, Formations, MoveTraits, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { swingAlong, travel, wait } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { coupleAt, drift, placeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { titleFor } from '../core/title'
 import { headingBetween } from '../core/turn'
 import { middleOf, viewOf } from './couplesInRing'
@@ -35,7 +35,7 @@ const between = (a: Point, b: Point, progress: number): Point => ({
  * Both couples turn into the middle. The one on the first place makes an arch and lets the other follow through, turns
  * half way around, and lets the other lead through. Then they turn into each other's places.
  */
-const passUnderTheArch = async ([archPlace, otherPlace]: readonly [number, number]): Promise<void> => {
+const passUnderTheArch = ([archPlace, otherPlace]: readonly [number, number]): Promise<void> => inParts('', async (part) => {
   const [arch, other] = [coupleAt(archPlace), coupleAt(otherPlace)]
   // Everything is measured from the middle towards the arch couple's place, and across to their follow's side
   const { at } = viewOf(arch)
@@ -50,12 +50,12 @@ const passUnderTheArch = async ([archPlace, otherPlace]: readonly [number, numbe
       endFacing: headingBetween(start, middle),
     }),
   ]
-  await performParts([
+  await part('turnIntoTheMiddle', () => performParts([
     [arch.lead, turnIn(archHome, archMiddle, at(ARCH_OUT, -ARCH_WIDTH))],
     [arch.follow, turnIn(archHome, archMiddle, at(ARCH_OUT, ARCH_WIDTH))],
     [other.lead, turnIn(otherHome, otherMiddle, at(-OTHERS_OUT, OTHERS_WIDTH))],
     [other.follow, turnIn(otherHome, otherMiddle, at(-OTHERS_OUT, -OTHERS_WIDTH))],
-  ])
+  ]))
 
   const [inward, outward] = [headingBetween(archHome, archMiddle), headingBetween(archMiddle, archHome)]
   const turnHalfway = (endAt: Point): Action[] => [
@@ -63,7 +63,7 @@ const passUnderTheArch = async ([archPlace, otherPlace]: readonly [number, numbe
     swingAlong(() => archMiddle, Turns.RIGHT, { beats: 3, fullTurns: 0, endAt, endFacing: inward }),
     wait(2.5),
   ]
-  await performParts([
+  await part('goUnderTheArch', () => performParts([
     [arch.lead, turnHalfway(at(ARCH_OUT, ARCH_WIDTH))],
     [arch.follow, turnHalfway(at(ARCH_OUT, -ARCH_WIDTH))],
     [other.follow, [
@@ -76,7 +76,7 @@ const passUnderTheArch = async ([archPlace, otherPlace]: readonly [number, numbe
       wait(1.5),
       travel([at(ARCH_OUT, 0), at(ARCH_OUT + 78, 0)], { beats: 3, endFacing: outward }),
     ]],
-  ])
+  ]))
 
   // The couple who went through are one behind the other, so half way between them is where they turn
   const turnOut = (start: Point, end: Point, fullTurns: number, endAt: Point): Action[] => [
@@ -90,19 +90,19 @@ const passUnderTheArch = async ([archPlace, otherPlace]: readonly [number, numbe
   const placesOf = ({ lead, follow }: typeof arch) => [placeOf(lead), placeOf(follow)]
   const [archEnds, otherEnds] = [placesOf(other), placesOf(arch)]
   const throughMiddle = at(ARCH_OUT + 119, 0)
-  await performParts([
+  await part('turnIntoEachOthersPlaces', () => performParts([
     [arch.lead, turnOut(archMiddle, otherHome, 1, archEnds[0])],
     [arch.follow, turnOut(archMiddle, otherHome, 1, archEnds[1])],
     [other.lead, turnOut(throughMiddle, archHome, 0, otherEnds[0])],
     [other.follow, turnOut(throughMiddle, archHome, 0, otherEnds[1])],
-  ])
-}
+  ]))
+})
 
 /** Two couples change places through an arch, and come back the same way with the other couple making the arch */
 const archArms = (couples: Group): Promise<void> =>
-  headerManager.keepTitle(titleFor(couples, 'Arch Arms'), async () => {
-    await passUnderTheArch(NUMBERS[couples])
-    await passUnderTheArch(NUMBERS[couples])
+  inParts(titleFor(couples, 'Arch Arms'), async (part) => {
+    await part('changePlacesThroughTheArch', () => passUnderTheArch(NUMBERS[couples]))
+    await part('comeBackThroughTheArch', () => passUnderTheArch(NUMBERS[couples]))
   })
 
 export const topsArchArms = (): Promise<void> => archArms(Couples.TOPS)

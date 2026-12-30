@@ -1,9 +1,9 @@
 import { Formations, MoveTraits, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { coupleAt, drift, placeInRing, placeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { positionManager } from '../core/positions'
 import { headingBetween } from '../core/turn'
 import { turnWith } from '../partner/turnWith'
@@ -26,7 +26,7 @@ const MEETING_RADIUS = 185
  * centre.
  */
 export const flirtation = (): Promise<void> =>
-  headerManager.keepTitle('Flirtation', async () => {
+  inParts('Flirtation', async (part) => {
     const couples = Array.from({ length: NUM_COUPLES }, (_, i) => coupleAt(i + 1))
     const { setCenter } = positionManager
     const beside = (follow: Dancer, degrees: number) =>
@@ -35,15 +35,15 @@ export const flirtation = (): Promise<void> =>
     for (let passed = 0; passed <= NUM_COUPLES; passed++) {
       const pairs = couples.map(({ lead }, i) => ({ lead, follow: couples[(i + passed) % NUM_COUPLES].follow }))
       if (passed > 0) {
-        await performParts(pairs.map(({ lead, follow }): [Dancer, Action[]] => {
+        await part('leadsPassOn', () => performParts(pairs.map(({ lead, follow }): [Dancer, Action[]] => {
           const meeting = beside(follow, ARRIVING_DEGREES)
           return [lead, [
             travel([meeting], { beats: PASSING_ON_BEATS, endFacing: headingBetween(meeting, placeOf(follow)) }),
           ]]
-        }))
+        })))
       }
       const beats = passed > 0 ? BEATS_PER_TURN - PASSING_ON_BEATS : BEATS_PER_TURN
-      await performParts(pairs.flatMap(({ lead, follow }, i): [Dancer, Action[]][] => {
+      await part('turnWithBothHands', () => performParts(pairs.flatMap(({ lead, follow }, i): [Dancer, Action[]][] => {
         const isLast = passed === NUM_COUPLES
         const nextFollow = pairs[(i + 1) % NUM_COUPLES].follow
         const nextLead = beside(pairs[(i + NUM_COUPLES - 1) % NUM_COUPLES].follow, LEAVING_DEGREES)
@@ -65,12 +65,12 @@ export const flirtation = (): Promise<void> =>
             }),
           ]],
         ]
-      }))
+      })))
     }
-    await performParts(couples.map(({ lead, follow }): [Dancer, Action[]] => {
+    await part('leadsFinishInside', () => performParts(couples.map(({ lead, follow }): [Dancer, Action[]] => {
       const heading = headingInRing(follow)
       return [lead, [drift([placeInRing({ middle: setCenter, radius: INNER_RADIUS }, heading)], heading, BEATS_PER_TURN)]]
-    }))
+    })))
   })
 
 declareTraits([flirtation], MoveTraits.SPINS, MoveTraits.LEAVES_SPOT)

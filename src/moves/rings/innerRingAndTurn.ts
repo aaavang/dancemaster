@@ -1,9 +1,9 @@
 import { Formations, MoveTraits, Role, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { circleInRing, coupleAt, placeInRing, placeOf } from '../core/floor'
 import { orbit, travel, turn } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { headingBetween, oppositeTurn } from '../core/turn'
@@ -24,12 +24,12 @@ const innerRingAndTurn = (
   way: LeftOrRight,
   title: string,
 ): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+  inParts(title, async (part) => {
     const ring = { middle: positionManager.setCenter, radius: RADIUS }
     const signed = (degrees: number) => (way === Turns.RIGHT ? degrees : -degrees)
     const numCouples = Object.keys(getDanceMaster().state.dancers).length / 2
     const couples = Array.from({ length: numCouples }, (_, i) => coupleAt(i + 1))
-    await performParts(couples.map(({ lead, follow }): [Dancer, Action[]] => {
+    await part('danceAroundAndBack', () => performParts(couples.map(({ lead, follow }): [Dancer, Action[]] => {
       const [dancer, partner] = who === Role.LEAD ? [lead, follow] : [follow, lead]
       const heading = headingInRing(dancer) + signed(DEGREES_GOING_IN)
       return [dancer, [
@@ -42,8 +42,8 @@ const innerRingAndTurn = (
           endFacing: headingBetween(placeInRing(ring, heading), placeOf(partner)),
         }),
       ]]
-    }))
-    await performParts(couples.flatMap(({ lead, follow }) =>
+    })))
+    await part('turnPartnerIntoPlace', () => performParts(couples.flatMap(({ lead, follow }) =>
       ([[lead, follow], [follow, lead]] as const).map(([dancer, partner]): [Dancer, Action[]] => [dancer, [
         turnWith(dancer, partner, Turns.RIGHT, {
           beats: 4,
@@ -53,7 +53,7 @@ const innerRingAndTurn = (
           endFacing: placeOf(dancer).rotation,
         }),
       ]]),
-    ))
+    )))
   })
 
 export const followsRingAndTurnPartner = () => innerRingAndTurn(Role.FOLLOW, Turns.RIGHT, 'Follows Around the Centre')

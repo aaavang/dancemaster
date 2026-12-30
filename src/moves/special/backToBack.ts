@@ -1,7 +1,7 @@
 import { Formations, MoveTraits, Relationships, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { placeInRing } from '../core/floor'
+import { inParts } from '../core/parts'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -101,10 +101,10 @@ const turnContraryByTheLeft = (dancer: Dancer): Action[] => {
  * face each other. Then the leads turn the contrary follow once by the left, and their partner by the right into place.
  */
 export const backToBack = (): Promise<void> =>
-  headerManager.keepTitle('Back to Back', async () => {
-    await perform(turnIntoRing, { title: '' })
-    await perform(turnContraryByTheLeft, { title: '' })
-    await turnPartnerIntoPlace()
+  inParts('Back to Back', async (part) => {
+    await part('turnIntoRing', () => perform(turnIntoRing, { title: '' }))
+    await part('turnContraryByTheLeft', () => perform(turnContraryByTheLeft, { title: '' }))
+    await part(turnPartnerIntoPlace)
   })
 
 declareTraits([backToBack], MoveTraits.SPINS)

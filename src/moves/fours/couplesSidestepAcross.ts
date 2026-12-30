@@ -1,8 +1,8 @@
 import { Formations, StepDirections } from '../../enums'
-import { headerManager } from '../../header'
 import { travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { risingStep } from '../theatrical/risingStep'
 import { FOURS_DISTANCE, FOURS_SPACING, bothLines } from './line'
 import type { Action } from '../core/actions'
@@ -32,13 +32,13 @@ const changePlaces = (lines: Line[], direction: LeftOrRight): Promise<void> =>
 
 /** Couples sidestep past the other couple in their line, dance the rising step, and sidestep back for another */
 export const couplesSidestepAcross = (): Promise<void> =>
-  headerManager.keepTitle('Sides', async () => {
+  inParts('Sides', async (part) => {
     // Everyone goes back to where they started, so remember who that was
     const lines = bothLines()
-    await changePlaces(lines, StepDirections.RIGHT)
-    await risingStep()
-    await changePlaces(lines, StepDirections.LEFT)
-    await risingStep()
+    await part('changePlacesToTheRight', () => changePlaces(lines, StepDirections.RIGHT))
+    await part(risingStep)
+    await part('changePlacesToTheLeft', () => changePlaces(lines, StepDirections.LEFT))
+    await part(risingStep)
   })
 
 declareFormation([couplesSidestepAcross], Formations.FOUR_FACING_FOUR)

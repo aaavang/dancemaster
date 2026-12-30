@@ -2,6 +2,7 @@ import { BEATS_PER_BAR } from '../../enums'
 import { danceMonitor } from '../../danceMonitor'
 import { headerManager } from '../../header'
 import { declareSimultaneous, defineMove, getMoveTraits } from './defineMove'
+import { partsOfThis } from './parts'
 import { getDanceMaster } from './registry'
 import { getBeatsCounted, makeTickerTimeline, measureBeats } from './ticker'
 import type { MoveFunction } from '../../types'
@@ -14,7 +15,8 @@ export const simultaneously = (title: string, ...moves: MoveFunction[]): MoveFun
   declareSimultaneous(defineMove(
     moves.map((m) => m.name).join(' + '),
     () => headerManager.keepTitle(title, async () => {
-      const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => move()) }))
+      const part = partsOfThis({ atTheSameTime: true })
+      const started = moves.map((move) => ({ name: move.name, ...measureBeats(() => part(move)) }))
       const counted = started.filter(({ beats }) => beats > 0)
       if (new Set(counted.map(({ beats }) => beats)).size > 1) danceMonitor.reportUnevenBeats(counted)
 
@@ -43,8 +45,9 @@ export class Moves {
   async do(label = ''): Promise<void> {
     const danceMaster = getDanceMaster()
     const beatsBefore = getBeatsCounted()
+    const part = partsOfThis()
     for (const [i, move] of this.moves.entries()) {
-      await danceMaster.performMove(move, `${label} #${i + 1}`.trim())
+      await part(move.name, () => danceMaster.performMove(move, `${label} #${i + 1}`.trim()))
     }
     if (this.bars === undefined) return
     const beats = getBeatsCounted() - beatsBefore

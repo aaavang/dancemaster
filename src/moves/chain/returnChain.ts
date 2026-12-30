@@ -1,7 +1,7 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
+import { inParts } from '../core/parts'
 import { turnByHand } from '../partner/turnByHand'
 import { chain } from './chain'
 
@@ -11,38 +11,38 @@ const BEATS_PER_STEP = 4
 
 /** Chain halfway around until you meet your partner, turn them, and chain back again to turn them into place */
 export const returnChain = (): Promise<void> =>
-  headerManager.keepTitle('Return Chain', async () => {
+  inParts('Return Chain', async (part) => {
     const title = ''
     // Past your partner and three others, to meet your partner again
-    await chain({
+    await part('chainToPartner', () => chain({
       title,
       numSteps: 4,
       firstStepBeats: PARTNER_BEATS,
       beatsPerStep: BEATS_PER_STEP,
       endFacing: EndFacing.PARTNER,
-    })
-    await turnByHand(Relationships.PARTNER, Turns.RIGHT, {
+    }))
+    await part('turnPartnerByTheRight', () => turnByHand(Relationships.PARTNER, Turns.RIGHT, {
       title,
       halves: 2,
       beats: 2 * PARTNER_BEATS,
       endFacing: EndFacing.CORNER,
-    })
+    }))
     // Past the same three, to meet your partner in each other's places
-    await chain({
+    await part('chainBack', () => chain({
       title,
       numSteps: 3,
       beatsPerStep: BEATS_PER_STEP,
       reverse: true,
       firstHand: Turns.LEFT,
       endFacing: EndFacing.PARTNER,
-    })
-    await turnByHand(Relationships.PARTNER, Turns.RIGHT, {
+    }))
+    await part('turnPartnerIntoPlace', () => turnByHand(Relationships.PARTNER, Turns.RIGHT, {
       title,
       halves: 1,
       beats: PARTNER_BEATS,
       endFacing: EndFacing.CENTER,
       faceToFace: false,
-    })
+    }))
   })
 
 declareTraits([returnChain], MoveTraits.SPINS)

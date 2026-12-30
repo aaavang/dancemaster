@@ -3,7 +3,7 @@ import { step, travel, wait } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { circleInRing, floorPoint, placeOf, joinRing, coupleAt } from '../core/floor'
-import { headerManager } from '../../header'
+import { inParts } from '../core/parts'
 import { twoThreesSteps } from '../steps/shared'
 import type { Ring } from '../core/floor'
 
@@ -17,7 +17,7 @@ const RING_RADIUS = 56
  * around to the right and pass her out under their arch to her place. They do the same to the left with the first lead.
  */
 export const upTheCentreAndRings = (): Promise<void> =>
-  headerManager.keepTitle('Up the Centre and Rings', async () => {
+  inParts('Up the Centre and Rings', async (part) => {
     const [first, second] = [coupleAt(1), coupleAt(2)]
     const at = floorPoint
     const firstRing: Ring = { middle: at(0, -10), radius: RING_RADIUS }
@@ -26,7 +26,7 @@ export const upTheCentreAndRings = (): Promise<void> =>
     const sidestepTo = (x: number, y: number) => travel([at(x, y)], { beats: 4, keepFacing: true })
 
     // Up the centre and back, and into the ring on the second three
-    await performParts([
+    await part('secondCoupleUpTheCentre', () => performParts([
       [second.lead, [
         sidestepTo(-85, BESIDE_PARTNER), ...threes, sidestepTo(60, BESIDE_PARTNER),
         ...threes.slice(0, 2), joinRing(firstRing, 15, { beats: 2 }),
@@ -45,11 +45,11 @@ export const upTheCentreAndRings = (): Promise<void> =>
         wait(13),
         joinRing(firstRing, 135, { beats: 2 }),
       ]],
-    ])
+    ]))
 
     // To the right, which is anticlockwise, until the second couple's arch is on her side
     const toTheRight = circleInRing(firstRing, Turns.LEFT, 180, 4)
-    await performParts([
+    await part('ringWithFirstFollow', () => performParts([
       [second.lead, [
         toTheRight,
         travel([at(55, -90)], { beats: 1.5, keepFacing: true }),
@@ -68,10 +68,10 @@ export const upTheCentreAndRings = (): Promise<void> =>
         travel([placeOf(first.follow)], { beats: 2.5, endFacing: placeOf(first.follow).rotation }),
       ]],
       [first.lead, [wait(6), joinRing(secondRing, 45, { beats: 2 })]],
-    ])
+    ]))
 
     const toTheLeft = circleInRing(secondRing, Turns.RIGHT, 180, 4)
-    await performParts([
+    await part('ringWithFirstLead', () => performParts([
       [second.lead, [
         toTheLeft,
         travel([at(-66, -30)], { beats: 1, keepFacing: true }),
@@ -84,7 +84,7 @@ export const upTheCentreAndRings = (): Promise<void> =>
         wait(0.5),
         travel([placeOf(first.lead)], { beats: 2.5, endFacing: placeOf(first.lead).rotation }),
       ]],
-    ])
+    ]))
   })
 
 declareTraits([upTheCentreAndRings], MoveTraits.SPINS, MoveTraits.LEAVES_SPOT)

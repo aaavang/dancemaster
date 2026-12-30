@@ -3,7 +3,7 @@ import { BEATS } from '../../enums'
 import { headerManager } from '../../header'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
-import { clapSound } from './sounds'
+import { clapSound, playSound } from './sounds'
 
 export const clapTwice = async (): Promise<unknown[]> => {
   headerManager.update('Clap Twice')
@@ -19,17 +19,11 @@ export const clapTwice = async (): Promise<unknown[]> => {
   })
 
   clapTimeline.add({
-    begin: () => {
-      clapSound.currentTime = 0
-        clapSound.play().catch(() => {})
-    },
+    begin: () => playSound(clapSound),
   })
 
   clapTimeline.add({
-    begin: () => {
-      clapSound.currentTime = 0
-        clapSound.play().catch(() => {})
-    },
+    begin: () => playSound(clapSound),
   })
 
   timelines.push(clapTimeline)

@@ -1,8 +1,8 @@
 import { Couples, Formations, MoveTraits, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { orbit, step, swingAlong, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -139,15 +139,17 @@ const swingHome = (cast: Cast): Promise<void> => {
  * around each other to their places.
  */
 const ringsOfThree = (couple: LeadingCouple, title: string): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+  inParts(title, async (part) => {
     const cast = castFor(couple)
     const { lead, follow, oppositeLead, oppositeFollow, at } = cast
-    await figureOfEight(cast)
-    await ringOfThree([lead, follow, oppositeFollow], oppositeLead, at(...FIRST_RING.middle), StepDirections.RIGHT)
-    await passFollowUnderArch(cast)
-    await ringOfThree([lead, follow, oppositeLead], oppositeFollow, at(...SECOND_RING.middle), StepDirections.LEFT)
-    await passLeadUnderArch(cast)
-    await swingHome(cast)
+    await part('figureOfEight', () => figureOfEight(cast))
+    await part('ringOfThreeToTheRight', () =>
+      ringOfThree([lead, follow, oppositeFollow], oppositeLead, at(...FIRST_RING.middle), StepDirections.RIGHT))
+    await part('passFollowUnderArch', () => passFollowUnderArch(cast))
+    await part('ringOfThreeToTheLeft', () =>
+      ringOfThree([lead, follow, oppositeLead], oppositeFollow, at(...SECOND_RING.middle), StepDirections.LEFT))
+    await part('passLeadUnderArch', () => passLeadUnderArch(cast))
+    await part('swingHome', () => swingHome(cast))
   })
 
 /** For two couples facing each other */

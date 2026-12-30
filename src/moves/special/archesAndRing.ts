@@ -1,9 +1,9 @@
 import { Couples, Formations, MoveTraits, Pivots, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, orbit, together, travel, turn, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { SQUARE_SETS } from '../core/formationSets'
+import { inParts } from '../core/parts'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { homeDistance } from '../core/spots'
@@ -141,7 +141,7 @@ const archesInTheRing = (cast: Cast): Promise<void> => {
 }
 
 /** Partners draw back from the ring, and turn each other home */
-const turnHome = async (cast: Cast): Promise<void> => {
+const turnHome = (cast: Cast): Promise<void> => inParts('', async (part) => {
   const { formation } = getDanceMaster().state
   const homeOf = (dancer: Dancer) => positionManager.get(formation, dancer.role)
   const swing = (dancer: Dancer, other: Dancer): [Dancer, Action[]] => [dancer, [
@@ -150,14 +150,14 @@ const turnHome = async (cast: Cast): Promise<void> => {
     }),
   ]]
   const { lead, follow, oppositeLead, oppositeFollow } = cast
-  await performParts(everyone(cast).map((dancer) => {
+  await part('drawBack', () => performParts(everyone(cast).map((dancer) => {
     const [ahead, right] = ringPlace(cast, dancer)
     return [dancer, [travel([cast.at(Math.sign(ahead) * DRAWN_BACK, right)], { beats: 2, keepFacing: true })]]
-  }))
-  await performParts([
+  })))
+  await part('turnPartner', () => performParts([
     swing(lead, follow), swing(follow, lead), swing(oppositeLead, oppositeFollow), swing(oppositeFollow, oppositeLead),
-  ])
-}
+  ]))
+})
 
 /**
  * The follow of the opposite couple comes over and goes under the leading couple's arch, the follow of that couple goes
@@ -165,13 +165,14 @@ const turnHome = async (cast: Cast): Promise<void> => {
  * pass under each other's arches, go back to the left, and swing home.
  */
 const archesAndRing = (couple: LeadingCouple, title: string): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+  inParts(title, async (part) => {
     const cast = castFor(couple)
-    await passUnderArches(cast)
-    await joinRing(cast)
-    await archesInTheRing(cast)
-    await performParts(everyone(cast).map((dancer) => [dancer, halfWayRound(StepDirections.LEFT, 4)]))
-    await turnHome(cast)
+    await part('passUnderArches', () => passUnderArches(cast))
+    await part('joinRing', () => joinRing(cast))
+    await part('archesInTheRing', () => archesInTheRing(cast))
+    await part('halfWayRoundToTheLeft', () =>
+      performParts(everyone(cast).map((dancer) => [dancer, halfWayRound(StepDirections.LEFT, 4)])))
+    await part('turnHome', () => turnHome(cast))
   })
 
 export const firstTopsArchesAndRing = (): Promise<void> => archesAndRing(Couples.FIRST_TOPS, 'First Tops Arches and Ring')

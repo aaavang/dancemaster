@@ -1,8 +1,8 @@
 import { Formations, MoveTraits, Relationships, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { together, turn, walkTo } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { bulgeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -18,9 +18,9 @@ const IN_FRONT = 34
  * their right behind the follows, and the follows to their left.
  */
 export const square = (): Promise<void> =>
-  headerManager.keepTitle('Square', async () => {
+  inParts('Square', async (part) => {
     for (const next of [Relationships.PARTNER, Relationships.OPPOSITE, Relationships.PARTNER, Relationships.OPPOSITE]) {
-      await perform(
+      await part('nextSideOfTheSquare', () => perform(
         (dancer) => {
           const danceMaster = getDanceMaster()
           const { formation } = danceMaster.state
@@ -38,7 +38,7 @@ export const square = (): Promise<void> =>
           ]
         },
         { title: '' },
-      )
+      ))
     }
   })
 

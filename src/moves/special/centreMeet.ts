@@ -1,8 +1,8 @@
 import { Couples, Formations, MoveTraits, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { step, travel } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
 import { oppositeTurn } from '../core/turn'
@@ -50,7 +50,7 @@ const turnPartners = (
  * They turn their own partners and do the same to the left.
  */
 const centreMeet = (couple: LeadingCouple, title: string): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+  inParts(title, async (part) => {
     const cast = castFor(couple)
     const { lead, oppositeFollow, at, heading } = cast
     const { formation } = getDanceMaster().state
@@ -59,15 +59,15 @@ const centreMeet = (couple: LeadingCouple, title: string): Promise<void> =>
       leadTo: positionManager.get(formation, lead.role),
       oppositeFollowTo: positionManager.get(formation, oppositeFollow.role),
     }
-    await sidestepTogether(cast, StepDirections.RIGHT, [
+    await part('sidestepToTheRight', () => sidestepTogether(cast, StepDirections.RIGHT, [
       [travel([inTheMiddle.leadTo], { beats: 2, endFacing: heading(0) })],
       [travel([inTheMiddle.oppositeFollowTo], { beats: 2, endFacing: heading(180) })],
-    ], 2)
-    await risingStepBy([lead, oppositeFollow])
-    await turnPartners(cast, Turns.LEFT, inTheMiddle)
-    await sidestepTogether(cast, StepDirections.LEFT, [[], []], 4)
-    await risingStepBy([lead, oppositeFollow])
-    await turnPartners(cast, Turns.RIGHT, atHome)
+    ], 2))
+    await part('risingStep', () => risingStepBy([lead, oppositeFollow]))
+    await part('turnPartnerByTheLeft', () => turnPartners(cast, Turns.LEFT, inTheMiddle))
+    await part('sidestepToTheLeft', () => sidestepTogether(cast, StepDirections.LEFT, [[], []], 4))
+    await part('risingStep', () => risingStepBy([lead, oppositeFollow]))
+    await part('turnPartnerByTheRight', () => turnPartners(cast, Turns.RIGHT, atHome))
   })
 
 /** For two couples facing each other */

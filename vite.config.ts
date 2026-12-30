@@ -6,7 +6,7 @@ export default defineConfig({
   // Choreography warnings use function names to say which move went wrong
   esbuild: { keepNames: true },
   build: {
-    rollupOptions: { input: ['index.html', 'explorer.html'] },
+    rollupOptions: { input: ['index.html', 'explorer.html', 'dance-explorer.html'] },
   },
   test: {
     environment: 'jsdom',

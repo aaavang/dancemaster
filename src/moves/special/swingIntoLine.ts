@@ -1,5 +1,4 @@
 import { Couples, EndFacing, Formations, MoveTraits, Positions, Relationships, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, together, travel, walkTo, wait } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { perform } from '../core/perform'
@@ -9,6 +8,7 @@ import { pointSeenFrom } from '../core/spots'
 import { turnWith } from '../partner/turnWith'
 import { risingStep } from '../theatrical/risingStep'
 import { isActive } from '../core/isActive'
+import { inParts } from '../core/parts'
 import type { Dancer, Point } from '../../types'
 
 // Rows of the line behind the first tops, who end up facing out where they stand
@@ -123,13 +123,13 @@ const swingHome = (): Promise<void> =>
 
 /** Everyone swings into line behind the first tops, who lead them around and back. Then couples swing home. */
 export const swingIntoLine = (): Promise<void> =>
-  headerManager.keepTitle('Swing into Line', async () => {
-    await formLine()
-    await leadAroundTheLine()
-    await facePartnerInLine()
-    await risingStep()
-    await spreadOut()
-    await swingHome()
+  inParts('Swing into Line', async (part) => {
+    await part(formLine)
+    await part(leadAroundTheLine)
+    await part(facePartnerInLine)
+    await part(risingStep)
+    await part(spreadOut)
+    await part(swingHome)
   })
 
 declareTraits([swingIntoLine], MoveTraits.SPINS)

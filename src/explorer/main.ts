@@ -8,11 +8,11 @@ import { setUpReportButton } from '../feedback/reportButton'
 import { headerManager } from '../header'
 import { categoryLabels, moveCategories } from '../moveCatalog'
 import { getBeatsCounted, getMoveFormations, getMoveTraits, positionManager, registerDanceMaster } from '../moves'
-import { pauseAnimations, resumeAnimations, setPlaybackSpeed } from '../playback'
 import { setupWarningsPanel } from '../warningsPanel'
 import { BOOK, getBookQuotes } from './bookQuotes'
 import { getDanceUses } from './danceUses'
 import { getMoveText } from './moveText'
+import { PlayControls, Playing } from './playControls'
 import { Trails } from './trails'
 import type { BookQuote } from './bookQuotes'
 import type { DanceUse } from './danceUses'
@@ -22,20 +22,14 @@ const FORMATIONS: Formation[] = Object.values(Formations)
 const REPEAT_DELAY_MS = 1000
 const SHOW_SOURCE_KEY = 'explorer-show-source'
 
-const Playing = { YES: 'YES', PAUSED: 'PAUSED', FINISHED: 'FINISHED' } as const
-const PLAY_LABELS = { [Playing.YES]: 'Pause', [Playing.PAUSED]: 'Resume', [Playing.FINISHED]: 'Play' }
-
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!
 const stage = find<HTMLElement>('#stage')
 const list = find<HTMLElement>('#move-list')
 const search = find<HTMLInputElement>('#explorer-search')
 const formationSelect = find<HTMLSelectElement>('#formation')
-const speedSelect = find<HTMLSelectElement>('#speed')
 const repeat = find<HTMLInputElement>('#repeat')
-const showPaths = find<HTMLInputElement>('#show-paths')
 const showSource = find<HTMLInputElement>('#show-source')
 const sourceText = find<HTMLElement>('#move-source')
-const playButton = find<HTMLButtonElement>('#play')
 const info = find<HTMLElement>('#move-info')
 
 showSource.checked = localStorage.getItem(SHOW_SOURCE_KEY) === 'true'
@@ -52,20 +46,15 @@ const danceMaster = new DanceMaster({
 registerDanceMaster(danceMaster)
 const clearWarnings = setupWarningsPanel(danceMonitor, find('#dance-warnings'))
 const trails = new Trails(find<SVGSVGElement>('#trails'), danceMaster)
+const controls = new PlayControls(() => void playFromHome())
 
 const buttons = new Map<string, HTMLButtonElement>()
 const moves = new Map<string, MoveFunction>()
 let selected = ''
 /** What to go back to after a move that can't be danced in it */
 let chosenFormation: Formation = Formations.EIGHT_HAND_SQUARE
-let playing: keyof typeof Playing = Playing.FINISHED
 // Goes up every time something starts from the beginning, so anything left over from before knows to give up
 let currentRun = 0
-
-const setPlaying = (state: keyof typeof Playing) => {
-  playing = state
-  playButton.textContent = PLAY_LABELS[state]
-}
 
 const describeLength = (beats: number) => {
   if (beats === 0) return 'No counted beats'
@@ -78,7 +67,7 @@ async function playFromHome(): Promise<void> {
   const run = ++currentRun
   danceMaster.restart(formationSelect.value as Formation)
   trails.clear()
-  setPlaying(Playing.YES)
+  controls.state = Playing.YES
 
   const beatsBefore = getBeatsCounted()
   try {
@@ -89,14 +78,14 @@ async function playFromHome(): Promise<void> {
     if (run !== currentRun) return
     console.error(e)
     info.textContent = `Can't be danced here: ${(e as Error).message}`
-    setPlaying(Playing.FINISHED)
+    controls.state = Playing.FINISHED
     return
   }
 
   if (repeat.checked) await new Promise((resolve) => setTimeout(resolve, REPEAT_DELAY_MS))
   if (run !== currentRun) return
-  if (repeat.checked && playing === Playing.YES) void playFromHome()
-  else setPlaying(Playing.FINISHED)
+  if (repeat.checked && controls.state === Playing.YES) void playFromHome()
+  else controls.state = Playing.FINISHED
 }
 
 function listDance({ dance, figures }: DanceUse): HTMLLIElement {
@@ -165,28 +154,10 @@ function startOver(): void {
   void playFromHome()
 }
 
-function togglePlaying(): void {
-  if (playing === Playing.YES) {
-    pauseAnimations()
-    setPlaying(Playing.PAUSED)
-  } else if (playing === Playing.PAUSED) {
-    resumeAnimations()
-    setPlaying(Playing.YES)
-  } else {
-    void playFromHome()
-  }
-}
-
-let isPausedForReport = false
 setUpReportButton(find<HTMLButtonElement>('#report'), {
   describe: () => describeWhatsGoingOn(danceMaster, { Move: selected, 'Clicked dancer': trails.followed }),
-  pause: () => {
-    isPausedForReport = playing === Playing.YES
-    if (isPausedForReport) togglePlaying()
-  },
-  resume: () => {
-    if (isPausedForReport && playing === Playing.PAUSED) togglePlaying()
-  },
+  pause: () => controls.pauseForReport(),
+  resume: () => controls.resumeAfterReport(),
 })
 
 for (const [category, entries] of Object.entries(moveCategories)) {
@@ -219,10 +190,6 @@ formationSelect.addEventListener('change', () => {
   chosenFormation = formationSelect.value as Formation
   startOver()
 })
-speedSelect.addEventListener('change', () => setPlaybackSpeed(Number(speedSelect.value)))
-showPaths.addEventListener('change', () => stage.classList.toggle('hide-paths', !showPaths.checked))
-playButton.addEventListener('click', togglePlaying)
-find('#restart').addEventListener('click', () => void playFromHome())
 const refit = () => {
   fitToStage()
   void playFromHome()

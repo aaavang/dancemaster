@@ -1,5 +1,6 @@
 export class HeaderManager {
-  private count = 0
+  /** Beats since the start */
+  count = 0
   private text = ''
   // How many moves are keeping their own title up, counting ones inside each other
   private keepers = 0

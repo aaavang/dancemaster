@@ -1,8 +1,8 @@
 import { Couples, EndFacing, Formations, MoveTraits, Pivots, Relationships, Role, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { orbit, travel } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { WITH_SIDES, WITH_TOPS } from '../core/formationSets'
+import { inParts } from '../core/parts'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -44,17 +44,17 @@ const leadsTurnInTheMiddle = (couples: Group): Promise<void> =>
  * middle by the right, turn the opposite follow by the left, and go home.
  */
 const rightHandToOpposite = (couples: Group): Promise<void> =>
-  headerManager.keepTitle(titleFor(couples, 'Right Hand to Opposite Follow'), async () => {
+  inParts(titleFor(couples, 'Right Hand to Opposite Follow'), async (part) => {
     const cross = () => leadsCross(StepDirections.RIGHT, { title: '', whosActive: [couples, Role.LEAD] })
     const turnFollow = (hand: LeftOrRight, beats: number, endFacing: Exclude<EndFacingType, 'NO_CHANGE'>) =>
       turnByHand(Relationships.PARTNER, hand, { title: '', halves: 2, beats, endFacing, whosActive: couples })
-    await cross()
-    await turnFollow(Turns.RIGHT, 4, EndFacing.CENTER)
-    await cross()
-    await turnFollow(Turns.LEFT, 4, EndFacing.CENTER)
-    await leadsTurnInTheMiddle(couples)
-    await turnFollow(Turns.LEFT, 6, EndFacing.CENTER)
-    await cross()
+    await part('leadsCross', () => cross())
+    await part('turnOppositeByTheRight', () => turnFollow(Turns.RIGHT, 4, EndFacing.CENTER))
+    await part('leadsCross', () => cross())
+    await part('turnPartnerByTheLeft', () => turnFollow(Turns.LEFT, 4, EndFacing.CENTER))
+    await part('leadsTurnInTheMiddle', () => leadsTurnInTheMiddle(couples))
+    await part('turnOppositeByTheLeft', () => turnFollow(Turns.LEFT, 6, EndFacing.CENTER))
+    await part('leadsCross', () => cross())
   })
 
 export const topsRightHandToOpposite = (): Promise<void> => rightHandToOpposite(Couples.TOPS)

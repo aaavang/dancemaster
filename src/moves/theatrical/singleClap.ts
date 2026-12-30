@@ -3,7 +3,7 @@ import { BEATS } from '../../enums'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { addPulse } from './pulse'
-import { clapSound } from './sounds'
+import { clapSound, playSound } from './sounds'
 
 export const singleClap = async (numBeats: number): Promise<void> => {
   const state = getDanceMaster().state
@@ -13,10 +13,7 @@ export const singleClap = async (numBeats: number): Promise<void> => {
     autoplay: false,
   })
   clapTimeline.add({
-    begin: () => {
-      clapSound.currentTime = 0
-      clapSound.play().catch(() => {})
-    },
+    begin: () => playSound(clapSound),
   })
   timelines.push(clapTimeline)
 

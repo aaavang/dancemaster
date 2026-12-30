@@ -1,9 +1,9 @@
 import { Formations, MoveTraits, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { swingAlong, travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { coupleAt, floorPoint, placeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { HOLDING_HANDS_DISTANCE, lineSpacing } from '../core/places'
 import { headingBetween } from '../core/turn'
 import { turnWith } from '../partner/turnWith'
@@ -23,7 +23,7 @@ const FACING_PARTNER_AFTER = 225
  * on like that all the way down the lines, back to each other each time, and swing up the centre to their places.
  */
 export const linkArmsDownTheLine = (): Promise<void> =>
-  headerManager.keepTitle('Link Arms Down the Line', async () => {
+  inParts('Link Arms Down the Line', async (part) => {
     const { lead, follow } = coupleAt(1)
     const placeX = (number: number) => (number - 1 - (NUM_COUPLES - 1) / 2) * lineSpacing(NUM_COUPLES)
 
@@ -52,13 +52,13 @@ export const linkArmsDownTheLine = (): Promise<void> =>
       const degrees = number === 2 ? 180 : 360
       const next = coupleAt(number)
       const [nextFollow, nextLead] = [placeOf(next.follow), placeOf(next.lead)]
-      await performParts(
+      await part('turnPartnerByTheRight', () => performParts(
         turnTo(lead, follow, Turns.RIGHT, degrees, [nearFollows, nearLeads], [nextFollow, nextLead]),
-      )
-      await performParts([
+      ))
+      await part('turnNextCoupleByTheLeft', () => performParts([
         ...turnTo(lead, next.follow, Turns.LEFT, 360, [nearFollows, nextFollow], [nearLeads]),
         ...turnTo(follow, next.lead, Turns.LEFT, 360, [nearLeads, nextLead], [nearFollows]),
-      ])
+      ]))
     }
 
     const swingHome = (dancer: Dancer, side: 1 | -1): [Dancer, Action[]] => {
@@ -77,7 +77,7 @@ export const linkArmsDownTheLine = (): Promise<void> =>
         travel([home], { beats: FALL_BACK_BEATS, keepFacing: true }),
       ]]
     }
-    await performParts([swingHome(lead, 1), swingHome(follow, -1)])
+    await part('swingHome', () => performParts([swingHome(lead, 1), swingHome(follow, -1)]))
   })
 
 declareTraits([linkArmsDownTheLine], MoveTraits.SPINS)

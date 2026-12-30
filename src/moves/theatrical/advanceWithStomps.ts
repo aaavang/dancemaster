@@ -6,7 +6,7 @@ import { isActive } from '../core/isActive'
 import { perform } from '../core/perform'
 import { getDanceMaster } from '../core/registry'
 import { addPulse } from './pulse'
-import { stompSound } from './sounds'
+import { stompSound, playSound } from './sounds'
 import type { RoleName } from '../../types'
 
 const STOMP_ADVANCE_DISTANCE = 120
@@ -14,10 +14,7 @@ const STOMP_ADVANCE_DISTANCE = 120
 const advanceWithStomps = (whosActive: RoleName): Promise<void> => {
   // Stomps on counts 1 and 3
   const stomp = {
-    begin: () => {
-      stompSound.currentTime = 0
-      stompSound.play().catch(() => {})
-    },
+    begin: () => playSound(stompSound),
   }
   const stomps = anime.timeline({ duration: BEATS, autoplay: false }).add(stomp).add({}).add(stomp)
 

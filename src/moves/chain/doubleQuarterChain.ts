@@ -1,7 +1,7 @@
 import { EndFacing, MoveTraits, Relationships, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { ROOM_TO_TURN_CORNER } from '../core/formationSets'
+import { inParts } from '../core/parts'
 import { turnByHand } from '../partner/turnByHand'
 
 const { PARTNER, CORNER } = Relationships
@@ -11,14 +11,19 @@ const { PARTNER, CORNER } = Relationships
  * other side, and your partner once more to finish at home. For leads, the follow on the left comes first.
  */
 export const doubleQuarterChain = (): Promise<void> =>
-  headerManager.keepTitle('Double Quarter Chain', async () => {
+  inParts('Double Quarter Chain', async (part) => {
     const title = ''
-    await turnByHand(PARTNER, Turns.RIGHT, { title, halves: 2, beats: 4, endFacing: EndFacing.CORNER })
-    await turnByHand(CORNER, Turns.LEFT, { title, halves: 2, beats: 6, endFacing: EndFacing.PARTNER })
+    await part('turnPartnerByTheRight', () =>
+      turnByHand(PARTNER, Turns.RIGHT, { title, halves: 2, beats: 4, endFacing: EndFacing.CORNER }))
+    await part('turnCornerByTheLeft', () =>
+      turnByHand(CORNER, Turns.LEFT, { title, halves: 2, beats: 6, endFacing: EndFacing.PARTNER }))
     // An extra half turn puts you next to the dancer on the other side
-    await turnByHand(PARTNER, Turns.RIGHT, { title, halves: 3, beats: 8, endFacing: EndFacing.CORNER })
-    await turnByHand(CORNER, Turns.LEFT, { title, halves: 2, beats: 6, endFacing: EndFacing.PARTNER })
-    await turnByHand(PARTNER, Turns.RIGHT, { title, halves: 3, beats: 8, endFacing: EndFacing.CENTER })
+    await part('turnPartnerByTheRight', () =>
+      turnByHand(PARTNER, Turns.RIGHT, { title, halves: 3, beats: 8, endFacing: EndFacing.CORNER }))
+    await part('turnCornerByTheLeft', () =>
+      turnByHand(CORNER, Turns.LEFT, { title, halves: 2, beats: 6, endFacing: EndFacing.PARTNER }))
+    await part('turnPartnerIntoPlace', () =>
+      turnByHand(PARTNER, Turns.RIGHT, { title, halves: 3, beats: 8, endFacing: EndFacing.CENTER }))
   })
 
 declareTraits([doubleQuarterChain], MoveTraits.SPINS)

@@ -1,9 +1,9 @@
 import { Couples, Formations, MoveTraits, Relationships, Role, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, orbit, step, together, travel, wait } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
+import { inParts } from '../core/parts'
 import { getDanceMaster } from '../core/registry'
 import { pointSeenFrom } from '../core/spots'
 import { headingBetween } from '../core/turn'
@@ -126,11 +126,11 @@ const ringLeftAndRight = (trio: Trio): [Dancer, Action[]][] => {
  * dance around each other.
  */
 const triosInAndRings = (couples: Group): Promise<void> =>
-  headerManager.keepTitle(titleFor(couples, 'Leads Take Trios In'), async () => {
+  inParts(titleFor(couples, 'Leads Take Trios In'), async (part) => {
     const leads = Object.values(getDanceMaster().state.dancers).filter((d) => isActive(d, [couples, Role.LEAD]))
     const trios = leads.map(trioOf)
-    await performParts(trios.flatMap(advanceTwice))
-    await performParts(trios.flatMap(ringLeftAndRight))
+    await part('advanceTwice', () => performParts(trios.flatMap(advanceTwice)))
+    await part('ringLeftAndRight', () => performParts(trios.flatMap(ringLeftAndRight)))
   })
 
 export const topLeadsTriosInAndRings = (): Promise<void> => triosInAndRings(Couples.TOPS)

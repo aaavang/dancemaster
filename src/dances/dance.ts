@@ -1,3 +1,4 @@
+import { partsOfThis } from '../moves'
 import type { Moves } from '../moves'
 
 /** Some moves of a dance, under the name of the figure or part they are */
@@ -19,7 +20,10 @@ export class Dance {
   }
 
   async do(): Promise<void> {
-    for (const { name, moves } of this.sections()) await moves.do(name ? `${this.name} / ${name}` : this.name)
+    const part = partsOfThis()
+    for (const { name, moves } of this.sections()) {
+      await part(name, () => moves.do(name ? `${this.name} / ${name}` : this.name))
+    }
   }
 }
 

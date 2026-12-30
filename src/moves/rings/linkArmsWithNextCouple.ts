@@ -1,9 +1,9 @@
 import { Formations, MoveTraits, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { orbit, travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { placeOf } from '../core/floor'
+import { inParts } from '../core/parts'
 import { positionManager } from '../core/positions'
 import { forwardOffset, headingBetween } from '../core/turn'
 import { turnWith } from '../partner/turnWith'
@@ -31,10 +31,10 @@ const viewOfPair = (a: Couple, b: Couple) => {
  * with their own.
  */
 export const linkArmsWithNextCouple = (): Promise<void> =>
-  headerManager.keepTitle('Link Arms', async () => {
+  inParts('Link Arms', async (part) => {
     const pairs = pairsOfCouples(StepDirections.RIGHT).map(([a, b]) => ({ a, b, at: viewOfPair(a, b) }))
 
-    await performParts(pairs.flatMap(({ a, b, at }): Parts => {
+    await part('leadsLinkRightArms', () => performParts(pairs.flatMap(({ a, b, at }): Parts => {
       const middle = at(148, 0)
       const part = (meeting: Point, end: Point, next: Dancer): Action[] => [
         travel([meeting], { beats: 2, endFacing: headingBetween(meeting, middle) }),
@@ -47,9 +47,9 @@ export const linkArmsWithNextCouple = (): Promise<void> =>
         }),
       ]
       return [[a.lead, part(at(148, -42), at(150, 56), b.follow)], [b.lead, part(at(148, 42), at(166, -60), a.follow)]]
-    }))
+    })))
 
-    await performParts(pairs.flatMap(({ a, b, at }): Parts =>
+    await part('linkLeftArmsWithOtherPartner', () => performParts(pairs.flatMap(({ a, b, at }): Parts =>
       ([[a.lead, b.follow, at(154, 112), a.follow, at(182, -84)], [b.lead, a.follow, at(182, -84), b.follow, at(154, 112)]] as const).flatMap(
         ([lead, follow, leadEnd, leadsPartner, partnerEnd]): Parts => {
           const home = placeOf(follow)
@@ -63,19 +63,19 @@ export const linkArmsWithNextCouple = (): Promise<void> =>
           ]
         },
       ),
-    ))
+    )))
 
     // The leads pass right shoulders on the way back
-    await performParts(pairs.flatMap(({ a, b, at }): Parts => {
+    await part('leadsGoBack', () => performParts(pairs.flatMap(({ a, b, at }): Parts => {
       const goBack = (via: Point, end: Point, follow: Dancer): Action[] =>
         [travel([via, end], { beats: 1.5, endFacing: headingBetween(end, placeOf(follow)) })]
       return [
         [a.lead, goBack(at(212, 40), at(200, -10), a.follow)],
         [b.lead, goBack(at(130, 0), at(160, 80), b.follow)],
       ]
-    }))
+    })))
 
-    await performParts(pairs.flatMap(({ a, b }) => [a, b]).flatMap(({ lead, follow }): Parts =>
+    await part('linkRightArmsWithPartner', () => performParts(pairs.flatMap(({ a, b }) => [a, b]).flatMap(({ lead, follow }): Parts =>
       ([[lead, follow], [follow, lead]] as const).map(([dancer, partner]) => [dancer, [
         turnWith(dancer, partner, Turns.RIGHT, {
           beats: 4,
@@ -85,7 +85,7 @@ export const linkArmsWithNextCouple = (): Promise<void> =>
           endFacing: placeOf(dancer).rotation,
         }),
       ]]),
-    ))
+    )))
   })
 
 declareTraits([linkArmsWithNextCouple], MoveTraits.SPINS)

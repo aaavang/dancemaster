@@ -4,7 +4,7 @@ import { headerManager } from '../../header'
 import { getDanceMaster } from '../core/registry'
 import { makeTickerTimeline } from '../core/ticker'
 import { addPulse } from './pulse'
-import { stompSound } from './sounds'
+import { stompSound, playSound } from './sounds'
 
 export const stampAnimation = async (numBeats: number): Promise<unknown[]> => {
   headerManager.update('Stamp')
@@ -20,10 +20,7 @@ export const stampAnimation = async (numBeats: number): Promise<unknown[]> => {
   })
   for (let i = 0; i < 3; i++) {
     stompTimeline.add({
-      begin: () => {
-        stompSound.currentTime = 0
-        stompSound.play().catch(() => {})
-      },
+      begin: () => playSound(stompSound),
     })
   }
   stompTimeline.add({}) // silent 4th sub-beat

@@ -1,8 +1,8 @@
 import { Couples, Formations, MoveTraits, StepDirections, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, step, together, travel, wait } from '../core/actions'
 import { castFor, performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { TWO_COUPLES_DISTANCE } from '../core/places'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -119,15 +119,15 @@ const turnPartnerHome = (cast: Cast): Promise<void> => {
  * advance again, turn the same dancer the other way, and turn each other home.
  */
 const advanceThroughCentre = (couple: LeadingCouple, title: string): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+  inParts(title, async (part) => {
     const cast = castFor(couple)
-    await advance(cast, TWO_COUPLES_DISTANCE - 85, WALKING)
-    await passThroughAndReverse(cast)
-    await turnOpposites(cast, Turns.RIGHT, 4)
-    await leadBack(cast)
-    await advance(cast, TWO_COUPLES_DISTANCE - 95, TURN_APART)
-    await turnOpposites(cast, Turns.LEFT, 4)
-    await turnPartnerHome(cast)
+    await part('advance', () => advance(cast, TWO_COUPLES_DISTANCE - 85, WALKING))
+    await part('passThroughAndReverse', () => passThroughAndReverse(cast))
+    await part('turnOppositeByTheRight', () => turnOpposites(cast, Turns.RIGHT, 4))
+    await part('leadBack', () => leadBack(cast))
+    await part('advance', () => advance(cast, TWO_COUPLES_DISTANCE - 95, TURN_APART))
+    await part('turnOppositeByTheLeft', () => turnOpposites(cast, Turns.LEFT, 4))
+    await part('turnPartnerHome', () => turnPartnerHome(cast))
   })
 
 /** For two couples facing each other */

@@ -1,8 +1,8 @@
 import { Couples, EndFacing, Formations, MoveTraits, Relationships, StepDirections, Turns } from '../../enums'
 import { face, together, travel, walkTo } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
-import { headerManager } from '../../header'
 import { isActive } from '../core/isActive'
+import { inParts } from '../core/parts'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
@@ -70,7 +70,7 @@ const circleTheNextDancers = (couple: CouplesName): Promise<void> =>
  * One couple sidesteps in and back, turns, goes around the dancers on either side, and turns again into place.
  */
 const sidestepInAndCircle = (couple: CouplesName, title: string): Promise<void> =>
-  headerManager.keepTitle(title, async () => {
+  inParts(title, async (part) => {
     const turnOnce = () =>
       turnByHand(Relationships.PARTNER, Turns.RIGHT, {
         title: '',
@@ -79,10 +79,10 @@ const sidestepInAndCircle = (couple: CouplesName, title: string): Promise<void> 
         endFacing: EndFacing.CENTER,
         whosActive: couple,
       })
-    await sidestepIn(couple)
-    await turnOnce()
-    await circleTheNextDancers(couple)
-    await turnOnce()
+    await part('sidestepIn', () => sidestepIn(couple))
+    await part('turnPartnerByTheRight', () => turnOnce())
+    await part('circleTheNextDancers', () => circleTheNextDancers(couple))
+    await part('turnPartnerIntoPlace', () => turnOnce())
   })
 
 export const firstTopsSidestepInAndCircle = (): Promise<void> =>

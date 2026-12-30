@@ -1,6 +1,6 @@
 import { Directions, EndFacing, Formations, MoveTraits, Relationships, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { declareFormation, declareTraits } from '../core/defineMove'
+import { inParts } from '../core/parts'
 import { getDanceMaster } from '../core/registry'
 import { headingToSpot, spotAfterQuarters, spotOf } from '../core/spots'
 import { turnByHand } from '../partner/turnByHand'
@@ -11,12 +11,12 @@ import type { TurnByHandOptions } from '../partner/turnByHand'
 import type { Dancer, Direction, LeftOrRight } from '../../types'
 
 /** The top leads change places, and then the side leads */
-const leadsSkipAcross = async (): Promise<void> => {
-  await topLeadsCrossOver()
-  await twoThreesToTheRight()
-  await sideLeadsCrossOver()
-  await twoThreesToTheRight()
-}
+const leadsSkipAcross = (): Promise<void> => inParts('', async (part) => {
+  await part(topLeadsCrossOver)
+  await part(twoThreesToTheRight)
+  await part(sideLeadsCrossOver)
+  await part(twoThreesToTheRight)
+})
 
 /** Before the leads pass on: they look at the follow they go to, and the follows at the lead who is coming to them */
 const facingWhoIsNext = (direction: Direction) => (dancer: Dancer): number => {
@@ -34,16 +34,16 @@ const turnWhoeverIsThere = (hand: LeftOrRight, endFacing: TurnByHandOptions['end
  * left. Then they go across again, turn the follow there by the left, and pass on to turn their own partner at home.
  */
 export const skipAcross = (): Promise<void> =>
-  headerManager.keepTitle('Skip Across', async () => {
-    await leadsSkipAcross()
-    await turnWhoeverIsThere(Turns.RIGHT, facingWhoIsNext(Directions.RIGHT))
-    await leadsPassOnToTheRight()
-    await turnWhoeverIsThere(Turns.LEFT)
+  inParts('Skip Across', async (part) => {
+    await part(leadsSkipAcross)
+    await part('turnByTheRight', () => turnWhoeverIsThere(Turns.RIGHT, facingWhoIsNext(Directions.RIGHT)))
+    await part(leadsPassOnToTheRight)
+    await part('turnByTheLeft', () => turnWhoeverIsThere(Turns.LEFT))
 
-    await leadsSkipAcross()
-    await turnWhoeverIsThere(Turns.LEFT, facingWhoIsNext(Directions.LEFT))
-    await leadsPassOnToTheLeft()
-    await turnWhoeverIsThere(Turns.RIGHT)
+    await part(leadsSkipAcross)
+    await part('turnByTheLeft', () => turnWhoeverIsThere(Turns.LEFT, facingWhoIsNext(Directions.LEFT)))
+    await part(leadsPassOnToTheLeft)
+    await part('turnPartnerIntoPlace', () => turnWhoeverIsThere(Turns.RIGHT))
   })
 
 declareTraits([skipAcross], MoveTraits.SPINS)

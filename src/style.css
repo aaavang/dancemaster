@@ -80,6 +80,10 @@ body {
     font-family: sans-serif;
 }
 
+.control-section a {
+    margin-right: 8px;
+}
+
 #formations,
 #dances {
     display: flex;

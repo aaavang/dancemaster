@@ -1,9 +1,9 @@
 import { EndFacing, Formations, MoveTraits, Relationships, Role, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { face, together, travel } from '../core/actions'
 import { performParts } from '../core/cast'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { isActive } from '../core/isActive'
+import { inParts } from '../core/parts'
 import { getDanceMaster } from '../core/registry'
 import { dancerOn, pointSeenFrom, spotAcross, spotOf } from '../core/spots'
 import { headingBetween } from '../core/turn'
@@ -120,15 +120,16 @@ const turnPartnerIntoPlace = (parts: Part[]): Promise<void> =>
  * straight across to their corner, turn her three quarters by the left, and turn their partner into place at home.
  */
 export const skipAcrossTogether = (): Promise<void> =>
-  headerManager.keepTitle('Skip Across', async () => {
+  inParts('Skip Across', async (part) => {
     const parts = Object.values(getDanceMaster().state.dancers).filter((dancer) => isActive(dancer, Role.LEAD)).map(partOf)
-    await goStraightAcross(parts.map(({ lead, opposite }) => [lead, opposite]))
-    await turnOpposite(parts)
-    await turnContraryIntoPlace(parts)
-    await goStraightAcross(parts.map(({ lead, corner }) => [lead, corner]))
-    await turnCorner(parts)
-    await goToPartner(parts)
-    await turnPartnerIntoPlace(parts)
+    await part('goStraightAcrossToOpposite', () =>
+      goStraightAcross(parts.map(({ lead, opposite }) => [lead, opposite])))
+    await part('turnOpposite', () => turnOpposite(parts))
+    await part('turnContraryIntoPlace', () => turnContraryIntoPlace(parts))
+    await part('goStraightAcrossToCorner', () => goStraightAcross(parts.map(({ lead, corner }) => [lead, corner])))
+    await part('turnCorner', () => turnCorner(parts))
+    await part('goToPartner', () => goToPartner(parts))
+    await part('turnPartnerIntoPlace', () => turnPartnerIntoPlace(parts))
   })
 
 declareTraits([skipAcrossTogether], MoveTraits.SPINS)

@@ -1,5 +1,4 @@
 import { Formations, MoveTraits, Turns } from '../../enums'
-import { headerManager } from '../../header'
 import { drift, coupleAt, placeInRing, placeOf } from '../core/floor'
 import { orbit, travel, wait } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
@@ -8,6 +7,7 @@ import { positionManager } from '../core/positions'
 import { turnWith } from '../partner/turnWith'
 import { clapInTime } from '../theatrical/clapInTime'
 import { performParts } from '../core/cast'
+import { inParts } from '../core/parts'
 import { headingInRing } from './couplesInRing'
 import type { Action } from '../core/actions'
 import type { Dancer } from '../../types'
@@ -24,7 +24,7 @@ const SETTING_OFF_DEGREES = 50
  * clockwise. Partners change places by both hands, and the leads dance around the follows. Then everyone goes home.
  */
 export const stackUp = (): Promise<void> =>
-  headerManager.keepTitle('Stack-Up', async () => {
+  inParts('Stack-Up', async (part) => {
     const couples = Array.from({ length: NUM_COUPLES }, (_, i) => coupleAt(i + 1))
     const middle = positionManager.setCenter
     // Partners stay on the line through the follow's place
@@ -35,7 +35,7 @@ export const stackUp = (): Promise<void> =>
     const inside = (dancer: Dancer) => placeInRing({ middle, radius: INNER_RADIUS }, headings.get(dancer)!)
     const outside = (dancer: Dancer) => placeInRing({ middle, radius: OUTER_RADIUS }, headings.get(dancer)!)
 
-    const danceAround = async (dancers: Dancer[], clapping: Dancer[]): Promise<void> => {
+    const danceAround = (dancers: Dancer[], clapping: Dancer[]): Promise<void> => inParts('', async (part) => {
       const plans = dancers.map((dancer) => {
         const heading = headings.get(dancer)!
         const ring = { middle, radius: OUTER_RADIUS }
@@ -51,37 +51,37 @@ export const stackUp = (): Promise<void> =>
         })
         return { dancer, setsOff, around }
       })
-      await performParts([
+      await part('setOff', () => performParts([
         ...plans.map(({ dancer, setsOff }): [Dancer, Action[]] => [dancer, [setsOff]]),
         ...clapping.map((dancer): [Dancer, Action[]] => [
           dancer,
           [drift([inside(dancer)], headings.get(dancer)!, SETTING_OFF_BEATS)],
         ]),
-      ])
+      ]))
       const around = new Map(plans.map((plan) => [plan.dancer, plan.around]))
-      await perform((dancer) => [around.get(dancer) ?? wait(AROUND_BEATS)], {
+      await part('goAround', () => perform((dancer) => [around.get(dancer) ?? wait(AROUND_BEATS)], {
         title: '',
         alongside: clapInTime(clapping, AROUND_BEATS),
-      })
-    }
+      }))
+    })
     const [leads, follows] = [couples.map(({ lead }) => lead), couples.map(({ follow }) => follow)]
 
-    await danceAround(follows, leads)
-    await performParts(couples.flatMap(({ lead, follow }): [Dancer, Action[]][] => {
+    await part('followsDanceAround', () => danceAround(follows, leads))
+    await part('changePlacesWithPartner', () => performParts(couples.flatMap(({ lead, follow }): [Dancer, Action[]][] => {
       const [leadEnd, followEnd] = [outside(lead), inside(follow)]
       const options = { beats: CHANGING_BEATS, degrees: 180 }
       return [
         [lead, [turnWith(lead, follow, Turns.RIGHT, { ...options, endAt: leadEnd, otherEndAt: followEnd })]],
         [follow, [turnWith(follow, lead, Turns.RIGHT, { ...options, endAt: followEnd, otherEndAt: leadEnd })]],
       ]
-    }))
-    await danceAround(leads, follows)
+    })))
+    await part('leadsDanceAround', () => danceAround(leads, follows))
     // The leads are outside, so they go first
     const goHome = (dancer: Dancer, beats: number) => drift([placeOf(dancer)], placeOf(dancer).rotation, beats)
-    await performParts([
+    await part('goHome', () => performParts([
       ...leads.map((dancer): [Dancer, Action[]] => [dancer, [goHome(dancer, CHANGING_BEATS - 1)]]),
       ...follows.map((dancer): [Dancer, Action[]] => [dancer, [wait(1), goHome(dancer, CHANGING_BEATS - 1)]]),
-    ])
+    ]))
   })
 
 declareTraits([stackUp], MoveTraits.SPINS)
