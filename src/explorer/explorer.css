@@ -228,6 +228,16 @@ main {
     opacity: 0.8;
 }
 
+.dancer {
+    cursor: pointer;
+    user-select: none;
+}
+
+.dancer.followed .arrow:not(.dance-warning) {
+    outline: 4px solid #3a6ce7;
+    outline-offset: 2px;
+}
+
 .hide-paths #trails,
 .dancer[id^="table-"] {
     display: none;

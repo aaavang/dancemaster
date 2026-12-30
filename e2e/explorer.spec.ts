@@ -77,6 +77,44 @@ test('switches moves part way through, pauses, slows down and stops repeating', 
   await expect(page.locator('#dance-warnings')).toBeHidden()
 })
 
+test('only shows the path of a dancer you click', async ({ page }) => {
+  await openExplorer(page, '?move=quarterCircleLeft')
+  const paths = page.locator('#trails polyline:visible')
+  const followed = page.locator('.dancer.followed')
+  await page.clock.runFor(800)
+  await expect(paths).toHaveCount(8)
+
+  // Part way through the move, and they stay chosen when it starts again
+  await page.locator('#first-top-lead .arrow').click({ force: true })
+  await expect(paths).toHaveCount(1)
+  await expect(followed).toHaveAttribute('id', 'first-top-lead')
+  await page.locator('#restart').click()
+  await page.clock.runFor(800)
+  await expect(paths).toHaveCount(1)
+
+  await page.locator('#first-side-follow .arrow').click({ force: true })
+  await expect(paths).toHaveCount(1)
+  await expect(followed).toHaveAttribute('id', 'first-side-follow')
+
+  // Nobody has that place with two couples, so everyone is shown
+  await page.locator('#formation').selectOption('TWO_FACING_TWO')
+  await page.clock.runFor(800)
+  await expect(paths).toHaveCount(4)
+  await expect(followed).toHaveCount(0)
+
+  // Click them again, or the floor, to go back to everyone
+  for (const clickAway of [
+    () => page.locator('#first-top-lead .arrow').click({ force: true }),
+    () => page.locator('#trails').click({ position: { x: 5, y: 5 } }),
+  ]) {
+    await page.locator('#first-top-lead .arrow').click({ force: true })
+    await expect(paths).toHaveCount(1)
+    await clickAway()
+    await expect(paths).toHaveCount(4)
+    await expect(followed).toHaveCount(0)
+  }
+})
+
 test('shows what a move is meant to do, and its source', async ({ page }) => {
   await openExplorer(page, '?move=firstTopsCircleAndCross')
   await expect(page.locator('#move-description blockquote')).toContainText('Leading tops advance to opposite couple, pass through')
