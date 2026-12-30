@@ -1,6 +1,8 @@
 import './style.css'
 import { Formations } from './enums'
-import { positionManager, registerDanceMaster, mingle, randomizeDancerOffsets } from './moves'
+import {
+  canBeDancedIn, getMoveFormations, positionManager, registerDanceMaster, mingle, randomizeDancerOffsets,
+} from './moves'
 import { categoryLabels, moveCategories } from './moveCatalog'
 import { danceMonitor } from './danceMonitor'
 import { setupWarningsPanel } from './warningsPanel'
@@ -24,6 +26,26 @@ const choose = (what: Record<string, string>, dance: string | null = null) => {
   if (dance === null) url.searchParams.delete('dance')
   else url.searchParams.set('dance', dance)
   window.history.replaceState(null, '', url)
+}
+
+const isSupported = (move: MoveFunction): boolean => canBeDancedIn(move, danceMaster!.state.formation)
+
+const MOST_FORMATIONS = 3
+
+/** Where you can dance a move that isn't for this formation */
+const describeFormations = (move: MoveFunction): string => {
+  const formations = getMoveFormations(move) ?? []
+  const more = formations.length - MOST_FORMATIONS
+  return `Only in ${formations.slice(0, MOST_FORMATIONS).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
+}
+
+/** Say why a move is gray, if it is */
+const explainUnsupported = (item: HTMLElement, move: MoveFunction, addTo: HTMLElement): void => {
+  if (isSupported(move)) return
+  item.classList.add('unsupported')
+  const note = document.createElement('small')
+  note.textContent = describeFormations(move)
+  addTo.append(note)
 }
 
 window.onload = async () => {
@@ -109,6 +131,7 @@ window.onload = async () => {
   })
 
   // Categorized moves
+  const moveButtons: Array<{ button: HTMLButtonElement; func: MoveFunction }> = []
   for (const [containerId, moves] of Object.entries(moveCategories)) {
     const container = document.getElementById(containerId)!
     for (const move of moves) {
@@ -119,8 +142,16 @@ window.onload = async () => {
         danceMaster!.runMove(move.func)
       }
       container.appendChild(button)
+      moveButtons.push({ button, func: move.func })
     }
   }
+  const updateMoveButtons = () => {
+    for (const { button, func } of moveButtons) {
+      button.disabled = !isSupported(func)
+      button.title = button.disabled ? describeFormations(func) : ''
+    }
+  }
+  updateMoveButtons()
 
   // Move Builder
   const allMoves: Array<{ name: string; func: MoveFunction; category: string }> = []
@@ -176,12 +207,13 @@ window.onload = async () => {
   const loadQueueBtn = document.getElementById('load-queue') as HTMLButtonElement
   const shareQueueBtn = document.getElementById('share-queue') as HTMLButtonElement
   let highlightedIndex = -1
+  let isPlayingQueue = false
 
   const STORAGE_KEY = 'dancemaster-move-queue'
 
   const updateQueueButtons = () => {
     const hasItems = moveQueue.length > 0
-    playQueueBtn.disabled = !hasItems
+    playQueueBtn.disabled = isPlayingQueue || !moveQueue.some(({ func }) => isSupported(func))
     clearQueueBtn.disabled = !hasItems
     saveQueueBtn.disabled = !hasItems
     shareQueueBtn.disabled = !hasItems
@@ -202,6 +234,7 @@ window.onload = async () => {
       const name = document.createElement('span')
       name.className = 'move-name'
       name.textContent = move.name
+      explainUnsupported(li, move.func, name)
 
       const removeBtn = document.createElement('button')
       removeBtn.className = 'remove-move'
@@ -259,6 +292,7 @@ window.onload = async () => {
       const li = document.createElement('li')
       li.dataset.index = String(i)
       li.innerHTML = `${move.name}<span class="category">${move.category}</span>`
+      explainUnsupported(li, move.func, li)
       li.addEventListener('mousedown', (e) => {
         e.preventDefault()
         moveQueue.push({ name: move.name, func: move.func })
@@ -274,7 +308,8 @@ window.onload = async () => {
   const getFilteredMoves = () => {
     const query = moveSearchInput.value.toLowerCase().trim()
     if (!query) return []
-    return allMoves.filter((m) => m.name.toLowerCase().includes(query))
+    const matches = allMoves.filter((m) => m.name.toLowerCase().includes(query))
+    return [...matches.filter((m) => isSupported(m.func)), ...matches.filter((m) => !isSupported(m.func))]
   }
 
   const updateHighlight = (items: NodeListOf<HTMLLIElement>) => {
@@ -324,12 +359,14 @@ window.onload = async () => {
 
   playQueueBtn.addEventListener('click', async () => {
     if (moveQueue.length === 0) return
-    playQueueBtn.disabled = true
+    isPlayingQueue = true
+    updateQueueButtons()
     choose({ 'Move list': moveQueue.map(({ name }) => name).join(', ') })
 
     for (const move of moveQueue) {
-      await danceMaster!.runMove(move.func)
+      if (isSupported(move.func)) await danceMaster!.runMove(move.func)
     }
+    isPlayingQueue = false
     updateQueueButtons()
   })
 
@@ -361,6 +398,12 @@ window.onload = async () => {
     shareQueueBtn.textContent = 'Copied!'
     setTimeout(() => { shareQueueBtn.textContent = 'Share' }, 1500)
   })
+
+  danceMaster.onFormationChange = () => {
+    updateMoveButtons()
+    renderQueue()
+    moveSearchResults.classList.remove('visible')
+  }
 
   // Check for URL parameters to auto-play a dance or load a shared move list
   const params = new URLSearchParams(window.location.search)

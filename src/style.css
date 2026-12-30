@@ -167,6 +167,19 @@ body {
     margin-left: 6px;
 }
 
+/* Moves that need another formation */
+#move-search-results li.unsupported,
+#move-queue li.unsupported .move-name {
+    color: #767676;
+}
+
+#move-search-results li small,
+#move-queue li small {
+    display: block;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
 #move-queue {
     list-style: none;
     margin: 8px 0 0;
@@ -347,6 +360,10 @@ body {
     font-size: 11px;
     padding: 3px 6px;
     cursor: pointer;
+}
+
+.accordion-body button:disabled {
+    cursor: default;
 }
 
 .table-container {

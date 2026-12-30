@@ -9,6 +9,9 @@ export function getMoveFormations(move: MoveFunction): Formation[] | undefined {
   return moveFormations.get(move)
 }
 
+export const canBeDancedIn = (move: MoveFunction, formation: Formation): boolean =>
+  getMoveFormations(move)?.includes(formation) ?? true
+
 export function declareFormation(moves: MoveFunction[], ...formations: Formation[]): void {
   for (const move of moves) moveFormations.set(move, formations)
 }

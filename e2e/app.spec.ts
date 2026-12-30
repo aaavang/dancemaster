@@ -207,6 +207,51 @@ test('saves, reloads and plays a list of moves', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('grays out moves that need another formation', async ({ page }) => {
+  await openApp(page)
+  const button = (move: string) => page.locator('.accordion-body').getByRole('button', { name: move, exact: true, includeHidden: true })
+  await expect(button('heyes')).toBeDisabled()
+  await expect(button('heyes')).toHaveAttribute('title', 'Only in TWO_FACING_TWO')
+  await expect(button('fullChain')).toBeEnabled()
+
+  // They can still go on the list, for after changing the formation
+  const results = page.locator('#move-search-results li')
+  await page.locator('#move-search').fill('advanceThrough')
+  await expect(results.first()).toHaveClass(/unsupported/)
+  await expect(results.first()).toContainText('Only in TWO_FACING_TWO')
+  // The ones that fit come first
+  await page.locator('#move-search').fill('ring')
+  await expect(results.first()).toBeVisible()
+  const areGray = await results.evaluateAll((items) => items.map((item) => item.classList.contains('unsupported')))
+  expect(new Set(areGray).size).toBe(2)
+  expect(areGray).toEqual([...areGray].sort())
+  await addToMoveList(page, 'heyes')
+  await expect(page.locator('#play-queue')).toBeDisabled()
+  const listed = page.locator('#move-queue li')
+  await expect(listed).toHaveClass(/unsupported/)
+  await expect(listed).toContainText('Only in TWO_FACING_TWO')
+
+  await page.getByRole('button', { name: 'TWO_FACING_TWO' }).click()
+  await untilStill(page)
+  await expect(button('heyes')).toBeEnabled()
+  await expect(button('sidesDanceAround')).toBeDisabled()
+  await expect(listed).not.toHaveClass(/unsupported/)
+  await expect(page.locator('#play-queue')).toBeEnabled()
+})
+
+test('leaves out moves on the list that need another formation', async ({ page }) => {
+  const problems = await openApp(page)
+  await addToMoveList(page, 'heyes')
+  await addToMoveList(page, 'quarterCircleLeft')
+  await addToMoveList(page, 'linkArmsWithNextCouple')
+  await page.locator('#play-queue').click()
+  await expect(page.locator('#play-queue')).toBeDisabled()
+  await untilStill(page)
+  await expect(page.locator('#header')).toContainText('Quarter Circle')
+  await expect(page.locator('#play-queue')).toBeEnabled()
+  expect(problems).toEqual([])
+})
+
 test('puts the dance in the address, to copy and share', async ({ page }) => {
   await openApp(page)
   const danceInAddress = () => new URL(page.url()).searchParams.get('dance')

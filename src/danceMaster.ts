@@ -1,5 +1,5 @@
 import { danceMonitor } from './danceMonitor'
-import { forgetParts, getMoveFormations, getMoveTraits, goHome, mingle, positionManager, startOnTheBeat } from './moves'
+import { canBeDancedIn, forgetParts, getMoveFormations, getMoveTraits, goHome, mingle, positionManager, startOnTheBeat } from './moves'
 import { stopAnimations } from './playback'
 import { DancerLayouts, Directions, Formations, Positions, Relationships } from './enums'
 import { Dancer, POOL_COLORS } from './dancer'
@@ -44,6 +44,8 @@ export class DanceMaster implements DanceMasterInstance {
   pool: Dancer[]
   /** The move being danced, or the last one, with where it is in its dance */
   latestMove = ''
+  /** Called when dancers go to another formation */
+  onFormationChange: () => void = () => {}
   private headerManager: HeaderManager
 
   constructor(options: { formation: Formation; danceFloor: HTMLDivElement; headerManager: HeaderManager }) {
@@ -184,6 +186,8 @@ export class DanceMaster implements DanceMasterInstance {
       this.state.dancers[chairRole as string] = dancer
     })
 
+    this.onFormationChange()
+
     // Position each dancer at their new home with a translate offset
     // so they visually stay at their old position. goHome will animate the offset to 0.
     for (const dancer of [...active, ...seated]) {
@@ -232,9 +236,8 @@ export class DanceMaster implements DanceMasterInstance {
   async performMove(move: MoveFunction, label?: string): Promise<void> {
     const getSpot = (position: Position) => positionManager.get(this.state.formation, position)
     const moveName = move.name || 'unnamed move'
-    const formations = getMoveFormations(move)
-    if (formations && !formations.includes(this.state.formation)) {
-      throw new Error(`${moveName} is danced in ${formations.join(' or ')}`)
+    if (!canBeDancedIn(move, this.state.formation)) {
+      throw new Error(`${moveName} is danced in ${getMoveFormations(move)!.join(' or ')}`)
     }
     this.latestMove = label ? `${label} ${moveName}` : moveName
     const session = danceMonitor.beginMove(
