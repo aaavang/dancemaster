@@ -28,7 +28,7 @@ export const aroundTheHouseToProgress = (): Promise<void> =>
         ),
       ]
     },
-    { title: 'Dance Around' },
+    { title: 'Dance Around', endsOn: (dancer) => relatedSpot(dancer, Relationships.PARTNER) },
   )
 
 declareTraits([aroundTheHouseToProgress], MoveTraits.SPINS)

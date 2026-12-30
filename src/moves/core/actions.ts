@@ -218,6 +218,8 @@ const TRAVEL_TURN_DEGREES_PER_BEAT = 80
 // How close partners hold each other when they swing along, and how long they take to get there
 const SWING_RADIUS = 45
 const COMING_TOGETHER_BEATS = 1.5
+// How close to a whole turn still counts as stopping just short of it
+const JUST_SHORT_DEGREES = 30
 
 export function rotateAround(point: Point, pivot: Point, direction: LeftOrRight, degrees: number): Point {
   const radians = ((direction === Turns.RIGHT ? degrees : -degrees) * Math.PI) / 180
@@ -554,9 +556,12 @@ export function planActions(start: Pose, actions: Action[], around: Surroundings
         const [startMiddle, endMiddle] = [middleAt(0), middleAt(1)]
         const startHeading = headingBetween(startMiddle, pose)
         const endHeading = headingBetween(endMiddle, endAt)
-        const sweep = 360 * fullTurns + normalizeHeading(
+        const onwards = normalizeHeading(
           direction === Turns.RIGHT ? endHeading - startHeading : startHeading - endHeading,
         )
+        // Stopping just short of where you began isn't another whole turn, or partners could go around a turn apart
+        const isJustShort = fullTurns > 0 && onwards > 360 - JUST_SHORT_DEGREES
+        const sweep = 360 * fullTurns + onwards - (isJustShort ? 360 : 0)
         const startRadius = Math.hypot(pose.x - startMiddle.x, pose.y - startMiddle.y)
         const endRadius = Math.hypot(endAt.x - endMiddle.x, endAt.y - endMiddle.y)
         const pointAt = (progress: number): Point => {

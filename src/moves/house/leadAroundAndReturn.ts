@@ -3,7 +3,7 @@ import { orbit, turn } from '../core/actions'
 import { declareFormation, declareTraits } from '../core/defineMove'
 import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { perform } from '../core/perform'
-import { leadOnceAround, lineUpAtHome } from './leadingAround'
+import { leadOnceAround, lineUpAtHome, spotAfterLeading } from './leadingAround'
 
 /** Couples walk once around the set side by side, turn around and walk back the other way */
 export const leadAroundAndReturn = (): Promise<void> =>
@@ -14,7 +14,7 @@ export const leadAroundAndReturn = (): Promise<void> =>
       orbit(Pivots.SET_CENTER, Turns.RIGHT, 360, { beats: 14 }),
       lineUpAtHome(dancer),
     ],
-    { title: 'Lead Around and Return' },
+    { title: 'Lead Around and Return', endsOn: spotAfterLeading },
   )
 
 declareTraits([leadAroundAndReturn], MoveTraits.SPINS)

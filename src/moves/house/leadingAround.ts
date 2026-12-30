@@ -2,10 +2,11 @@ import { EndFacing, Pivots, Relationships, Turns } from '../../enums'
 import { orbit, rotateAround } from '../core/actions'
 import { positionManager } from '../core/positions'
 import { getDanceMaster } from '../core/registry'
-import { relatedSpot, spotOf } from '../core/spots'
+import { dancerOn, relatedSpot, spotOf } from '../core/spots'
 import { forwardOffset, headingForEndFacing, shortestTurn } from '../core/turn'
+import { samePlaceBeside } from '../core/whereabouts'
 import type { Action } from '../core/actions'
-import type { Dancer, Point } from '../../types'
+import type { Dancer, Point, Position } from '../../types'
 
 // How far couples have gone around the set by the time they are side by side
 export const JOINING_DEGREES = 60
@@ -50,17 +51,27 @@ export const leadOnceAround = (dancer: Dancer): Action[] => [
   orbit(Pivots.SET_CENTER, Turns.LEFT, 360 - JOINING_DEGREES, { beats: 12 }),
 ]
 
-/** From side by side, where they started leading around, couples turn and space out into their home places */
+/** The places couples started leading around from, with the lead on the left, even if they had switched before */
+export const spotAfterLeading = (dancer: Dancer): Position => {
+  const danceMaster = getDanceMaster()
+  const [spot, partnerSpot] = [spotOf(dancer), relatedSpot(dancer, Relationships.PARTNER)]
+  const isLead = danceMaster.isLead(dancer.role)
+  const isWithAnother = isLead !== danceMaster.isLead(dancerOn(partnerSpot).role)
+  return isWithAnother && isLead !== danceMaster.isLead(spot) ? partnerSpot : spot
+}
+
+/** From side by side, where they started leading around, couples turn and space out into the places they came from */
 export const lineUpAtHome = (dancer: Dancer): Action => {
   const danceMaster = getDanceMaster()
   const { formation } = danceMaster.state
   const place = positionManager.get(formation, spotOf(dancer))
-  const home = positionManager.get(formation, dancer.role)
+  const homeSpot = spotAfterLeading(dancer)
+  const home = samePlaceBeside(dancer, homeSpot)
 
   // Inside dancers have their partner behind them, seen from the center
   const isInside = danceMaster.isLead(spotOf(dancer))
   const partnerHeading = place.rotation + (isInside ? 180 : 0)
-  const homePartnerHeading = headingForEndFacing(EndFacing.PARTNER, dancer.role)!
+  const homePartnerHeading = headingForEndFacing(EndFacing.PARTNER, homeSpot)!
   const { turn, degrees } = shortestTurn(partnerHeading, homePartnerHeading)
 
   return orbit(middleOfCouple(dancer), turn, degrees, { beats: 2, endAt: home, endFacing: home.rotation })

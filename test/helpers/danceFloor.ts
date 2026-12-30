@@ -64,11 +64,12 @@ export async function collectWarnings(
   danceMaster: InstanceType<typeof DanceMaster>,
   moves: MoveFunction[],
   frameMs = FRAME_MS,
+  onFrame?: () => void,
 ): Promise<{ kind: string; message: string }[]> {
   const warnings: { kind: string; message: string }[] = []
   const stop = danceMonitor.onWarning(({ kind, message }) => warnings.push({ kind, message }))
   try {
-    for (const move of moves) await play(danceMaster.performMove(move), undefined, frameMs)
+    for (const move of moves) await play(danceMaster.performMove(move), onFrame, frameMs)
   } finally {
     stop()
   }

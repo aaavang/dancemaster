@@ -1,11 +1,11 @@
-import { Pivots, Turns } from '../../enums'
+import { MoveTraits, Pivots, Turns } from '../../enums'
 import { orbit, rotateAround } from '../core/actions'
-import { declareFormation } from '../core/defineMove'
+import { declareFormation, declareTraits } from '../core/defineMove'
 import { PARTNERS_SIDE_BY_SIDE } from '../core/formationSets'
 import { perform } from '../core/perform'
 import { positionManager } from '../core/positions'
-import { getDanceMaster } from '../core/registry'
 import { spotAcross } from '../core/spots'
+import { samePlaceBeside } from '../core/whereabouts'
 import { JOINING_DEGREES, joinPartner, middleOfCouple } from './leadingAround'
 
 const TURNING_IN_DEGREES = 30
@@ -15,7 +15,7 @@ export const leadHalfwayAround = (): Promise<void> =>
   perform(
     (dancer) => {
       const { setCenter } = positionManager
-      const end = positionManager.get(getDanceMaster().state.formation, spotAcross(dancer))
+      const end = samePlaceBeside(dancer, spotAcross(dancer))
       const degreesBeforeTurning = 180 - TURNING_IN_DEGREES
       return [
         joinPartner(dancer),
@@ -34,7 +34,9 @@ export const leadHalfwayAround = (): Promise<void> =>
         ),
       ]
     },
-    { title: 'Lead Halfway Around' },
+    { title: 'Lead Halfway Around', endsOn: spotAcross },
   )
+
+declareTraits([leadHalfwayAround], MoveTraits.SPINS)
 
 declareFormation([leadHalfwayAround], ...PARTNERS_SIDE_BY_SIDE)

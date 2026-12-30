@@ -1,7 +1,7 @@
 import { positionManager } from './positions'
 import { getDanceMaster } from './registry'
 import { SPOT_TOLERANCE, relatedSpot, spotOf } from './spots'
-import { headingBetween } from './turn'
+import { forwardOffset, headingBetween } from './turn'
 import type { Dancer, Point, Pose, Position, Relationship } from '../../types'
 
 /** Where a dancer is on the floor right now, and which way they face */
@@ -43,3 +43,24 @@ export function placesWith(dancer: Dancer, relationship: Relationship): { own: P
 /** Which way a dancer's partner or corner is, from wherever the two of them are */
 export const headingTo = (dancer: Dancer, relationship: Relationship): number =>
   headingBetween(poseOf(dancer), whereIs(dancer, relationship))
+
+/** Whether nobody is on their spot, such as after advancing. Then a figure can be as small or as wide as they are now. */
+const hasEveryoneLeft = (): boolean =>
+  Object.values(getDanceMaster().state.dancers).every(
+    (dancer) => distanceBetween(poseOf(dancer), placeOfSpot(spotOf(dancer))) > SPOT_TOLERANCE,
+  )
+
+/**
+ * Where a dancer goes on another spot. That's the spot itself, unless everyone has left theirs. Then it's as far ahead of
+ * it and to the side as they are from their own one now, as seen by someone there who faces the centre.
+ */
+export function samePlaceBeside(dancer: Dancer, spot: Position): Pose {
+  const place = placeOfSpot(spot)
+  if (!hasEveryoneLeft()) return place
+  const from = placeOfSpot(spotOf(dancer))
+  const { x, y } = poseOf(dancer)
+  const along = (direction: Point) => (x - from.x) * direction.x + (y - from.y) * direction.y
+  const forward = forwardOffset(place.rotation, along(forwardOffset(from.rotation, 1)))
+  const sideways = forwardOffset(place.rotation + 90, along(forwardOffset(from.rotation + 90, 1)))
+  return { ...place, x: place.x + forward.x + sideways.x, y: place.y + forward.y + sideways.y }
+}
