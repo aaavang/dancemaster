@@ -11,8 +11,8 @@ const FOLLOW = Positions.FIRST_TOP_FOLLOW
 describe('choreography', () => {
   it('does not move dancers who already face their partner', async () => {
     const dm = setUpDance(EIGHT_HAND_SQUARE)
-    await play(dm.performMove(M.facePartner))
-    expect(new Set(Object.values(await measureRotation(dm, M.facePartner)))).toEqual(new Set([0]))
+    await play(dm.performMove(M.faceCurrentPartner))
+    expect(new Set(Object.values(await measureRotation(dm, M.faceCurrentPartner)))).toEqual(new Set([0]))
   })
 
   it('keeps turning left through repeated left quarter houses', async () => {

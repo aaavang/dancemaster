@@ -179,7 +179,7 @@ test('shows choreography warnings until they are cleared', async ({ page }) => {
 
   // Two moves turning the same dancers at once
   await clickMove(page, 'Partner', 'swingPartner')
-  await clickMove(page, 'Facing', 'facePartner')
+  await clickMove(page, 'Facing', 'faceCurrentPartner')
   const warnings = page.locator('#dance-warnings')
   await expect(warnings).toBeVisible()
   await expect(warnings).toContainText('first-top-lead started a turn before finishing the last one')

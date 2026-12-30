@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { collectWarnings, play, setUpDance } from '../helpers/danceFloor'
-import { Formations, Relationships } from '../../src/enums'
+import { Formations, Positions, Relationships } from '../../src/enums'
 import * as M from '../../src/moves'
-import type { Formation, MoveFunction, Relationship } from '../../src/types'
+import type { Dancer, Formation, MoveFunction, Relationship } from '../../src/types'
 
 /** Ways to get somewhere else, or to look somewhere else, before a move */
 const BEFORE: Record<string, MoveFunction[]> = {
@@ -24,8 +24,9 @@ const STAYS = {
   quarterTurnIn: M.quarterTurnIn,
   allTurnAround: M.allTurnAround,
   faceCenter: M.faceCenter,
-  facePartner: M.facePartner,
-  faceCorner: M.faceCorner,
+  faceCurrentPartner: M.faceCurrentPartner,
+  faceCurrentCorner: M.faceCurrentCorner,
+  faceOwnPartner: M.faceOwnPartner,
   advanceAndRetire: M.advanceAndRetire,
   sidestepRight: M.sidestepRight,
   swingPartner: () => M.swingPartner(),
@@ -109,11 +110,26 @@ describe('basic moves work from wherever dancers are, whichever way they face', 
     for (const dancer of dancers) expect(dancer.currentNamedPosition).toBe(dancer.role)
   })
 
+  it('tells your current partner from your own after changing partners', async () => {
+    const lookedAt = async (move: MoveFunction) => {
+      const danceMaster = setUpDance(Formations.EIGHT_HAND_SQUARE)
+      for (const earlier of [() => M.switchWithCorner(), M.advance, move]) await play(danceMaster.performMove(earlier))
+      const lead = danceMaster.state.dancers[Positions.FIRST_TOP_LEAD]
+      const isAhead = (other: Dancer) => {
+        const { degrees } = M.shortestTurn(lead.arrowAngle, M.headingBetween(M.poseOf(lead), M.poseOf(other)))
+        return Math.min(degrees, 360 - degrees) < 1
+      }
+      return Object.values(danceMaster.state.dancers).filter((other) => other !== lead && isAhead(other)).map(({ role }) => role)
+    }
+    expect(await lookedAt(M.faceCurrentPartner)).toEqual([Positions.SECOND_TOP_FOLLOW])
+    expect(await lookedAt(M.faceOwnPartner)).toEqual([Positions.FIRST_TOP_FOLLOW])
+  })
+
   it('faces the actual person when partners are further apart than usual', async () => {
     const { danceMaster, dancers } = await getReady(Formations.EIGHT_HAND_SQUARE, 'at home')
     await play(danceMaster.performMove(M.leadsSidestepOneWayLeft))
     await play(danceMaster.performMove(M.leadsAdvanceToInnerCircle))
-    await play(danceMaster.performMove(M.facePartner))
+    await play(danceMaster.performMove(M.faceCurrentPartner))
     for (const dancer of dancers) {
       const partner = M.dancerOn(M.relatedSpot(dancer, Relationships.PARTNER))
       const wanted = M.headingBetween(M.poseOf(dancer), M.poseOf(partner))
