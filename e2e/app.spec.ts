@@ -8,8 +8,6 @@ async function openApp(page: Page): Promise<string[]> {
   const problems: string[] = []
   page.on('pageerror', (error) => problems.push(error.message))
   page.on('console', (message) => {
-    // Browsers ask for a favicon, which the app doesn't have
-    if (message.location().url.endsWith('/favicon.ico')) return
     if (['error', 'warning'].includes(message.type())) problems.push(message.text())
   })
   await page.clock.install()

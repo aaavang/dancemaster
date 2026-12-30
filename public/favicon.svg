@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Two dancers circling each other, drawn like the ones on the dance floor -->
+  <g stroke="#000" stroke-width="2" stroke-linejoin="round">
+    <rect x="1" y="1" width="16" height="16" fill="red" />
+    <rect x="15" y="15" width="16" height="16" fill="#3a6ce7" />
+  </g>
+  <path d="M5 4.5 14 9 5 13.5zM27 18.5 18 23 27 27.5z" fill="#fff" />
+</svg>
